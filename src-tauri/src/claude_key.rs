@@ -24,9 +24,9 @@ use zeroize::Zeroizing;
 
 #[cfg_attr(test, allow(dead_code))]
 const SERVICE: &str = if cfg!(debug_assertions) {
-    "xyz.block.buzz.desktop.claude-api-key.debug"
+    "com.colmenis.buzz.desktop.claude-api-key.debug"
 } else {
-    "xyz.block.buzz.desktop.claude-api-key"
+    "com.colmenis.buzz.desktop.claude-api-key"
 };
 #[cfg_attr(test, allow(dead_code))]
 const ACCOUNT: &str = "anthropic";

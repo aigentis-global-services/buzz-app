@@ -55,7 +55,7 @@ function sharedAppsControlPlane(login: string) {
 
 /** The built-in sign-in server's Builderlab, in the legacy URL's shape. Keep
  * in step with `BUILT_IN` in src-tauri/src/federated_identity/config.rs. */
-const BUILT_IN_BUILDERLAB = "https://app.builderlab.xyz";
+const BUILT_IN_BUILDERLAB = "https://builderlab.colmenis.com";
 
 /** An FI build signs in to Builderlab through its first sign-in server's
  * identity origin and API base, in the legacy URL's shape
@@ -115,6 +115,17 @@ export default defineConfig(async ({ command, mode }) => {
   const installOnlyRecommendations =
     sharedBuildValue("BUZZ_BUILD_INSTALL_ONLY_RECOMMENDATIONS") ?? "";
   parseInstallOnlyRecommendations(installOnlyRecommendations);
+  // aiGentis: the host suffix of hosted communities (`<name>.<suffix>`),
+  // shown while creating one. Defaults to the production relay suffix.
+  const communityHostSuffix = (
+    env.BUZZ_COMMUNITY_HOST_SUFFIX?.trim() || "relay.colmenis.com"
+  ).toLowerCase();
+  if (
+    !/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(
+      communityHostSuffix,
+    )
+  )
+    throw new Error("BUZZ_COMMUNITY_HOST_SUFFIX must be a DNS domain name");
   const aliases = env.BUZZ_COMMUNITY_ALIASES ?? "";
   parseCommunityAliases(aliases);
   const externalMcpCommunities = (env.BUZZ_EXTERNAL_MCP_COMMUNITIES ?? "")
@@ -246,6 +257,8 @@ export default defineConfig(async ({ command, mode }) => {
         command === "serve" && env.BUZZ_DEV_NOTIFICATIONS === "0" ? "1" : "0",
       ),
       "import.meta.env.VITE_BUZZ_COMMUNITY_ALIASES": JSON.stringify(aliases),
+      "import.meta.env.VITE_BUZZ_COMMUNITY_HOST_SUFFIX":
+        JSON.stringify(communityHostSuffix),
       "import.meta.env.VITE_BUZZ_EXTERNAL_MCP_COMMUNITIES": JSON.stringify(
         externalMcpCommunities,
       ),

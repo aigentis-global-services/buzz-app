@@ -418,8 +418,10 @@ pub fn apps_control_plane(origin: &str) -> Option<&'static str> {
         return Some(BUILDERLAB_APPS_CONTROL_PLANE);
     }
     match origin {
-        "https://app.builderlab.xyz" => Some("https://compose-ctrl.builderlab.xyz"),
-        "https://app.builderlabstaging.xyz" => Some("https://compose-ctrl.builderlabstaging.xyz"),
+        // aiGentis: no default control plane. Set
+        // `BUZZ_BUILDERLAB_APPS_CONTROL_PLANE` for the build's login origin.
+        #[cfg(any(test, feature = "test-control-plane"))]
+        "https://controlled.example" => Some("https://control.example"),
         _ => None,
     }
 }
@@ -1052,13 +1054,13 @@ fn default_home() -> Result<PathBuf> {
         dirs::data_dir().ok_or("Cannot determine application data directory; set BUZZODZ_HOME")?;
     let (home, older, open): (_, &[_], _) = if cfg!(debug_assertions) {
         (
-            "xyz.block.buzz.desktop.dev",
-            &["xyz.block.buzz.desktop", "dev.local.buzz.foundation"],
+            "com.colmenis.buzz.desktop.dev",
+            &["com.colmenis.buzz.desktop", "dev.local.buzz.foundation"],
             "Development Buzz has not copied the installed app's storage yet. Run `just desktop` once",
         )
     } else {
         (
-            "xyz.block.buzz.desktop",
+            "com.colmenis.buzz.desktop",
             &["dev.local.buzz.foundation"],
             "Buzz has not moved its storage to its 1.0 folder yet. Open Buzz once",
         )
@@ -3175,12 +3177,13 @@ mod tests {
     #[test]
     fn apps_deploy_to_the_sign_in_tenant_only() {
         assert_eq!(
-            super::apps_control_plane("https://app.builderlab.xyz"),
-            Some("https://compose-ctrl.builderlab.xyz")
+            super::apps_control_plane("https://controlled.example"),
+            Some("https://control.example")
         );
+        // No default control plane: a build sets one explicitly.
         assert_eq!(
-            super::apps_control_plane("https://app.builderlabstaging.xyz"),
-            Some("https://compose-ctrl.builderlabstaging.xyz")
+            super::apps_control_plane("https://builderlab.colmenis.com"),
+            None
         );
         assert_eq!(
             super::apps_control_plane("https://builderlab.example"),

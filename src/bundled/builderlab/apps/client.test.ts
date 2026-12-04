@@ -8,7 +8,7 @@ import type {
 import { createAppsClient } from "./client";
 import { controlPlane, isAppUrl } from "./environment";
 
-const BASE = "https://compose-ctrl.builderlabstaging.xyz";
+const BASE = "https://control.example";
 const json = (status: number, body: unknown): HostResponse => ({
   status,
   headers: {},
@@ -141,13 +141,13 @@ it("plans and reserves a static app, leaving the session to the transport", asyn
       display_name: "Demo",
       environment: "production",
       initialize: { required: false, recommended: false },
-      external_url: "https://demo-1a2b--bpsites.apps.builderlabstaging.xyz/",
+      external_url: "https://demo-1a2b--bpsites.apps.colmenis.com/",
     }),
     json(200, { ok: true, app_id: "demo-1a2b" }),
   ]);
   await expect(client.create("Demo")).resolves.toEqual({
     app_id: "demo-1a2b",
-    external_url: "https://demo-1a2b--bpsites.apps.builderlabstaging.xyz/",
+    external_url: "https://demo-1a2b--bpsites.apps.colmenis.com/",
   });
   expect(requests).toMatchObject([
     { url: `${BASE}/v1/agent/contract`, method: "GET" },
@@ -417,7 +417,13 @@ it("passes a conflicting community change through unchanged", async () => {
 });
 
 it("deploys to the sign-in's own tenant", () => {
-  expect(controlPlane("https://app.builderlabstaging.xyz")).toBe(BASE);
+  expect(
+    controlPlane(
+      "https://builderlab.colmenis.com",
+      "https://builderlab.colmenis.com",
+      BASE,
+    ),
+  ).toBe(BASE);
   expect(
     controlPlane(
       "https://login.example/",
@@ -432,70 +438,48 @@ it("deploys to the sign-in's own tenant", () => {
       "https://ctrl.example",
     ),
   ).toBeUndefined();
-  expect(controlPlane("https://app.builderlab.xyz")).toBe(
-    "https://compose-ctrl.builderlab.xyz",
-  );
+  // aiGentis: no default control plane, even for the built-in origin.
+  expect(controlPlane("https://builderlab.colmenis.com")).toBeUndefined();
   expect(controlPlane("https://builderlab.example")).toBeUndefined();
   expect(controlPlane("")).toBeUndefined();
 });
 
-it("recognizes deployed app hosts across tenants", () => {
+it("recognizes deployed app hosts under the Colmenis apps domain", () => {
   for (const url of [
-    "https://tiny-counter--bpsites.apps.builderlab.xyz/",
-    "https://demo--bpsites.apps.example-tenant.builderlab.xyz/",
-    "https://demo--bpsites.apps.builderlabstaging.xyz/path?x=1",
-    "https://demo--workspace.apps.acme.builderlab.xyz/",
-    "https://demo--workspace.apps.acme.builderlabstaging.xyz/",
-    "https://demo.apps.acme-2.builderlab.xyz/",
-    "https://demo.apps.7.builderlabstaging.xyz/",
-    "https://nested.demo.apps.builderlab.xyz/",
-    "https://nested.demo.apps.acme.builderlabstaging.xyz/",
-    "https://DEMO.APPS.ACME.BUILDERLABSTAGING.XYZ:8443/path?x=1#section",
-    `https://${"a".repeat(63)}.apps.${"b".repeat(63)}.builderlab.xyz/`,
+    "https://tiny-counter--bpsites.apps.colmenis.com/",
+    "https://demo--bpsites.apps.colmenis.com/path?x=1",
+    "https://nested.demo.apps.colmenis.com/",
+    "https://DEMO.APPS.COLMENIS.COM:8443/path?x=1#section",
+    `https://${"a".repeat(63)}.apps.colmenis.com/`,
   ])
     expect(isAppUrl(url), url).toBe(true);
 });
 
 it("rejects URLs outside the deployed app hostname shapes", () => {
   for (const url of [
-    "http://demo--bpsites.apps.builderlab.xyz/",
-    "https://apps.builderlab.xyz/",
-    "https://demo--bpsites.apps.builderlab.xyz.example.org/",
-    "https://evilapps.builderlab.xyz/",
-    "https://user:pass@demo--bpsites.apps.builderlab.xyz/",
-    "http://demo.apps.example-tenant.builderlab.xyz/",
-    "https://apps.example-tenant.builderlab.xyz/",
-    "https://demo.apps.example-tenant.builderlab.xyz.example.org/",
-    "https://evilapps.example-tenant.builderlab.xyz/",
-    "https://user:pass@demo.apps.example-tenant.builderlab.xyz/",
-    "http://demo.apps.acme.builderlabstaging.xyz/",
-    "https://user@demo.apps.acme.builderlab.xyz/",
-    "https://:pass@demo.apps.acme.builderlabstaging.xyz/",
-    "https://demo.apps.acme.builderlab.xyz@evil.example/",
-    "https://apps.builderlabstaging.xyz/",
-    "https://apps.acme.builderlab.xyz/",
-    "https://apps.acme.builderlabstaging.xyz/",
-    "https://demo.apps.acme.builderlabstaging.xyz.example.org/",
-    "https://demo.evilapps.acme.builderlab.xyz/",
-    "https://demo.apps.acme.builderlabstaging-evil.xyz/",
-    "https://demo.apps.acme.builderlab.xyz.evil/",
-    "https://demo.apps.acme.other.builderlab.xyz/",
-    "https://apps.demo.acme.builderlabstaging.xyz/",
-    "https://demo.acme.builderlab.xyz/",
-    "https://demo.apps.builderlab.example/",
-    "https://demo.apps.acme.builderlab.example/",
-    "https://demo.apps..builderlab.xyz/",
-    "https://demo.apps.-acme.builderlab.xyz/",
-    "https://demo.apps.acme-.builderlabstaging.xyz/",
-    "https://demo.apps.ac_me.builderlab.xyz/",
-    "https://.demo.apps.builderlab.xyz/",
-    "https://demo..apps.acme.builderlabstaging.xyz/",
-    "https://-demo.apps.builderlab.xyz/",
-    "https://demo-.apps.acme.builderlabstaging.xyz/",
-    "https://de_mo.apps.builderlab.xyz/",
-    "https://demo.apps.builderlab.xyz./",
-    `https://${"a".repeat(64)}.apps.builderlab.xyz/`,
-    `https://demo.apps.${"a".repeat(64)}.builderlabstaging.xyz/`,
+    "http://demo--bpsites.apps.colmenis.com/",
+    "https://apps.colmenis.com/",
+    "https://demo--bpsites.apps.colmenis.com.example.org/",
+    "https://evilapps.colmenis.com/",
+    "https://user:pass@demo--bpsites.apps.colmenis.com/",
+    "https://user@demo.apps.colmenis.com/",
+    "https://:pass@demo.apps.colmenis.com/",
+    "https://demo.apps.colmenis.com@evil.example/",
+    "https://demo.apps.colmenis.com.evil/",
+    "https://demo.evilapps.colmenis.com/",
+    "https://demo.apps.acme.colmenis.com/",
+    "https://demo.colmenis.com/",
+    "https://demo.apps.colmenis.example/",
+    "https://.demo.apps.colmenis.com/",
+    "https://demo..apps.colmenis.com/",
+    "https://-demo.apps.colmenis.com/",
+    "https://demo-.apps.colmenis.com/",
+    "https://de_mo.apps.colmenis.com/",
+    "https://demo.apps.colmenis.com./",
+    `https://${"a".repeat(64)}.apps.colmenis.com/`,
+    // Block-hosted Builderlab apps are no longer trusted.
+    "https://tiny-counter--bpsites.apps.builderlab.xyz/",
+    "https://demo--workspace.apps.acme.builderlab.xyz/",
     "https://",
     "",
     "not a url",

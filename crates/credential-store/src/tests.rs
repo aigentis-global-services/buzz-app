@@ -289,8 +289,11 @@ fn home_child() {
 #[test]
 fn human_identity_slots_stay_separate() {
     assert_eq!(HUMAN_ACCOUNT, "human");
-    assert_eq!(human_service(true), "xyz.block.buzz.desktop.identity.debug");
-    assert_eq!(human_service(false), "xyz.block.buzz.desktop.identity");
+    assert_eq!(
+        human_service(true),
+        "com.colmenis.buzz.desktop.identity.debug"
+    );
+    assert_eq!(human_service(false), "com.colmenis.buzz.desktop.identity");
     assert_eq!(HUMAN_SERVICE, human_service(cfg!(debug_assertions)));
     assert_eq!(
         human_store(true),
@@ -402,7 +405,7 @@ fn a_me_build_reads_the_release_key_and_falls_back_only_when_it_is_absent() {
     fn run(release: bool, current: Result<&[u8]>, previous: Result<&[u8]>) -> Result<Vec<u8>> {
         let read = |service: &str| {
             match service {
-                "xyz.block.buzz.desktop.identity" => current,
+                "com.colmenis.buzz.desktop.identity" => current,
                 "dev.local.buzz.foundation.identity" => previous,
                 _ => panic!("only release services are read: {service}"),
             }

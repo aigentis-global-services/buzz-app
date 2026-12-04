@@ -3,7 +3,6 @@ import { mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { generateSecretKey, getPublicKey, verifyEvent } from "nostr-tools";
-import { controlPlane } from "../src/bundled/builderlab/apps/environment";
 import {
   BUILDERLAB_ORIGIN,
   bindingEvent,
@@ -89,7 +88,7 @@ function account(responses = {}) {
       return key;
     },
     fetch,
-    appsBase: controlPlane(BUILDERLAB_ORIGIN),
+    appsBase: "https://control.example",
     open: async (url) => {
       opened = new URL(url);
       didOpen(opened);
@@ -625,9 +624,7 @@ it("preserves encoded Apps IDs and query values after resolving the allowed URL"
     { revision: h.builderlab.snapshot().revision, target: "apps", path },
     new AbortController().signal,
   );
-  expect(h.requests.at(-1).url.href).toBe(
-    `${controlPlane(BUILDERLAB_ORIGIN)}${path}`,
-  );
+  expect(h.requests.at(-1).url.href).toBe(`https://control.example${path}`);
   h.builderlab.signOut();
 });
 

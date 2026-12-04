@@ -3,11 +3,8 @@
 // `BUZZ_BUILDERLAB_APPS_CONTROL_PLANE` serves its own login origin. Kept in step
 // with `apps_control_plane` in crates/plugin-manager, which grants the plugin
 // that origin.
-const CONTROL_PLANES: Readonly<Record<string, string>> = {
-  "https://app.builderlab.xyz": "https://compose-ctrl.builderlab.xyz",
-  "https://app.builderlabstaging.xyz":
-    "https://compose-ctrl.builderlabstaging.xyz",
-};
+// aiGentis: no default control plane; set `BUZZ_BUILDERLAB_APPS_CONTROL_PLANE`.
+const CONTROL_PLANES: Readonly<Record<string, string>> = {};
 
 /** The control plane for the configured Builderlab URL, if it has one. */
 export function controlPlane(
@@ -28,10 +25,8 @@ export function controlPlane(
 
 /** DNS labels are 1–63 alphanumeric characters, with interior hyphens allowed. */
 const DNS_LABEL = "[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?";
-/** App subdomains under apps.[<tenant>.]builderlab[staging].xyz. */
-const APP_DOMAINS = new RegExp(
-  `^(?:${DNS_LABEL}\\.)+apps\\.(?:${DNS_LABEL}\\.)?builderlab(?:staging)?\\.xyz$`,
-);
+/** App subdomains under apps.colmenis.com (aiGentis: one corporate suffix, no tenants). */
+const APP_DOMAINS = new RegExp(`^(?:${DNS_LABEL}\\.)+apps\\.colmenis\\.com$`);
 
 /** An app's name from its host, `<name>--<workspace>.<apps domain>`. */
 export function appName(target: string) {
@@ -69,8 +64,8 @@ export function viewerAppDomain(
 ): string {
   if (configured !== undefined) return configured;
   try {
-    return new URL(origin).origin === "https://app.builderlab.xyz"
-      ? "apps.builderlab.xyz"
+    return new URL(origin).origin === "https://builderlab.colmenis.com"
+      ? "apps.colmenis.com"
       : "";
   } catch {
     return "";

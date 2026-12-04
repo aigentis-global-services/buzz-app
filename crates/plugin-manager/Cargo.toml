@@ -42,6 +42,8 @@ tauri = { version = "=2.12.4", default-features = false, optional = true }
 
 [features]
 app = ["dep:tauri"]
+# Test fixture: maps `https://controlled.example` to a control plane.
+test-control-plane = []
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"

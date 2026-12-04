@@ -116,7 +116,7 @@ applyApps(
   true,
 );
 const urls = [1, 2, 3, 4, 5].map(
-  (id) => `https://app${id}--bpsites.apps.builderlabstaging.xyz/`,
+  (id) => `https://app${id}--bpsites.apps.colmenis.com/`,
 );
 const app = panels.resolve(urls[0] ?? "");
 if (!app) throw new Error("App panel did not register");

@@ -1,5 +1,7 @@
-// Block-hosted community accounts through a Builderlab account backend.
-export const HOST_SUFFIX = "communities.buzz.xyz";
+// Hosted community accounts through a Builderlab account backend.
+// aiGentis: the suffix is a build input (`BUZZ_COMMUNITY_HOST_SUFFIX`).
+export const HOST_SUFFIX: string =
+  import.meta.env.VITE_BUZZ_COMMUNITY_HOST_SUFFIX || "relay.colmenis.com";
 export const VALID_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export const ACKNOWLEDGEMENT_VERSION = 1;
 export const DELETION_PENDING_KEY = "buzz.hosted-community-deletion.v1";

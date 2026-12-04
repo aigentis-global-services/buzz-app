@@ -13,12 +13,12 @@ use tokio::{
 #[test]
 fn builderlab_backup_requires_the_compiled_builderlab_api_path() {
     let service = Config {
-        service_url: "https://app.builderlab.xyz/api/goose".into(),
+        service_url: "https://builderlab.colmenis.com/api/goose".into(),
         namespace: "backup/staging".into(),
     };
     assert!(service_allowed_for(
         Some(&service),
-        "https://app.builderlab.xyz",
+        "https://builderlab.colmenis.com",
         "/api/goose/"
     ));
     assert!(!service_allowed_for(
@@ -28,12 +28,12 @@ fn builderlab_backup_requires_the_compiled_builderlab_api_path() {
     ));
     assert!(!service_allowed_for(
         Some(&service),
-        "https://app.builderlab.xyz",
+        "https://builderlab.colmenis.com",
         "/staging/api/goose/"
     ));
     assert!(!service_allowed_for(
         Some(&service),
-        "https://app.builderlab.xyz",
+        "https://builderlab.colmenis.com",
         ""
     ));
 }
@@ -1040,7 +1040,7 @@ fn generations_and_teardown_fence_retired_work() {
         state: Default::default(),
         root: None,
         config: Arc::new(Some(Config {
-            service_url: "https://app.builderlab.xyz/api/goose".into(),
+            service_url: "https://builderlab.colmenis.com/api/goose".into(),
             namespace: "backup/staging".into(),
         })),
     };
@@ -1381,7 +1381,7 @@ async fn login_session_changes_leave_recovery_and_selected_installation_alive() 
             state: host.state.clone(),
             root: None,
             config: Arc::new(Some(Config {
-                service_url: "https://app.builderlab.xyz/api/goose".into(),
+                service_url: "https://builderlab.colmenis.com/api/goose".into(),
                 namespace: "backup/staging".into(),
             })),
         };
@@ -1498,7 +1498,7 @@ async fn upload_started(service: &Service, seen: &Mutex<Vec<serde_json::Value>>)
 }
 fn production() -> Arc<Option<Config>> {
     Arc::new(Some(Config {
-        service_url: "https://app.builderlab.xyz/api/goose".into(),
+        service_url: "https://builderlab.colmenis.com/api/goose".into(),
         namespace: "backup/staging".into(),
     }))
 }

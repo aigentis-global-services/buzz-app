@@ -183,7 +183,7 @@ const build = (port) => ({
   beforeDevCommand: `pnpm dev:desktop --port ${port}`,
 });
 
-const identifier = "xyz.block.buzz.desktop.dev";
+const identifier = "com.colmenis.buzz.desktop.dev";
 
 const overlay = (port) => ({
   identifier,
@@ -688,7 +688,7 @@ test("dev-sign-run.sh signs the app and drops its runner settings", {
     const signed = spawnSync("/usr/bin/codesign", ["-dv", binary], {
       encoding: "utf8",
     });
-    assert.match(signed.stderr, /Identifier=xyz\.block\.buzz\.desktop\.dev/);
+    assert.match(signed.stderr, /Identifier=com\.colmenis\.buzz\.desktop\.dev/);
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }

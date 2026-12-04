@@ -125,7 +125,7 @@ fn builderlab_target(
     let raw = values
         .get(BUILDERLAB_URL_KEY)
         .map(String::as_str)
-        .unwrap_or("https://app.builderlab.xyz");
+        .unwrap_or("https://builderlab.colmenis.com");
     if raw.is_empty() {
         return Ok((String::new(), String::new()));
     }
@@ -155,8 +155,8 @@ fn builderlab_apps_domain(
     let domain = values
         .get(BUILDERLAB_APPS_DOMAIN_KEY)
         .map(String::as_str)
-        .unwrap_or(if origin == "https://app.builderlab.xyz" {
-            "apps.builderlab.xyz"
+        .unwrap_or(if origin == "https://builderlab.colmenis.com" {
+            "apps.colmenis.com"
         } else {
             ""
         });
@@ -414,8 +414,8 @@ mod tests {
         let directory = tempfile::tempdir().unwrap();
         let local = directory.path().join(".env.local");
         assert_eq!(
-            builderlab_apps_domain(&local, "https://app.builderlab.xyz", None).unwrap(),
-            "apps.builderlab.xyz"
+            builderlab_apps_domain(&local, "https://builderlab.colmenis.com", None).unwrap(),
+            "apps.colmenis.com"
         );
         assert_eq!(
             builderlab_apps_domain(&local, "https://login.example", None).unwrap(),
@@ -436,8 +436,12 @@ mod tests {
             "apps.other.example"
         );
         assert_eq!(
-            builderlab_apps_domain(&local, "https://app.builderlab.xyz", Some(String::new()))
-                .unwrap(),
+            builderlab_apps_domain(
+                &local,
+                "https://builderlab.colmenis.com",
+                Some(String::new())
+            )
+            .unwrap(),
             ""
         );
         for domain in [
@@ -465,12 +469,15 @@ mod tests {
         let local = directory.path().join(".env.local");
         assert_eq!(
             builderlab_target(&local, None).unwrap(),
-            ("https://app.builderlab.xyz".into(), "/api/goose/".into())
+            (
+                "https://builderlab.colmenis.com".into(),
+                "/api/goose/".into()
+            )
         );
         assert_eq!(
             builderlab_apps_domain(&local, &builderlab_target(&local, None).unwrap().0, None)
                 .unwrap(),
-            "apps.builderlab.xyz"
+            "apps.colmenis.com"
         );
         assert_eq!(
             builderlab_target(&local, Some(String::new())).unwrap(),
@@ -494,7 +501,10 @@ mod tests {
         let local = directory.path().join(".env.local");
         assert_eq!(
             builderlab_target(&local, None).unwrap(),
-            ("https://app.builderlab.xyz".into(), "/api/goose/".into())
+            (
+                "https://builderlab.colmenis.com".into(),
+                "/api/goose/".into()
+            )
         );
         std::fs::write(
             &local,
@@ -566,7 +576,10 @@ mod tests {
         std::fs::write(&local, "PRIVATE_VALUE='unterminated").unwrap();
         assert_eq!(
             builderlab_target(&local, None).unwrap(),
-            ("https://app.builderlab.xyz".into(), "/api/goose/".into())
+            (
+                "https://builderlab.colmenis.com".into(),
+                "/api/goose/".into()
+            )
         );
 
         for quote in ["'", "\"", "`"] {
@@ -595,7 +608,10 @@ mod tests {
             .unwrap();
             assert_eq!(
                 builderlab_target(&local, None).unwrap(),
-                ("https://app.builderlab.xyz".into(), "/api/goose/".into())
+                (
+                    "https://builderlab.colmenis.com".into(),
+                    "/api/goose/".into()
+                )
             );
         }
     }

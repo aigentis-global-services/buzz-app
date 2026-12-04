@@ -21,7 +21,7 @@ import { tmpdir, userInfo } from "node:os";
 import { join } from "node:path";
 
 // The code identifier `dev-sign-run.sh` signs debug builds with.
-export const IDENTIFIER = "xyz.block.buzz.desktop.dev";
+export const IDENTIFIER = "com.colmenis.buzz.desktop.dev";
 const CERTIFICATE = "Buzz Dev Signing";
 
 function run(command, args, options = {}) {

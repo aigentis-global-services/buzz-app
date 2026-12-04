@@ -10,9 +10,9 @@ use zeroize::Zeroizing;
 
 #[cfg_attr(test, allow(dead_code))]
 pub(crate) const KEY_SERVICE: &str = if cfg!(debug_assertions) {
-    "xyz.block.buzz.desktop.jev-key.debug"
+    "com.colmenis.buzz.desktop.jev-key.debug"
 } else {
-    "xyz.block.buzz.desktop.jev-key"
+    "com.colmenis.buzz.desktop.jev-key"
 };
 /// The service before 1.0. Reads copy a key found only there; clearing removes it too.
 #[cfg_attr(test, allow(dead_code))]

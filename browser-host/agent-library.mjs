@@ -142,11 +142,11 @@ export function installedBuzzDataDir(
   home = homedir(),
 ) {
   if (platform === "darwin")
-    return join(home, "Library/Application Support/xyz.block.buzz.desktop");
+    return join(home, "Library/Application Support/com.colmenis.buzz.desktop");
   if (platform === "linux") {
     const xdg = env.XDG_DATA_HOME;
     const base = xdg && isAbsolute(xdg) ? xdg : join(home, ".local/share");
-    return join(base, "xyz.block.buzz.desktop");
+    return join(base, "com.colmenis.buzz.desktop");
   }
   return undefined;
 }

@@ -23,18 +23,18 @@ use zeroize::Zeroizing;
 /// The device list's item.
 #[cfg_attr(test, allow(dead_code))]
 const DEVICE_SERVICE: &str = if cfg!(debug_assertions) {
-    "xyz.block.buzz.desktop.agent-env.debug"
+    "com.colmenis.buzz.desktop.agent-env.debug"
 } else {
-    "xyz.block.buzz.desktop.agent-env"
+    "com.colmenis.buzz.desktop.agent-env"
 };
 /// The device list's key among the lists; never an agent's pubkey.
 const DEVICE: &str = "default";
 /// Each agent's list, under its pubkey as the account.
 #[cfg_attr(test, allow(dead_code))]
 const AGENT_SERVICE: &str = if cfg!(debug_assertions) {
-    "xyz.block.buzz.desktop.agent-env.agent.debug"
+    "com.colmenis.buzz.desktop.agent-env.agent.debug"
 } else {
-    "xyz.block.buzz.desktop.agent-env.agent"
+    "com.colmenis.buzz.desktop.agent-env.agent"
 };
 /// The Windows Credential Manager's limit on a stored password: its UTF-16
 /// bytes. Applied everywhere, so a list saved on one platform fits on all.

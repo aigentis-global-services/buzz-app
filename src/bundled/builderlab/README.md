@@ -248,7 +248,7 @@ agents are not migrated into this type.
 
 The plugin's server is the build's Builderlab: its first
 [sign-in server](../../../docs/configuration.md#federated-identity-build-input),
-the built-in `https://app.builderlab.xyz` unless the build adds another, whose
+the built-in `https://builderlab.colmenis.com` unless the build adds another, whose
 native session it uses and which survives a restart. Its only network access is
 the native forwarder's grant for that session: no renderer network or file
 access. Live development signs in through the development broker instead. A

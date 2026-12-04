@@ -1611,7 +1611,7 @@ pub async fn identity_prepare_remote_agent_authorization(
 }
 
 /// Builderlab's production identity-binding origin.
-const BUILDERLAB_ORIGIN: &str = "https://app.builderlab.xyz";
+const BUILDERLAB_ORIGIN: &str = "https://builderlab.colmenis.com";
 
 /// The challenge fields Builderlab returns for binding this identity.
 #[derive(Deserialize)]

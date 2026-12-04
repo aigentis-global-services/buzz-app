@@ -15,13 +15,18 @@ const json = (body: unknown): HostResponse => ({
   headers: {},
   body: JSON.stringify(body),
 });
-const APP = "https://demo--bpsites.apps.builderlabstaging.xyz/";
+const APP = "https://demo--bpsites.apps.colmenis.com/";
 
 async function setup(
-  url = "https://app.builderlabstaging.xyz",
+  url = "https://builderlab.colmenis.com",
   canUseRemoteAgents = true,
 ) {
   vi.stubEnv("VITE_BUZZ_BUILDERLAB_URL", url);
+  // aiGentis: no default control plane; the Colmenis origin is configured.
+  vi.stubEnv(
+    "VITE_BUZZ_BUILDERLAB_APPS_CONTROL_PLANE",
+    url === "https://builderlab.colmenis.com" ? "https://control.example" : "",
+  );
   const session = createTestSession(async () => ({
     revision: "session",
     account: {
@@ -273,7 +278,10 @@ it("uses the tenant readiness deadline instead of giving up after 90 seconds", a
 });
 
 it("returns a complete fetch-js artifact shape for a Public pilot", async () => {
-  const { call, responses } = await setup("https://app.builderlab.xyz", false);
+  const { call, responses } = await setup(
+    "https://builderlab.colmenis.com",
+    false,
+  );
   responses.push(
     json({
       app_id: "demo",
@@ -303,7 +311,7 @@ it("returns a complete fetch-js artifact shape for a Public pilot", async () => 
 });
 
 it("keeps Public workspace authorization failures visible and performs no mutation", async () => {
-  const { call, respond } = await setup("https://app.builderlab.xyz");
+  const { call, respond } = await setup("https://builderlab.colmenis.com");
   respond.mockResolvedValueOnce({
     status: 403,
     headers: {},
@@ -322,8 +330,8 @@ it("keeps Public workspace authorization failures visible and performs no mutati
 
 it.each([
   APP,
-  "https://tiny-counter--bpsites.apps.builderlab.xyz/",
-  "https://demo--workspace.apps.acme.builderlabstaging.xyz/",
+  "https://tiny-counter--bpsites.apps.colmenis.com/",
+  "https://demo--workspace.apps.colmenis.com/",
 ])("opens %s beside the conversation the agent works in", async (url) => {
   const { call, ctx } = await setup();
   const panel = ctx.panels.register.mock.calls[0]?.[0];

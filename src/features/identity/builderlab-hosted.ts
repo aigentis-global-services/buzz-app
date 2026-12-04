@@ -39,7 +39,7 @@ export function atPublicBuilderlab(
   build = import.meta.env.VITE_BUZZ_BUILDERLAB_URL ?? "",
 ): boolean {
   try {
-    return new URL(build).origin === "https://app.builderlab.xyz";
+    return new URL(build).origin === "https://builderlab.colmenis.com";
   } catch {
     return false;
   }

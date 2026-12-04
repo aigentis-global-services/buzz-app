@@ -121,11 +121,7 @@ it("shares agent and Apps transport without an app-held credential and refuses s
     createAgentClient(h.session, null).list(new AbortController().signal),
   ).resolves.toEqual([]);
   const owner = h.session.credential();
-  const apps = createAppsClient(
-    h.session,
-    "https://compose-ctrl.builderlab.xyz",
-    h.apps,
-  );
+  const apps = createAppsClient(h.session, "https://control.example", h.apps);
   h.fetch.mockResolvedValueOnce(
     Response.json({
       status: 200,
@@ -185,7 +181,11 @@ it("cancels local viewers on sign-out and reconnects to the authoritative state 
 });
 
 it("returns accepted deployment IDs without checking readiness under a replacement dev account", async () => {
-  vi.stubEnv("VITE_BUZZ_BUILDERLAB_URL", "https://app.builderlabstaging.xyz");
+  vi.stubEnv("VITE_BUZZ_BUILDERLAB_URL", "https://builderlab.colmenis.com");
+  vi.stubEnv(
+    "VITE_BUZZ_BUILDERLAB_APPS_CONTROL_PLANE",
+    "https://control.example",
+  );
   const h = setup();
   const tools = new Map<string, AddedTool>();
   const ctx = {

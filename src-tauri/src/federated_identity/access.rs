@@ -734,7 +734,7 @@ mod tests {
     }
     #[test]
     fn apps_calls_reach_only_the_servers_control_plane_from_builderlab() {
-        let config = super::super::config::Config::parse(r#"{"version":1,"id":"bb-public","identityOrigin":"https://app.builderlab.xyz","adapterBase":"https://app.builderlab.xyz/api/goose","apiBasePath":"/api/goose/","communityHosts":["*.communities.buzz.xyz"]}"#).unwrap();
+        let config = super::super::config::Config::parse(r#"{"version":1,"id":"bb-public","identityOrigin":"https://controlled.example","adapterBase":"https://controlled.example/api/goose","apiBasePath":"/api/goose/","communityHosts":["*.relay.colmenis.com"]}"#).unwrap();
         let destination = |plugin, request: &Request| apps_destination(&config, plugin, request);
         assert_eq!(
             destination(
@@ -743,7 +743,7 @@ mod tests {
             )
             .unwrap()
             .as_str(),
-            "https://compose-ctrl.builderlab.xyz/v1/agent/apps/a1/ready?version_id=v1"
+            "https://control.example/v1/agent/apps/a1/ready?version_id=v1"
         );
         // Another plugin, even one granted this authority, never sends the
         // session to the Apps Platform.

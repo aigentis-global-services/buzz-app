@@ -82,6 +82,8 @@ image = { version = "0.25", default-features = false, features = ["jpeg", "png",
 rusqlite = { version = "0.40", features = ["bundled"] }
 
 [dev-dependencies]
+# Test-only Apps control plane fixture (`https://controlled.example`).
+buzzodz-plugins = { path = "../crates/plugin-manager", features = ["test-control-plane"] }
 hex = "0.4"
 tokio = { version = "1", features = ["test-util"] }
 secp256k1 = { version = "0.31", features = ["std"] }

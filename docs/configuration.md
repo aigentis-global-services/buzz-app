@@ -190,22 +190,23 @@ A build trusts a compiled list of sign-in servers. Each community is matched by
 its host to a server, and a community no server covers connects without a
 token; a relay never chooses one. Each server keeps its own session.
 
-**Built in:** Builderlab for the public hosted communities.
+**Built in:** the Colmenis BuilderLab for the hosted communities. Dev and local
+profiles are in `config/colmenis/`.
 
 ```json
 {
   "version": 1,
   "id": "bb-public",
-  "identityOrigin": "https://app.builderlab.xyz",
-  "communityHosts": ["*.communities.buzz.xyz", "communities.buzz.xyz"],
-  "adapterBase": "https://app.builderlab.xyz/api/goose",
+  "identityOrigin": "https://builderlab.colmenis.com",
+  "communityHosts": ["*.relay.colmenis.com", "relay.colmenis.com"],
+  "adapterBase": "https://builderlab.colmenis.com/api/goose",
   "apiBasePath": "/api/goose/"
 }
 ```
 
 With the built-in server, a build also trusts each Builderlab customer on
-demand: a community at `buzz.{name}.builderlab.xyz` signs in at
-`https://{name}.builderlab.xyz/api/goose`, as server `bb-{name}`. A server the
+demand: a community at `buzz.{name}.builderlab.colmenis.com` signs in at
+`https://{name}.builderlab.colmenis.com/api/goose`, as server `bb-{name}`. A server the
 build lists for the same host or id takes precedence.
 
 **Adding servers.** Set `BUZZ_BUILD_FEDERATED_IDENTITY_CONFIG` to one descriptor
@@ -241,33 +242,38 @@ covers, their calls use that server's session.
 The development broker (`tauri dev` with `BUZZ_DEV_VIEWER` pinned) compiles no
 sign-in servers unless you add some. Packaged builds always keep them.
 
-### Builderlab staging
+### Colmenis dev and local profiles
 
-There's no built-in staging server. To sign in to Builderlab staging, add it
-(a native test checks this exact descriptor):
+There's no built-in dev or local server. Add one with a descriptor, as in
+`config/colmenis/dev.conf` and `config/colmenis/local.conf`:
 
 ```sh
-BUZZ_BUILD_FEDERATED_IDENTITY_CONFIG='{"version":1,"id":"bb-public-staging","identityOrigin":"https://app.builderlabstaging.xyz","communityHosts":["*.communities.public.builderlabstaging.xyz","communities.public.builderlabstaging.xyz"],"adapterBase":"https://app.builderlabstaging.xyz/api/goose","apiBasePath":"/api/goose/"}'
+cp config/colmenis/dev.conf .env.local
 ```
 
-Staging then becomes the build's Builderlab, with production after it for the
-public communities.
+The dev descriptor (a native test checks this exact text):
+
+```sh
+BUZZ_BUILD_FEDERATED_IDENTITY_CONFIG='{"version":1,"id":"colmenis-dev","identityOrigin":"https://builderlab.dev.colmenis.com","communityHosts":["*.relay.dev.colmenis.com","relay.dev.colmenis.com"],"adapterBase":"https://builderlab.dev.colmenis.com/api/goose","apiBasePath":"/api/goose/","organization":"Colmenis"}'
+```
+
+The dev server becomes the build's Builderlab, with production after it. Hosted
+communities show `BUZZ_COMMUNITY_HOST_SUFFIX` (default `relay.colmenis.com`).
 
 ## Builderlab
 
 The build's Builderlab is its first sign-in server. With no server added,
 `BUZZ_BUILDERLAB_URL` decides whether it keeps the built-in one: unset or
-`https://app.builderlab.xyz` keeps it, and anything else turns Builderlab off.
+`https://builderlab.colmenis.com` keeps it, and anything else turns Builderlab off.
 In live development another origin still works through the broker. Setting it
 alongside an added sign-in server fails the build.
 
 The bundled Builderlab plugin has no network access of its own. Native code
 forwards only its Builderlab routes, with that server's session. Apps deploys
 go to the control plane for the identity origin
-(`https://compose-ctrl.builderlab.xyz` for production; others set
-`BUZZ_BUILDERLAB_APPS_CONTROL_PLANE`). In-app SSO to Apps also needs
+(no default; set `BUZZ_BUILDERLAB_APPS_CONTROL_PLANE`). In-app SSO to Apps also needs
 `BUZZ_BUILDERLAB_APPS_DOMAIN` (for example `apps.example.com` for a Builderlab at
-`https://login.example.com`); only the public deployment has a default.
+`https://login.example.com`); only the production deployment has a default (`apps.colmenis.com`).
 
 ## First-run account seed (development)
 

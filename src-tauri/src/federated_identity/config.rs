@@ -97,7 +97,7 @@ pub(crate) fn compiled(
 #[allow(dead_code)]
 fn is_built_in_builderlab(raw: &str) -> bool {
     Url::parse(raw).is_ok_and(|url| {
-        url.origin().ascii_serialization() == "https://app.builderlab.xyz"
+        url.origin().ascii_serialization() == "https://builderlab.colmenis.com"
             && url.path().trim_end_matches('/').is_empty()
             && url.query().is_none()
             && url.fragment().is_none()
@@ -395,23 +395,23 @@ mod tests {
         let servers = compiled(None, None, None).unwrap();
         assert_eq!(ids(&servers), ["bb-public"]);
         let built_in = &servers[0];
-        assert_eq!(built_in.identity_origin, "https://app.builderlab.xyz");
+        assert_eq!(built_in.identity_origin, "https://builderlab.colmenis.com");
         assert_eq!(
             built_in.endpoint("/v1/login/start").as_str(),
-            "https://app.builderlab.xyz/api/goose/v1/login/start"
+            "https://builderlab.colmenis.com/api/goose/v1/login/start"
         );
         assert!(built_in.sign_in == SignIn::OnDemand);
-        for relay in [
-            "wss://team.communities.buzz.xyz",
-            "wss://communities.buzz.xyz",
-        ] {
+        for relay in ["wss://team.relay.colmenis.com", "wss://relay.colmenis.com"] {
             assert!(built_in.matches_relay(relay).unwrap(), "{relay}");
         }
         assert!(!built_in
             .matches_relay("wss://buzz.acme.builderlab.xyz")
             .unwrap());
         // The default Builderlab URL, however written, keeps it.
-        for url in ["https://app.builderlab.xyz", "https://app.builderlab.xyz/"] {
+        for url in [
+            "https://builderlab.colmenis.com",
+            "https://builderlab.colmenis.com/",
+        ] {
             assert_eq!(
                 ids(&compiled(None, Some(url), None).unwrap()),
                 ["bb-public"]
@@ -440,13 +440,15 @@ mod tests {
             ids(&compiled(Some(BB_ACME), None, Some("npub1viewer")).unwrap()),
             ["bb-acme", "bb-public"]
         );
-        assert!(compiled(Some(""), Some("https://app.builderlab.xyz"), None)
-            .unwrap()
-            .is_empty());
+        assert!(
+            compiled(Some(""), Some("https://builderlab.colmenis.com"), None)
+                .unwrap()
+                .is_empty()
+        );
         for url in [
             "",
             "https://staging.example",
-            "https://app.builderlab.xyz/other",
+            "https://builderlab.colmenis.com/other",
         ] {
             assert!(compiled(None, Some(url), None).unwrap().is_empty(), "{url}");
         }
@@ -467,25 +469,42 @@ mod tests {
         assert_eq!(ids(&rebuilt), ["bb-acme", "bb-public"]);
     }
 
-    /// The staging descriptor docs/configuration.md documents, verbatim.
+    /// The Colmenis dev descriptor docs/configuration.md and
+    /// config/colmenis/dev.conf document, verbatim.
     #[test]
-    fn the_documented_staging_descriptor_is_valid() {
-        const STAGING: &str = r#"{"version":1,"id":"bb-public-staging","identityOrigin":"https://app.builderlabstaging.xyz","communityHosts":["*.communities.public.builderlabstaging.xyz","communities.public.builderlabstaging.xyz"],"adapterBase":"https://app.builderlabstaging.xyz/api/goose","apiBasePath":"/api/goose/"}"#;
-        assert!(include_str!("../../../docs/configuration.md").contains(STAGING));
-        let config = Config::parse(STAGING).unwrap();
+    fn the_documented_dev_descriptor_is_valid() {
+        const DEV: &str = r#"{"version":1,"id":"colmenis-dev","identityOrigin":"https://builderlab.dev.colmenis.com","communityHosts":["*.relay.dev.colmenis.com","relay.dev.colmenis.com"],"adapterBase":"https://builderlab.dev.colmenis.com/api/goose","apiBasePath":"/api/goose/","organization":"Colmenis"}"#;
+        assert!(include_str!("../../../docs/configuration.md").contains(DEV));
+        assert!(include_str!("../../../config/colmenis/dev.conf").contains(DEV));
+        let config = Config::parse(DEV).unwrap();
         assert_eq!(
             config.endpoint("/v1/login/start").as_str(),
-            "https://app.builderlabstaging.xyz/api/goose/v1/login/start"
+            "https://builderlab.dev.colmenis.com/api/goose/v1/login/start"
         );
         for relay in [
-            "wss://one.communities.public.builderlabstaging.xyz",
-            "wss://communities.public.builderlabstaging.xyz",
+            "wss://one.relay.dev.colmenis.com",
+            "wss://relay.dev.colmenis.com",
         ] {
             assert!(config.matches_relay(relay).unwrap(), "{relay}");
         }
         assert_eq!(
-            ids(&compiled(Some(STAGING), None, None).unwrap()),
-            ["bb-public-staging", "bb-public"]
+            ids(&compiled(Some(DEV), None, None).unwrap()),
+            ["colmenis-dev", "bb-public"]
+        );
+    }
+
+    /// The local descriptor config/colmenis/local.conf documents, verbatim.
+    #[test]
+    fn the_documented_local_descriptor_is_valid() {
+        const LOCAL: &str = r#"{"version":1,"id":"colmenis-local","identityOrigin":"https://builderlab.colmenis.localhost","communityHosts":["*.relay.colmenis.localhost","relay.colmenis.localhost"],"adapterBase":"https://builderlab.colmenis.localhost/api/goose","apiBasePath":"/api/goose/","organization":"Colmenis (local)"}"#;
+        assert!(include_str!("../../../config/colmenis/local.conf").contains(LOCAL));
+        let config = Config::parse(LOCAL).unwrap();
+        assert!(config
+            .matches_relay("wss://demo.relay.colmenis.localhost")
+            .unwrap());
+        assert_eq!(
+            ids(&compiled(Some(LOCAL), None, None).unwrap()),
+            ["colmenis-local", "bb-public"]
         );
     }
 
@@ -493,14 +512,14 @@ mod tests {
     fn a_community_has_at_most_one_server() {
         let mut value = descriptor();
         for hosts in [
-            serde_json::json!(["*.communities.buzz.xyz"]),
-            serde_json::json!(["team.communities.buzz.xyz"]),
-            serde_json::json!(["communities.buzz.xyz"]),
+            serde_json::json!(["*.relay.colmenis.com"]),
+            serde_json::json!(["team.relay.colmenis.com"]),
+            serde_json::json!(["relay.colmenis.com"]),
         ] {
             value["communityHosts"] = hosts;
             assert!(compiled(Some(&value.to_string()), None, None).is_err());
         }
-        value["communityHosts"] = serde_json::json!(["a.b.communities.buzz.xyz"]);
+        value["communityHosts"] = serde_json::json!(["a.b.relay.colmenis.com"]);
         assert!(compiled(Some(&value.to_string()), None, None).is_ok());
         let mut same_id = descriptor();
         same_id["id"] = serde_json::json!("bb-public");

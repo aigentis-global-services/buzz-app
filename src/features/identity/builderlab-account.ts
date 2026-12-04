@@ -62,10 +62,10 @@ export type FirstRunAccount = Readonly<{
    * have no relay to join and are left out), and whether it may create one.
    */
   communityList(): Promise<CommunityList>;
-  /** Whether `<name>.communities.buzz.xyz` is free to create: the section's availability check. */
+  /** Whether `<name>.relay.colmenis.com` is free to create: the section's availability check. */
   communityAvailable(name: string): Promise<boolean>;
   /**
-   * Creates `<name>.communities.buzz.xyz`, owned by the account's bound key,
+   * Creates `<name>.relay.colmenis.com`, owned by the account's bound key,
    * and resolves to the canonical origin a join uses. The section's create;
    * kgoose provisions the relay before it answers. A limit refusal is worded
    * with the list's `quotaLimit`, as the section words it.

@@ -165,7 +165,7 @@ it("an app from a different tenant keeps browser login without the Settings cred
 it("an unconfigured native exchange keeps the account-isolated browser-login path", async () => {
   const { session, viewed, panel } = setup();
   vi.stubEnv("VITE_BUZZ_BUILDERLAB_APPS_DOMAIN", "");
-  const target = "https://counter--workspace.apps.builderlab.xyz/report";
+  const target = "https://counter--workspace.apps.colmenis.com/report";
   await session.signIn();
   expect(panel.matches(target)).toBe(true);
   render(createElement(panel.component, { target } as PanelProps));

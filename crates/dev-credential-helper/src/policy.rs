@@ -112,30 +112,30 @@ pub fn allowed(operation: Operation, service: &str, account: &str) -> bool {
     use Operation::*;
     match service {
         // The release build's key, for `me`: read only, never copied or changed.
-        "xyz.block.buzz.desktop.identity" | "dev.local.buzz.foundation.identity" => {
+        "com.colmenis.buzz.desktop.identity" | "dev.local.buzz.foundation.identity" => {
             operation == Read && account == "human"
         }
         // The debug build's own key is create-only; paired-tool records beside it are mutable.
-        "xyz.block.buzz.desktop.identity.debug" | "dev.local.buzz.foundation.identity.debug" => {
+        "com.colmenis.buzz.desktop.identity.debug" | "dev.local.buzz.foundation.identity.debug" => {
             if account == "human" {
                 operation != Replace
             } else {
                 plain(account, "credential-pairings.v1.")
             }
         }
-        "xyz.block.buzz.desktop.agents" | "dev.local.buzz.foundation.agents" => {
+        "com.colmenis.buzz.desktop.agents" | "dev.local.buzz.foundation.agents" => {
             account == "agent-bundle-v1" || plain(account, "agent:")
         }
-        "xyz.block.buzz.desktop.federated-session.debug" => hex64(account),
-        "xyz.block.buzz.desktop.jev-key.debug" | "dev.local.buzz.foundation.jev-key.debug" => {
+        "com.colmenis.buzz.desktop.federated-session.debug" => hex64(account),
+        "com.colmenis.buzz.desktop.jev-key.debug" | "dev.local.buzz.foundation.jev-key.debug" => {
             account == "typesafe"
         }
-        "xyz.block.buzz.desktop.claude-api-key.debug" => account == "anthropic",
+        "com.colmenis.buzz.desktop.claude-api-key.debug" => account == "anthropic",
         // The device-wide environment variables for every local agent.
-        "xyz.block.buzz.desktop.agent-env.debug" => account == "default",
+        "com.colmenis.buzz.desktop.agent-env.debug" => account == "default",
         // Each local agent's own environment variables, by its pubkey.
-        "xyz.block.buzz.desktop.agent-env.agent.debug" => hex64(account),
-        "xyz.block.buzz.desktop.external-app-pairing.v1" => hex64(account),
+        "com.colmenis.buzz.desktop.agent-env.agent.debug" => hex64(account),
+        "com.colmenis.buzz.desktop.external-app-pairing.v1" => hex64(account),
         _ => false,
     }
 }
@@ -153,18 +153,18 @@ mod tests {
         assert_eq!(parse(&args("--version")), Ok(Command::Version));
         assert_eq!(
             parse(&args(
-                "--authorize --item read xyz.block.buzz.desktop.identity human"
+                "--authorize --item read com.colmenis.buzz.desktop.identity human"
             )),
             Ok(Command::Item(Request {
                 authorize: true,
                 operation: Operation::Read,
-                service: "xyz.block.buzz.desktop.identity".into(),
+                service: "com.colmenis.buzz.desktop.identity".into(),
                 account: "human".into(),
             }))
         );
         assert!(matches!(
             parse(&args(
-                "--item add xyz.block.buzz.desktop.identity.debug human"
+                "--item add com.colmenis.buzz.desktop.identity.debug human"
             )),
             Ok(Command::Item(Request {
                 authorize: false,
@@ -179,13 +179,13 @@ mod tests {
         for bad in [
             "",
             "--item",
-            "--item read xyz.block.buzz.desktop.identity",
-            "--item read xyz.block.buzz.desktop.identity human extra",
-            "--agent-store read xyz.block.buzz.desktop.agents agent-bundle-v1",
-            "--session-store read xyz.block.buzz.desktop.federated-session.debug x",
-            "--item copy xyz.block.buzz.desktop.identity human",
-            "--authorize --authorize --item read xyz.block.buzz.desktop.identity human",
-            "--item read xyz.block.buzz.desktop.identity human --authorize",
+            "--item read com.colmenis.buzz.desktop.identity",
+            "--item read com.colmenis.buzz.desktop.identity human extra",
+            "--agent-store read com.colmenis.buzz.desktop.agents agent-bundle-v1",
+            "--session-store read com.colmenis.buzz.desktop.federated-session.debug x",
+            "--item copy com.colmenis.buzz.desktop.identity human",
+            "--authorize --authorize --item read com.colmenis.buzz.desktop.identity human",
+            "--item read com.colmenis.buzz.desktop.identity human --authorize",
         ] {
             assert_eq!(parse(&args(bad)), Err(UNAVAILABLE), "{bad}");
         }
@@ -196,56 +196,68 @@ mod tests {
         use Operation::*;
         let hex = "0123456789abcdef".repeat(4);
         for (operation, service, account) in [
-            (Read, "xyz.block.buzz.desktop.identity", "human"),
+            (Read, "com.colmenis.buzz.desktop.identity", "human"),
             (Read, "dev.local.buzz.foundation.identity", "human"),
-            (Read, "xyz.block.buzz.desktop.identity.debug", "human"),
-            (Add, "xyz.block.buzz.desktop.identity.debug", "human"),
-            (Delete, "xyz.block.buzz.desktop.identity.debug", "human"),
+            (Read, "com.colmenis.buzz.desktop.identity.debug", "human"),
+            (Add, "com.colmenis.buzz.desktop.identity.debug", "human"),
+            (Delete, "com.colmenis.buzz.desktop.identity.debug", "human"),
             (Read, "dev.local.buzz.foundation.identity.debug", "human"),
             (
                 Replace,
-                "xyz.block.buzz.desktop.identity.debug",
+                "com.colmenis.buzz.desktop.identity.debug",
                 "credential-pairings.v1.main-1",
             ),
-            (Replace, "xyz.block.buzz.desktop.agents", "agent-bundle-v1"),
+            (
+                Replace,
+                "com.colmenis.buzz.desktop.agents",
+                "agent-bundle-v1",
+            ),
             (Read, "dev.local.buzz.foundation.agents", "agent:abc-def"),
             (
                 Replace,
-                "xyz.block.buzz.desktop.federated-session.debug",
+                "com.colmenis.buzz.desktop.federated-session.debug",
                 hex.as_str(),
             ),
             (
                 Delete,
-                "xyz.block.buzz.desktop.federated-session.debug",
+                "com.colmenis.buzz.desktop.federated-session.debug",
                 hex.as_str(),
             ),
-            (Replace, "xyz.block.buzz.desktop.jev-key.debug", "typesafe"),
+            (
+                Replace,
+                "com.colmenis.buzz.desktop.jev-key.debug",
+                "typesafe",
+            ),
             (Read, "dev.local.buzz.foundation.jev-key.debug", "typesafe"),
             (
                 Replace,
-                "xyz.block.buzz.desktop.claude-api-key.debug",
+                "com.colmenis.buzz.desktop.claude-api-key.debug",
                 "anthropic",
             ),
-            (Replace, "xyz.block.buzz.desktop.agent-env.debug", "default"),
-            (Read, "xyz.block.buzz.desktop.agent-env.debug", "default"),
             (
                 Replace,
-                "xyz.block.buzz.desktop.agent-env.agent.debug",
+                "com.colmenis.buzz.desktop.agent-env.debug",
+                "default",
+            ),
+            (Read, "com.colmenis.buzz.desktop.agent-env.debug", "default"),
+            (
+                Replace,
+                "com.colmenis.buzz.desktop.agent-env.agent.debug",
                 hex.as_str(),
             ),
             (
                 Read,
-                "xyz.block.buzz.desktop.agent-env.agent.debug",
+                "com.colmenis.buzz.desktop.agent-env.agent.debug",
                 hex.as_str(),
             ),
             (
                 Delete,
-                "xyz.block.buzz.desktop.agent-env.agent.debug",
+                "com.colmenis.buzz.desktop.agent-env.agent.debug",
                 hex.as_str(),
             ),
             (
                 Replace,
-                "xyz.block.buzz.desktop.external-app-pairing.v1",
+                "com.colmenis.buzz.desktop.external-app-pairing.v1",
                 hex.as_str(),
             ),
         ] {
@@ -257,59 +269,67 @@ mod tests {
         let upper = "0123456789ABCDEF".repeat(4);
         for (operation, service, account) in [
             // The release key is never written, copied over or deleted.
-            (Add, "xyz.block.buzz.desktop.identity", "human"),
-            (Replace, "xyz.block.buzz.desktop.identity", "human"),
-            (Delete, "xyz.block.buzz.desktop.identity", "human"),
+            (Add, "com.colmenis.buzz.desktop.identity", "human"),
+            (Replace, "com.colmenis.buzz.desktop.identity", "human"),
+            (Delete, "com.colmenis.buzz.desktop.identity", "human"),
             (Delete, "dev.local.buzz.foundation.identity", "human"),
             (
                 Read,
-                "xyz.block.buzz.desktop.identity",
+                "com.colmenis.buzz.desktop.identity",
                 "credential-pairings.v1.main",
             ),
             // The debug key is create-only.
-            (Replace, "xyz.block.buzz.desktop.identity.debug", "human"),
-            (Read, "xyz.block.buzz.desktop.identity.debug", "other"),
+            (Replace, "com.colmenis.buzz.desktop.identity.debug", "human"),
+            (Read, "com.colmenis.buzz.desktop.identity.debug", "other"),
             (
                 Read,
-                "xyz.block.buzz.desktop.identity.debug",
+                "com.colmenis.buzz.desktop.identity.debug",
                 "credential-pairings.v1.",
             ),
             (
                 Read,
-                "xyz.block.buzz.desktop.identity.debug",
+                "com.colmenis.buzz.desktop.identity.debug",
                 "credential-pairings.v1.a/b",
             ),
-            (Read, "xyz.block.buzz.desktop.agents", "secrets"),
-            (Read, "xyz.block.buzz.desktop.agents", "agent:"),
+            (Read, "com.colmenis.buzz.desktop.agents", "secrets"),
+            (Read, "com.colmenis.buzz.desktop.agents", "agent:"),
             // Release-build sessions and keys belong to the release app.
             (
                 Read,
-                "xyz.block.buzz.desktop.federated-session",
+                "com.colmenis.buzz.desktop.federated-session",
                 hex.as_str(),
             ),
             (
                 Read,
-                "xyz.block.buzz.desktop.federated-session.debug",
+                "com.colmenis.buzz.desktop.federated-session.debug",
                 upper.as_str(),
             ),
             (
                 Read,
-                "xyz.block.buzz.desktop.federated-session.debug",
+                "com.colmenis.buzz.desktop.federated-session.debug",
                 "human",
             ),
-            (Read, "xyz.block.buzz.desktop.jev-key", "typesafe"),
-            (Read, "xyz.block.buzz.desktop.claude-api-key", "anthropic"),
-            (Read, "xyz.block.buzz.desktop.agent-env.agent", hex.as_str()),
-            (Read, "xyz.block.buzz.desktop.agent-env", "default"),
-            (Read, "xyz.block.buzz.desktop.agent-env.debug", "other"),
+            (Read, "com.colmenis.buzz.desktop.jev-key", "typesafe"),
             (
                 Read,
-                "xyz.block.buzz.desktop.agent-env.agent.debug",
+                "com.colmenis.buzz.desktop.claude-api-key",
+                "anthropic",
+            ),
+            (
+                Read,
+                "com.colmenis.buzz.desktop.agent-env.agent",
+                hex.as_str(),
+            ),
+            (Read, "com.colmenis.buzz.desktop.agent-env", "default"),
+            (Read, "com.colmenis.buzz.desktop.agent-env.debug", "other"),
+            (
+                Read,
+                "com.colmenis.buzz.desktop.agent-env.agent.debug",
                 upper.as_str(),
             ),
             (
                 Read,
-                "xyz.block.buzz.desktop.claude-api-key.debug",
+                "com.colmenis.buzz.desktop.claude-api-key.debug",
                 "openai",
             ),
             // Old Buzz and anything else.

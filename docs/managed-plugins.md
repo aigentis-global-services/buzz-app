@@ -29,8 +29,8 @@ The file sits in the app data folder, next to `profiles/`. Buzz reads the first 
 | Windows | `%APPDATA%\<identifier>\` |
 | Linux | `${XDG_DATA_HOME:-~/.local/share}/<identifier>/` |
 
-The identifier is `xyz.block.buzz.desktop` for installed Buzz and
-`xyz.block.buzz.desktop.dev` for development builds. One file serves every profile.
+The identifier is `com.colmenis.buzz.desktop` for installed Buzz and
+`com.colmenis.buzz.desktop.dev` for development builds. One file serves every profile.
 
 Buzz never writes the file, and "erase local data" deletes it, so a writer should restore
 it on its next run. Write UTF-8 JSON of at most 256 KiB to a temporary file in the same

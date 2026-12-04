@@ -45,21 +45,21 @@ it.each(identityCases)(
 
 it("locates the installed Buzz data directory per platform and refuses to guess elsewhere", () => {
   expect(installedBuzzDataDir("darwin", {}, "/Users/t")).toBe(
-    "/Users/t/Library/Application Support/xyz.block.buzz.desktop",
+    "/Users/t/Library/Application Support/com.colmenis.buzz.desktop",
   );
   expect(installedBuzzDataDir("linux", {}, "/home/t")).toBe(
-    "/home/t/.local/share/xyz.block.buzz.desktop",
+    "/home/t/.local/share/com.colmenis.buzz.desktop",
   );
   expect(
     installedBuzzDataDir("linux", { XDG_DATA_HOME: "/data" }, "/home/t"),
-  ).toBe("/data/xyz.block.buzz.desktop");
+  ).toBe("/data/com.colmenis.buzz.desktop");
   // Tauri's dirs crate ignores a relative XDG_DATA_HOME; so must this reader,
   // or it would look where the installed app never writes.
   for (const XDG_DATA_HOME of ["relative", "./data", ""])
     expect(
       installedBuzzDataDir("linux", { XDG_DATA_HOME }, "/home/t"),
       JSON.stringify(XDG_DATA_HOME),
-    ).toBe("/home/t/.local/share/xyz.block.buzz.desktop");
+    ).toBe("/home/t/.local/share/com.colmenis.buzz.desktop");
   expect(installedBuzzDataDir("win32", {}, "/home/t")).toBeUndefined();
   expect(installedBuzzDataDir("freebsd", {}, "/home/t")).toBeUndefined();
 });
@@ -367,14 +367,14 @@ it.skipIf(!["darwin", "linux"].includes(process.platform))(
         : root;
     const current = join(
       appData,
-      "xyz.block.buzz.desktop/agents/identities.json",
+      "com.colmenis.buzz.desktop/agents/identities.json",
     );
     const legacy = join(
       appData,
       "xyz.block.buzz.app/agents/managed-agents.json",
     );
     try {
-      await mkdir(join(appData, "xyz.block.buzz.desktop/agents"), {
+      await mkdir(join(appData, "com.colmenis.buzz.desktop/agents"), {
         recursive: true,
       });
       await mkdir(join(appData, "xyz.block.buzz.app/agents"), {
@@ -412,7 +412,7 @@ it.skipIf(!["darwin", "linux"].includes(process.platform))(
         JSON.stringify([{ pubkey: key, name: "Nova" }]),
       );
       expect((await readAgentLibrary()).identities).toEqual([]);
-      await rm(join(appData, "xyz.block.buzz.desktop"), { recursive: true });
+      await rm(join(appData, "com.colmenis.buzz.desktop"), { recursive: true });
       expect(await readAgentLibrary()).toEqual({
         definitions: [],
         identities: [{ pubkey: key, name: "Nova" }],

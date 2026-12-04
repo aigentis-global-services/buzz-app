@@ -70,7 +70,7 @@ mod tests {
         assert!(!owns(development(false), CURRENT, false, cli));
         assert!(owns(false, CURRENT, false, cli));
         assert!(!owns(false, CURRENT, true, cli));
-        assert!(!owns(false, "xyz.block.buzz.desktop.dev", false, cli));
+        assert!(!owns(false, "com.colmenis.buzz.desktop.dev", false, cli));
         for temporary in [
             "/Volumes/Buzz/Buzz.app/Contents/Resources/bin/buzz",
             "/private/var/folders/x/AppTranslocation/1/d/Buzz.app/Contents/Resources/bin/buzz",

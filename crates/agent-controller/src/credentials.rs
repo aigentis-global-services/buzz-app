@@ -13,7 +13,7 @@ mod platform;
 #[cfg(test)]
 mod tests;
 
-const SERVICE: &str = "xyz.block.buzz.desktop.agents";
+const SERVICE: &str = "com.colmenis.buzz.desktop.agents";
 /// The service before 1.0. Reads copy a key found only there; deletes remove it too.
 const PREVIOUS_SERVICE: &str = "dev.local.buzz.foundation.agents";
 const MAX_BLOB: usize = 2 * 1024 * 1024;

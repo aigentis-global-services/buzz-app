@@ -420,7 +420,7 @@ pub fn apps_control_plane(origin: &str) -> Option<&'static str> {
     match origin {
         // aiGentis: no default control plane. Set
         // `BUZZ_BUILDERLAB_APPS_CONTROL_PLANE` for the build's login origin.
-        #[cfg(test)]
+        #[cfg(any(test, feature = "test-control-plane"))]
         "https://controlled.example" => Some("https://control.example"),
         _ => None,
     }

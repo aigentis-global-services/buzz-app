@@ -31,7 +31,7 @@ test("Apps keeps its last native URL after Cordis rerenders and pool eviction", 
     page
       .getByRole("region", { name: "App 1 pane" })
       .getByRole("textbox", { name: "Address" });
-  const current = "https://app1--bpsites.apps.builderlabstaging.xyz/second";
+  const current = "https://app1--bpsites.apps.colmenis.com/second";
   await expect
     .poll(() => page.evaluate(() => window.appsPanelCalls.attached.length))
     .toBe(1);

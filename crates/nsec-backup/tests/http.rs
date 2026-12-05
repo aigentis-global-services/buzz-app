@@ -259,6 +259,35 @@ async fn http_errors_preserve_status_including_no_backups_and_hide_response_bodi
 }
 
 #[tokio::test]
+async fn a_403_step_up_required_is_distinct_from_other_forbidden_answers() {
+    for body in [
+        json!({"error":"step_up_required"}),
+        json!({"error":{"code":"step_up_required","message":"sign in again"},"correlation_id":"c"}),
+    ] {
+        let (client, _requests) = server(
+            vec![Reply::body(403, serde_json::to_vec(&body).unwrap())],
+            "/api/",
+        )
+        .await;
+        assert!(matches!(
+            client.recover().await.unwrap_err(),
+            Error::StepUpRequired
+        ));
+    }
+    for body in [json!({"error":"forbidden"}), json!("step_up_required")] {
+        let (client, _requests) = server(
+            vec![Reply::body(403, serde_json::to_vec(&body).unwrap())],
+            "/api/",
+        )
+        .await;
+        assert!(matches!(
+            client.recover().await.unwrap_err(),
+            Error::HttpStatus(403)
+        ));
+    }
+}
+
+#[tokio::test]
 async fn redirects_are_rejected_without_connecting_to_the_destination() {
     for status in [301, 302, 303, 307, 308] {
         let destination = std::net::TcpListener::bind("127.0.0.1:0").unwrap();

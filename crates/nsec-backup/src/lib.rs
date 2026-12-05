@@ -105,6 +105,10 @@ pub enum Error {
     Transport,
     #[error("backup service returned HTTP {0}")]
     HttpStatus(u16),
+    /// HTTP 403 whose error code is `step_up_required`: recovery needs a sign-in
+    /// made for it, at most five minutes ago and not yet used.
+    #[error("backup recovery needs a fresh sign-in")]
+    StepUpRequired,
     #[error("invalid backup service JSON or recovery secret")]
     InvalidResponse,
     #[error("backup body exceeds {0} bytes")]
@@ -240,7 +244,11 @@ impl Client {
             .await
             .map_err(|_| Error::Transport)?;
         if !response.status().is_success() {
-            return Err(Error::HttpStatus(response.status().as_u16()));
+            let status = response.status().as_u16();
+            if status == 403 && forbidden_is_step_up(&mut response).await {
+                return Err(Error::StepUpRequired);
+            }
+            return Err(Error::HttpStatus(status));
         }
         if response
             .content_length()
@@ -258,4 +266,26 @@ impl Client {
         }
         Ok(bytes)
     }
+}
+
+/// Whether a 403 body names `step_up_required` (`{"error":"<code>"}` or
+/// `{"error":{"code":"<code>"}}`). Reads at most `ERROR_BODY_BYTES`; anything
+/// unreadable, oversized or different is an ordinary 403 and the body is dropped.
+async fn forbidden_is_step_up(response: &mut reqwest::Response) -> bool {
+    const ERROR_BODY_BYTES: usize = 4096;
+    let mut body = Vec::new();
+    while let Ok(Some(chunk)) = response.chunk().await {
+        if chunk.len() > ERROR_BODY_BYTES - body.len() {
+            return false;
+        }
+        body.extend_from_slice(&chunk);
+    }
+    let Ok(value) = serde_json::from_slice::<serde_json::Value>(&body) else {
+        return false;
+    };
+    let code = match &value["error"] {
+        serde_json::Value::String(code) => Some(code.as_str()),
+        error => error["code"].as_str(),
+    };
+    code == Some("step_up_required")
 }

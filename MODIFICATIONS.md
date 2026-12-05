@@ -17,3 +17,7 @@ configuration and branding so upstream merges stay cheap:
 - The hosted community suffix is a build input (`BUZZ_COMMUNITY_HOST_SUFFIX`).
 - No default Apps control plane (`BUZZ_BUILDERLAB_APPS_CONTROL_PLANE`).
 - Window title is "Colmenis". Build profiles live in `config/colmenis/`.
+- Key recovery step-up: the restore sign-in sends `purpose=nsec_recovery`, and a
+  403 `step_up_required` from recovery asks for a fresh sign-in instead of
+  reporting that recovery is not offered (`src-tauri/src/nsec_backup.rs`,
+  `crates/nsec-backup`).

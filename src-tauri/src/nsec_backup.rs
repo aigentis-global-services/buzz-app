@@ -32,6 +32,10 @@ const OFFLINE: &str = "Couldn't reach Builderlab. Check your connection and try 
 // The renderer matches these two to offer manual key entry instead of a retry
 // (`recoveryOff` in `src/features/identity/service.ts`).
 const UNAVAILABLE: &str = "Backup recovery is unavailable.";
+/// Not matched by the renderer, so it shows as a retryable error: the next try
+/// signs in again, which is what the server asks for.
+const STEP_UP: &str =
+    "For your security, confirm your identity by signing in again, then try restoring once more.";
 const REFUSED: &str = "Backup recovery is not offered for this account.";
 /// Restore's own callback slot, so it never waits on a server's FI sign-in.
 const RESTORE_CALLBACK_OWNER: &str = "nsec-restore";
@@ -213,13 +217,26 @@ impl From<ReadError> for Stop {
         })
     }
 }
+/// The restore sign-in. `purpose=nsec_recovery` makes Builderlab force a fresh
+/// login, and only a session from that login may recover (once, within minutes).
+fn restore_login_url(service_url: &str, challenge: &str) -> Result<url::Url> {
+    let mut login = url::Url::parse(&format!("{service_url}/v1/auth/login")).map_err(|_| RETRY)?;
+    login
+        .query_pairs_mut()
+        .append_pair("type", "cli")
+        .append_pair("product", "buzz")
+        .append_pair("purpose", "nsec_recovery")
+        .append_pair("code_challenge", challenge)
+        .append_pair("code_challenge_method", "S256");
+    Ok(login)
+}
 /// Enrollment or upload errors, which keep the HTTP status but never the body.
 fn classify(error: buzz_nsec_backup::Error, upload: bool) -> Failure {
     use buzz_nsec_backup::Error::*;
     match error {
         HttpStatus(401) => Failure::SignedOut,
         HttpStatus(403) if upload => Failure::OtherKeyLinked,
-        HttpStatus(403 | 404) => Failure::NotOffered,
+        HttpStatus(403 | 404) | StepUpRequired => Failure::NotOffered,
         Transport | HttpStatus(429 | 500..) => Failure::Unreachable,
         HttpStatus(400..) => Failure::Refused,
         HttpStatus(_) => Failure::Unreachable,
@@ -808,14 +825,7 @@ impl NsecBackupHost {
         getrandom::fill(random.as_mut()).map_err(|_| RETRY)?;
         let verifier = Zeroizing::new(URL_SAFE_NO_PAD.encode(random.as_ref()));
         let challenge = URL_SAFE_NO_PAD.encode(Sha256::digest(verifier.as_bytes()));
-        let mut login =
-            url::Url::parse(&format!("{}/v1/auth/login", config.service_url)).map_err(|_| RETRY)?;
-        login
-            .query_pairs_mut()
-            .append_pair("type", "cli")
-            .append_pair("product", "buzz")
-            .append_pair("code_challenge", &challenge)
-            .append_pair("code_challenge_method", "S256");
+        let login = restore_login_url(&config.service_url, &challenge)?;
         let mut state = self.state.lock().map_err(|_| RETRY)?;
         if state.closed || state.restore_epoch != epoch {
             return Err(CANCELED.into());
@@ -918,6 +928,8 @@ impl NsecBackupHost {
         let client = Client::new(&config.service_url, &credential).map_err(|_| RETRY)?;
         let recovered = client.recover().await.map_err(|error| match error {
             buzz_nsec_backup::Error::HttpStatus(404) => UNAVAILABLE.to_owned(),
+            // The sign-in is stale or was already used: a fresh one recovers.
+            buzz_nsec_backup::Error::StepUpRequired => STEP_UP.to_owned(),
             // Not a private org, or no Buzz user role: no retry changes it.
             buzz_nsec_backup::Error::HttpStatus(403) => REFUSED.to_owned(),
             buzz_nsec_backup::Error::Transport => OFFLINE.to_owned(),

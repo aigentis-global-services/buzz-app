@@ -1,8 +1,8 @@
 {
   "version": 1,
   "id": "bb-public",
-  "identityOrigin": "https://builderlab.colmenis.com",
-  "communityHosts": ["*.relay.colmenis.com", "relay.colmenis.com"],
-  "adapterBase": "https://builderlab.colmenis.com/api/goose",
+  "identityOrigin": "https://builderlab.colmenis.ai",
+  "communityHosts": ["*.relay.colmenis.ai", "relay.colmenis.ai"],
+  "adapterBase": "https://builderlab.colmenis.ai/api/goose",
   "apiBasePath": "/api/goose/"
 }

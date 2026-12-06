@@ -125,7 +125,7 @@ fn builderlab_target(
     let raw = values
         .get(BUILDERLAB_URL_KEY)
         .map(String::as_str)
-        .unwrap_or("https://builderlab.colmenis.com");
+        .unwrap_or("https://builderlab.colmenis.ai");
     if raw.is_empty() {
         return Ok((String::new(), String::new()));
     }
@@ -155,8 +155,8 @@ fn builderlab_apps_domain(
     let domain = values
         .get(BUILDERLAB_APPS_DOMAIN_KEY)
         .map(String::as_str)
-        .unwrap_or(if origin == "https://builderlab.colmenis.com" {
-            "apps.colmenis.com"
+        .unwrap_or(if origin == "https://builderlab.colmenis.ai" {
+            "apps.colmenis.ai"
         } else {
             ""
         });
@@ -414,8 +414,8 @@ mod tests {
         let directory = tempfile::tempdir().unwrap();
         let local = directory.path().join(".env.local");
         assert_eq!(
-            builderlab_apps_domain(&local, "https://builderlab.colmenis.com", None).unwrap(),
-            "apps.colmenis.com"
+            builderlab_apps_domain(&local, "https://builderlab.colmenis.ai", None).unwrap(),
+            "apps.colmenis.ai"
         );
         assert_eq!(
             builderlab_apps_domain(&local, "https://login.example", None).unwrap(),
@@ -438,7 +438,7 @@ mod tests {
         assert_eq!(
             builderlab_apps_domain(
                 &local,
-                "https://builderlab.colmenis.com",
+                "https://builderlab.colmenis.ai",
                 Some(String::new())
             )
             .unwrap(),
@@ -470,14 +470,14 @@ mod tests {
         assert_eq!(
             builderlab_target(&local, None).unwrap(),
             (
-                "https://builderlab.colmenis.com".into(),
+                "https://builderlab.colmenis.ai".into(),
                 "/api/goose/".into()
             )
         );
         assert_eq!(
             builderlab_apps_domain(&local, &builderlab_target(&local, None).unwrap().0, None)
                 .unwrap(),
-            "apps.colmenis.com"
+            "apps.colmenis.ai"
         );
         assert_eq!(
             builderlab_target(&local, Some(String::new())).unwrap(),
@@ -502,7 +502,7 @@ mod tests {
         assert_eq!(
             builderlab_target(&local, None).unwrap(),
             (
-                "https://builderlab.colmenis.com".into(),
+                "https://builderlab.colmenis.ai".into(),
                 "/api/goose/".into()
             )
         );
@@ -577,7 +577,7 @@ mod tests {
         assert_eq!(
             builderlab_target(&local, None).unwrap(),
             (
-                "https://builderlab.colmenis.com".into(),
+                "https://builderlab.colmenis.ai".into(),
                 "/api/goose/".into()
             )
         );
@@ -609,7 +609,7 @@ mod tests {
             assert_eq!(
                 builderlab_target(&local, None).unwrap(),
                 (
-                    "https://builderlab.colmenis.com".into(),
+                    "https://builderlab.colmenis.ai".into(),
                     "/api/goose/".into()
                 )
             );

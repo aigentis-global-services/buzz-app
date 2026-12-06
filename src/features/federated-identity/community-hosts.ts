@@ -44,7 +44,7 @@ export function isBuiltInBuilderlab(raw: string) {
   try {
     const url = new URL(raw);
     return (
-      url.origin === "https://builderlab.colmenis.com" &&
+      url.origin === "https://builderlab.colmenis.ai" &&
       url.pathname.replace(/\/+$/, "") === "" &&
       !raw.includes("?") &&
       !raw.includes("#")

@@ -506,7 +506,7 @@ fn builderlab_challenge() -> serde_json::Value {
         "challenge_id": "550e8400-e29b-41d4-a716-446655440000",
         "nonce": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghi01234_-7",
         "verification_code": "123456",
-        "origin": "https://builderlab.colmenis.com",
+        "origin": "https://builderlab.colmenis.ai",
         "expires_at": "2999-01-01T00:00:00Z"
     })
 }
@@ -534,7 +534,7 @@ fn builderlab_binding_signs_the_reference_kind_24243_shape() {
         ["action", "bind_nostr_identity"],
         ["protocol", "buzz-nostr-identity"],
         ["version", "1"],
-        ["origin", "https://builderlab.colmenis.com"],
+        ["origin", "https://builderlab.colmenis.ai"],
         ["expires_at", "2999-01-01T00:00:00Z"],
     ]
     .map(|tag| tag.map(str::to_owned).to_vec());
@@ -552,7 +552,7 @@ fn builderlab_binding_rejects_invalid_or_foreign_challenges() {
         ("verification_code", "12345a"),
         ("verification_code", "1234567"),
         ("origin", "https://example.com"),
-        ("origin", "https://builderlab.colmenis.com/"),
+        ("origin", "https://builderlab.colmenis.ai/"),
         ("expires_at", "2023-11-14T22:13:20Z"),
         ("expires_at", "not a time"),
     ] {
@@ -587,7 +587,7 @@ fn builderlab_binding_accepts_only_production_or_a_configured_origin() {
     assert!(template
         .tags
         .contains(&vec!["origin".to_owned(), staging.to_owned()]));
-    assert!(with_origin("https://builderlab.colmenis.com")
+    assert!(with_origin("https://builderlab.colmenis.ai")
         .template(now, &[staging.to_owned()])
         .is_ok());
     // Each sign-in server's identity origin is configured, not just the first.

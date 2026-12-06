@@ -197,16 +197,16 @@ profiles are in `config/colmenis/`.
 {
   "version": 1,
   "id": "bb-public",
-  "identityOrigin": "https://builderlab.colmenis.com",
-  "communityHosts": ["*.relay.colmenis.com", "relay.colmenis.com"],
-  "adapterBase": "https://builderlab.colmenis.com/api/goose",
+  "identityOrigin": "https://builderlab.colmenis.ai",
+  "communityHosts": ["*.relay.colmenis.ai", "relay.colmenis.ai"],
+  "adapterBase": "https://builderlab.colmenis.ai/api/goose",
   "apiBasePath": "/api/goose/"
 }
 ```
 
 With the built-in server, a build also trusts each Builderlab customer on
-demand: a community at `buzz.{name}.builderlab.colmenis.com` signs in at
-`https://{name}.builderlab.colmenis.com/api/goose`, as server `bb-{name}`. A server the
+demand: a community at `buzz.{name}.builderlab.colmenis.ai` signs in at
+`https://{name}.builderlab.colmenis.ai/api/goose`, as server `bb-{name}`. A server the
 build lists for the same host or id takes precedence.
 
 **Adding servers.** Set `BUZZ_BUILD_FEDERATED_IDENTITY_CONFIG` to one descriptor
@@ -254,17 +254,17 @@ cp config/colmenis/dev.conf .env.local
 The dev descriptor (a native test checks this exact text):
 
 ```sh
-BUZZ_BUILD_FEDERATED_IDENTITY_CONFIG='{"version":1,"id":"colmenis-dev","identityOrigin":"https://builderlab.dev.colmenis.com","communityHosts":["*.relay.dev.colmenis.com","relay.dev.colmenis.com"],"adapterBase":"https://builderlab.dev.colmenis.com/api/goose","apiBasePath":"/api/goose/","organization":"Colmenis"}'
+BUZZ_BUILD_FEDERATED_IDENTITY_CONFIG='{"version":1,"id":"colmenis-dev","identityOrigin":"https://builderlab.dev.colmenis.ai","communityHosts":["*.relay.dev.colmenis.ai","relay.dev.colmenis.ai"],"adapterBase":"https://builderlab.dev.colmenis.ai/api/goose","apiBasePath":"/api/goose/","organization":"Colmenis"}'
 ```
 
 The dev server becomes the build's Builderlab, with production after it. Hosted
-communities show `BUZZ_COMMUNITY_HOST_SUFFIX` (default `relay.colmenis.com`).
+communities show `BUZZ_COMMUNITY_HOST_SUFFIX` (default `relay.colmenis.ai`).
 
 ## Builderlab
 
 The build's Builderlab is its first sign-in server. With no server added,
 `BUZZ_BUILDERLAB_URL` decides whether it keeps the built-in one: unset or
-`https://builderlab.colmenis.com` keeps it, and anything else turns Builderlab off.
+`https://builderlab.colmenis.ai` keeps it, and anything else turns Builderlab off.
 In live development another origin still works through the broker. Setting it
 alongside an added sign-in server fails the build.
 
@@ -273,7 +273,7 @@ forwards only its Builderlab routes, with that server's session. Apps deploys
 go to the control plane for the identity origin
 (no default; set `BUZZ_BUILDERLAB_APPS_CONTROL_PLANE`). In-app SSO to Apps also needs
 `BUZZ_BUILDERLAB_APPS_DOMAIN` (for example `apps.example.com` for a Builderlab at
-`https://login.example.com`); only the production deployment has a default (`apps.colmenis.com`).
+`https://login.example.com`); only the production deployment has a default (`apps.colmenis.ai`).
 
 ## First-run account seed (development)
 

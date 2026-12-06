@@ -28,9 +28,9 @@ permissions:
 
 env:
   # Automatic key backup to bb-public production, only for builds that sign in to
-  # builderlab.colmenis.com: every build without an FI descriptor does, through the
+  # builderlab.colmenis.ai: every build without an FI descriptor does, through the
   # built-in server. The namespace must match that service's configuration.
-  BUZZ_NSEC_BACKUP_SERVICE_URL: ${{ !vars.BUZZ_BUILD_FEDERATED_IDENTITY_CONFIG && 'https://builderlab.colmenis.com/api/goose' || '' }}
+  BUZZ_NSEC_BACKUP_SERVICE_URL: ${{ !vars.BUZZ_BUILD_FEDERATED_IDENTITY_CONFIG && 'https://builderlab.colmenis.ai/api/goose' || '' }}
   BUZZ_NSEC_BACKUP_NAMESPACE: ${{ !vars.BUZZ_BUILD_FEDERATED_IDENTITY_CONFIG && 'backup/bb-public/production' || '' }}
   # Public verification inputs; the native build and plugins.updater must match.
   # Candidate-only runs build without the updater. Stable and beta builds check

@@ -2138,16 +2138,16 @@ async fn a_builderlab_customer_server_added_later_gets_its_own_tokens() {
     );
     // Added before the tokens exist, and after.
     let early = first
-        .server_for("wss://buzz.early.builderlab.colmenis.com")
+        .server_for("wss://buzz.early.builderlab.colmenis.ai")
         .unwrap();
     let tokens = AgentTokens::in_memory(first.clone());
     tokens.watch(|| Ok(Vec::new()));
     let late = first
-        .server_for("wss://buzz.late.builderlab.colmenis.com")
+        .server_for("wss://buzz.late.builderlab.colmenis.ai")
         .unwrap();
     for (server, relay) in [
-        (&early, "wss://buzz.early.builderlab.colmenis.com"),
-        (&late, "wss://buzz.late.builderlab.colmenis.com"),
+        (&early, "wss://buzz.early.builderlab.colmenis.ai"),
+        (&late, "wss://buzz.late.builderlab.colmenis.ai"),
     ] {
         let own = tokens.for_server(server).unwrap();
         assert!(own.0.identity.is(server));
@@ -2157,12 +2157,12 @@ async fn a_builderlab_customer_server_added_later_gets_its_own_tokens() {
     }
     // A community routed by its host alone reaches it too.
     assert!(tokens
-        .server_for("wss://buzz.third.builderlab.colmenis.com")
+        .server_for("wss://buzz.third.builderlab.colmenis.ai")
         .unwrap()
         .0
         .identity
         .is(&first
-            .server_for("wss://buzz.third.builderlab.colmenis.com")
+            .server_for("wss://buzz.third.builderlab.colmenis.ai")
             .unwrap()));
     assert_eq!(tokens.servers().len(), 4);
 }
@@ -2183,7 +2183,7 @@ async fn deleting_an_agent_retires_its_grant_with_a_customer_no_longer_joined() 
     let (owner, agent) = ("owner", "agent");
     // The agent enrolled with a customer whose community was then removed.
     let customer = launch()
-        .server_for("wss://buzz.gone.builderlab.colmenis.com")
+        .server_for("wss://buzz.gone.builderlab.colmenis.ai")
         .unwrap();
     let at = customer.agent_grant_key(owner, agent);
     grants
@@ -2193,7 +2193,7 @@ async fn deleting_an_agent_retires_its_grant_with_a_customer_no_longer_joined() 
                 owner.into(),
                 agent.into(),
                 "a@example.com".into(),
-                "https://gone.builderlab.colmenis.com".into(),
+                "https://gone.builderlab.colmenis.ai".into(),
                 "grant".into(),
             ),
         )
@@ -2209,7 +2209,7 @@ async fn deleting_an_agent_retires_its_grant_with_a_customer_no_longer_joined() 
             &again
                 .0
                 .identity
-                .server_for("wss://buzz.gone.builderlab.colmenis.com")
+                .server_for("wss://buzz.gone.builderlab.colmenis.ai")
                 .unwrap(),
         )
         .unwrap();
@@ -2232,7 +2232,7 @@ async fn a_server_added_once_the_first_has_a_supplier_follows_the_account() {
     // added in between gets it from `with_stores`; `watch` then offers it again.
     tokens.follow_account(Arc::new(|| Ok(Vec::new())));
     let added = first
-        .server_for("wss://buzz.race.builderlab.colmenis.com")
+        .server_for("wss://buzz.race.builderlab.colmenis.ai")
         .unwrap();
     tokens.watch(|| Ok(Vec::new()));
     assert!(tokens.for_server(&added).unwrap().0.agents.get().is_some());

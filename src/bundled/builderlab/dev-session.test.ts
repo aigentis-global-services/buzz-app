@@ -181,7 +181,7 @@ it("cancels local viewers on sign-out and reconnects to the authoritative state 
 });
 
 it("returns accepted deployment IDs without checking readiness under a replacement dev account", async () => {
-  vi.stubEnv("VITE_BUZZ_BUILDERLAB_URL", "https://builderlab.colmenis.com");
+  vi.stubEnv("VITE_BUZZ_BUILDERLAB_URL", "https://builderlab.colmenis.ai");
   vi.stubEnv(
     "VITE_BUZZ_BUILDERLAB_APPS_CONTROL_PLANE",
     "https://control.example",

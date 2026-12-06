@@ -734,7 +734,7 @@ mod tests {
     }
     #[test]
     fn apps_calls_reach_only_the_servers_control_plane_from_builderlab() {
-        let config = super::super::config::Config::parse(r#"{"version":1,"id":"bb-public","identityOrigin":"https://controlled.example","adapterBase":"https://controlled.example/api/goose","apiBasePath":"/api/goose/","communityHosts":["*.relay.colmenis.com"]}"#).unwrap();
+        let config = super::super::config::Config::parse(r#"{"version":1,"id":"bb-public","identityOrigin":"https://controlled.example","adapterBase":"https://controlled.example/api/goose","apiBasePath":"/api/goose/","communityHosts":["*.relay.colmenis.ai"]}"#).unwrap();
         let destination = |plugin, request: &Request| apps_destination(&config, plugin, request);
         assert_eq!(
             destination(

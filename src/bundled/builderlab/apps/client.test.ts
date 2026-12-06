@@ -141,13 +141,13 @@ it("plans and reserves a static app, leaving the session to the transport", asyn
       display_name: "Demo",
       environment: "production",
       initialize: { required: false, recommended: false },
-      external_url: "https://demo-1a2b--bpsites.apps.colmenis.com/",
+      external_url: "https://demo-1a2b--bpsites.apps.colmenis.ai/",
     }),
     json(200, { ok: true, app_id: "demo-1a2b" }),
   ]);
   await expect(client.create("Demo")).resolves.toEqual({
     app_id: "demo-1a2b",
-    external_url: "https://demo-1a2b--bpsites.apps.colmenis.com/",
+    external_url: "https://demo-1a2b--bpsites.apps.colmenis.ai/",
   });
   expect(requests).toMatchObject([
     { url: `${BASE}/v1/agent/contract`, method: "GET" },
@@ -419,8 +419,8 @@ it("passes a conflicting community change through unchanged", async () => {
 it("deploys to the sign-in's own tenant", () => {
   expect(
     controlPlane(
-      "https://builderlab.colmenis.com",
-      "https://builderlab.colmenis.com",
+      "https://builderlab.colmenis.ai",
+      "https://builderlab.colmenis.ai",
       BASE,
     ),
   ).toBe(BASE);
@@ -439,44 +439,44 @@ it("deploys to the sign-in's own tenant", () => {
     ),
   ).toBeUndefined();
   // aiGentis: no default control plane, even for the built-in origin.
-  expect(controlPlane("https://builderlab.colmenis.com")).toBeUndefined();
+  expect(controlPlane("https://builderlab.colmenis.ai")).toBeUndefined();
   expect(controlPlane("https://builderlab.example")).toBeUndefined();
   expect(controlPlane("")).toBeUndefined();
 });
 
 it("recognizes deployed app hosts under the Colmenis apps domain", () => {
   for (const url of [
-    "https://tiny-counter--bpsites.apps.colmenis.com/",
-    "https://demo--bpsites.apps.colmenis.com/path?x=1",
-    "https://nested.demo.apps.colmenis.com/",
-    "https://DEMO.APPS.COLMENIS.COM:8443/path?x=1#section",
-    `https://${"a".repeat(63)}.apps.colmenis.com/`,
+    "https://tiny-counter--bpsites.apps.colmenis.ai/",
+    "https://demo--bpsites.apps.colmenis.ai/path?x=1",
+    "https://nested.demo.apps.colmenis.ai/",
+    "https://DEMO.APPS.COLMENIS.AI:8443/path?x=1#section",
+    `https://${"a".repeat(63)}.apps.colmenis.ai/`,
   ])
     expect(isAppUrl(url), url).toBe(true);
 });
 
 it("rejects URLs outside the deployed app hostname shapes", () => {
   for (const url of [
-    "http://demo--bpsites.apps.colmenis.com/",
-    "https://apps.colmenis.com/",
-    "https://demo--bpsites.apps.colmenis.com.example.org/",
-    "https://evilapps.colmenis.com/",
-    "https://user:pass@demo--bpsites.apps.colmenis.com/",
-    "https://user@demo.apps.colmenis.com/",
-    "https://:pass@demo.apps.colmenis.com/",
-    "https://demo.apps.colmenis.com@evil.example/",
-    "https://demo.apps.colmenis.com.evil/",
-    "https://demo.evilapps.colmenis.com/",
-    "https://demo.apps.acme.colmenis.com/",
-    "https://demo.colmenis.com/",
+    "http://demo--bpsites.apps.colmenis.ai/",
+    "https://apps.colmenis.ai/",
+    "https://demo--bpsites.apps.colmenis.ai.example.org/",
+    "https://evilapps.colmenis.ai/",
+    "https://user:pass@demo--bpsites.apps.colmenis.ai/",
+    "https://user@demo.apps.colmenis.ai/",
+    "https://:pass@demo.apps.colmenis.ai/",
+    "https://demo.apps.colmenis.ai@evil.example/",
+    "https://demo.apps.colmenis.ai.evil/",
+    "https://demo.evilapps.colmenis.ai/",
+    "https://demo.apps.acme.colmenis.ai/",
+    "https://demo.colmenis.ai/",
     "https://demo.apps.colmenis.example/",
-    "https://.demo.apps.colmenis.com/",
-    "https://demo..apps.colmenis.com/",
-    "https://-demo.apps.colmenis.com/",
-    "https://demo-.apps.colmenis.com/",
-    "https://de_mo.apps.colmenis.com/",
-    "https://demo.apps.colmenis.com./",
-    `https://${"a".repeat(64)}.apps.colmenis.com/`,
+    "https://.demo.apps.colmenis.ai/",
+    "https://demo..apps.colmenis.ai/",
+    "https://-demo.apps.colmenis.ai/",
+    "https://demo-.apps.colmenis.ai/",
+    "https://de_mo.apps.colmenis.ai/",
+    "https://demo.apps.colmenis.ai./",
+    `https://${"a".repeat(64)}.apps.colmenis.ai/`,
     // Block-hosted Builderlab apps are no longer trusted.
     "https://tiny-counter--bpsites.apps.builderlab.xyz/",
     "https://demo--workspace.apps.acme.builderlab.xyz/",

@@ -8,23 +8,25 @@ import {
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-// Must match the key and endpoints embedded by updater-enabled release builds (#312).
-const publicKeyBase64 =
-  "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDJDQjQ2RDZFMUEwOERFMTEKUldRUjNnZ2FibTIwTE10QkVaMzFyYkZlY0R4ajhmbFBjdncvNVRCYnNpSm9kaFNBaHQzemZlZHkK";
-// A version's format selects its feed, so previews and stable releases never
-// share one; betas match neither and are never served.
+// Colmenis serves its feeds and release assets from its own host; the updater
+// public key is the one the release build embeds (BUZZ_UPDATER_PUBLIC_KEY),
+// never a copy here.
+const host = "https://updates.colmenis.ai/desktop";
+// A version's format selects its feed, so betas and stable releases never
+// share one. The fork has no daily previews: betas are its preview channel.
 const channels = {
   preview: {
-    pattern: /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)-preview\.([1-9]\d*)$/,
-    feed: "preview-feed",
+    pattern: /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)-beta\.([1-9]\d*)$/,
+    feed: "preview",
     notes: "desktop preview",
   },
   stable: {
     pattern: /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/,
-    feed: "stable-feed",
+    feed: "stable",
     notes: "desktop",
   },
 };
+const publicKeyBase64 = process.env.BUZZ_UPDATER_PUBLIC_KEY?.trim();
 const [command, version, assetDir, manifestPath, binaryPath, currentPath] =
   process.argv.slice(2);
 const [channelName, channel] =
@@ -32,8 +34,19 @@ const [channelName, channel] =
   [];
 assert.ok(channel, `Invalid feed version: ${version}`);
 const versionPattern = channel.pattern;
-const endpoint = `https://github.com/block/buzz-app/releases/download/${channel.feed}/latest.json`;
-const release = `v${version}`;
+const endpoint = `${host}/${channel.feed}/latest.json`;
+const assetBase = `${host}/releases/${version}`;
+// The release job states where it publishes; it must be where this version belongs.
+for (const [name, expected] of [
+  ["BUZZ_UPDATER_ENDPOINT", endpoint],
+  ["BUZZ_UPDATER_ASSET_BASE_URL", assetBase],
+]) {
+  const value = process.env[name];
+  assert.ok(
+    value === undefined || value === expected,
+    `${name} must be ${expected} for ${version}, not ${value}`,
+  );
+}
 // Linux entries are installer-specific: a deb install must never receive an AppImage.
 const assets = {
   "darwin-aarch64": `Colmenis_${version}_aarch64.app.tar.gz`,
@@ -82,6 +95,10 @@ function decodeBase64(value) {
 }
 
 function publicKey() {
+  assert.ok(
+    publicKeyBase64,
+    "Set BUZZ_UPDATER_PUBLIC_KEY to the release build's updater public key",
+  );
   const keyLines = decodeBase64(publicKeyBase64)
     .toString("utf8")
     .trimEnd()
@@ -171,7 +188,7 @@ const platforms = Object.fromEntries(
       target,
       {
         signature: readFileSync(`${path}.sig`, "utf8").trim(),
-        url: `https://github.com/block/buzz-app/releases/download/${release}/${asset}`,
+        url: `${assetBase}/${asset}`,
       },
     ];
   }),

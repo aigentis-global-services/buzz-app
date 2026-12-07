@@ -39,6 +39,12 @@ configuration and branding so upstream merges stay cheap:
   `public/buzz-loading-mark.svg`), the onboarding lockup
   (`public/colmenis-lockup*.svg`, replacing the animated Buzz wordmark and its
   shader) and the agent share card mark.
+- Own updater feed (REQ-004): the feed generator and verifier
+  (`scripts/preview-feed.mjs`) serves `Colmenis_*` assets from
+  `https://updates.colmenis.ai/desktop/`, puts betas on the preview feed, and
+  checks signatures against the release build's `BUZZ_UPDATER_PUBLIC_KEY`
+  instead of Block's pinned key. `docs/releases.md` describes the Colmenis feeds, tags and key
+  custody; `docs/migrating-from-buzz.md` explains the manual move from Buzz.
 - Brand color tokens: `--brand-navy` `#0A2431`, `--brand-honey` `#DDA04A`,
   `--brand-white` `#FFFFFF`; the onboarding surface uses honey.
 - Manual `Desktop dev build` workflow (`.github/workflows/desktop-dev-build.yml`):

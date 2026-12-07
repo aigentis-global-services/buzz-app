@@ -1,34 +1,43 @@
 # Desktop releases
 
-Buzz ships on two channels. **Previews** build from `main` every day and reach
-preview installs automatically. **Stable** releases (and betas) are cut by an
-admin from a tag, and reach installed apps only after a second, approved step
-promotes them to the stable updater feed.
+Colmenis ships on two channels. **Stable** releases (`X.Y.Z`) and **betas**
+(`X.Y.Z-beta.N`) are cut by an admin from a tag, and reach installed apps only
+after a second, approved step promotes them to their updater feed. Betas use
+the preview feed; there are no daily preview builds.
 
 Public builds use one compiled updater feed. Distributors can also supply
 [selectable channels](#distributor-channel-selection). Without that setting,
-the installed build decides which feed Buzz uses.
+the installed build decides which feed Colmenis uses.
 
-| Feed | URL |
+Colmenis builds trust only the Colmenis updater key and the feeds below.
+Builds of upstream Buzz verify a different key, so they can never update to
+Colmenis and Colmenis can never update to them; see
+[moving from Buzz](migrating-from-buzz.md).
+
+| What | URL |
 | --- | --- |
-| Preview | `https://github.com/block/buzz-app/releases/download/preview-feed/latest.json` |
-| Stable | `https://github.com/block/buzz-app/releases/download/stable-feed/latest.json` |
-| Website installers | `https://raw.githubusercontent.com/block/buzz-app/download-feed/downloads.json` |
+| Stable feed | `https://updates.colmenis.ai/desktop/stable/latest.json` |
+| Preview (beta) feed | `https://updates.colmenis.ai/desktop/preview/latest.json` |
+| Release assets | `https://updates.colmenis.ai/desktop/releases/<version>/Colmenis_<version>_<asset>` |
 
-Every lane builds the same assets through `desktop-build.yml`: a signed and
-notarized DMG and updater archive for Apple Silicon and Intel macOS, an
-unsigned Windows x64 NSIS installer, an Ubuntu 24.04 `.deb` and AppImage, each
-updater file's `.sig`, plus `SOURCE_COMMIT` and `SHA256SUMS`. A failed platform
+Each build embeds its feed URL at compile time, and an installed build can't be
+repointed, so these URLs must never change. GitHub Releases is only the
+internal source for promotion; no feed entry points to GitHub.
+
+Every release builds the same assets through `desktop-build.yml`: an
+ad-hoc-signed (not notarized) DMG and updater archive for Apple Silicon and
+Intel macOS, an unsigned Windows x64 NSIS installer, an Ubuntu 24.04 `.deb`
+and AppImage, each updater file's `.sig`, plus `SOURCE_COMMIT` and
+`SHA256SUMS`. Assets are named `Colmenis_<version>_*`. A failed platform
 blocks the whole release; nothing publishes partially.
 
-## Join or leave previews
+## Join or leave betas
 
-- **Join:** install a `Buzz X.Y.Z-preview.N` prerelease from the
-  [Releases page](https://github.com/block/buzz-app/releases). It then updates
-  to each new preview.
-- **Leave:** install the release marked **Latest**. This installs an older
-  version over a newer one, and a preview may have changed local data in a way
-  the older build can't read.
+- **Join:** install a `Colmenis X.Y.Z-beta.N` build. It then updates to each
+  newer beta or stable release promoted to the preview feed.
+- **Leave:** install the latest stable release. This installs an older version
+  over a newer one, and a beta may have changed local data in a way the older
+  build can't read.
 
 ## Distributor channel selection
 
@@ -66,36 +75,6 @@ A failed save leaves the active choice unchanged and shows an error.
 Builds without `BUZZ_UPDATER_CHANNELS` continue to use their fixed endpoint and
 ignore any saved choice.
 
-## Previews
-
-The **Desktop previews** workflow (`release.yml`) runs:
-- daily from `main` at 09:37 UTC (Sunday's run also rebuilds the CI caches from
-  scratch);
-- after each stable release, so preview installs get the release's code;
-- by hand: `gh workflow run release.yml --repo block/buzz-app --ref main`.
-
-**Version:** one patch above the latest stable tag in the commit's history,
-then `-preview.N`, counting up from 1 for each new base. After `v1.1.0`,
-previews are `1.1.1-preview.1`, `.2`, and so on. `tauri.conf.json`'s version is
-ignored.
-
-After publishing, the workflow promotes the build to the preview feed, then
-prunes old previews. It keeps the newest 10, everything from the last seven
-days, and whatever the feed points to. To see what it would delete:
-
-```sh
-GH_REPO=block/buzz-app bin/node scripts/prune-preview-releases.mjs
-```
-
-**If a run fails:** use **Re-run all jobs**. A failure before publishing takes
-no version number. A failed promotion leaves the feed as it was, but needs a
-look before the next run. To repromote an existing preview:
-
-```sh
-gh workflow run release.yml --repo block/buzz-app --ref main \
-  -f promote_version=1.1.1-preview.<N>
-```
-
 ## Cut a stable or beta release
 
 1. **Tag a commit in `main` and push the tag with Git.** Don't create it from
@@ -104,46 +83,49 @@ gh workflow run release.yml --repo block/buzz-app --ref main \
 
    ```sh
    git fetch origin main
-   git tag -a v1.2.0 -m 'Buzz 1.2.0' <commit-sha>
-   git push origin refs/tags/v1.2.0
+   git tag -a colmenis-v1.2.0 -m 'Colmenis 1.2.0' <commit-sha>
+   git push origin refs/tags/colmenis-v1.2.0
    ```
 
-   Use `vX.Y.Z` for stable and `vX.Y.Z-beta.N` for a beta. **Desktop stable
+   Use `colmenis-vX.Y.Z` for stable and `colmenis-vX.Y.Z-beta.N` for a beta.
+   Never push upstream `v*` tags to this repository. **Desktop stable
    release** (`desktop-stable.yml`) builds it at the tag's version and publishes
    it: stable as **Latest**, beta as a prerelease. It refuses tags that aren't
    in `main`, aren't in that exact format, or aren't covered by the tag ruleset.
-   Stable releases also start a preview build.
 
 2. **Promote it to installed apps.** Publishing changes nothing for installed
-   apps until you run the feed workflow and a reviewer approves it in the
-   `desktop-stable-feed` environment:
+   apps until you run **Desktop updater feed** (`desktop-stable-feed.yml`) and a
+   reviewer approves it in the `colmenis-desktop-feed` environment. Stable
+   versions go to the stable feed and betas to the preview feed:
 
    ```sh
-   gh workflow run desktop-stable-feed.yml --repo block/buzz-app --ref main \
+   gh workflow run desktop-stable-feed.yml --repo aigentis-global-services/buzz-app --ref main \
      -f version=1.2.0
    ```
 
-   This also updates the website's `downloads.json`, which can take about five
-   minutes to show up. Betas can't be promoted; beta installs update to the next
-   promoted stable release.
+   It copies the release's verified assets to
+   `https://updates.colmenis.ai/desktop/releases/<version>/` (write-once),
+   replaces the feed's `latest.json`, and invalidates it in CloudFront.
 
 If a platform job fails, use **Re-run all jobs**. Never move or reuse a
 published tag; cut a new version instead.
 
-To check the website manifest without writing it:
-`GH_REPO=block/buzz-app bin/node scripts/publish-desktop-downloads.mjs 1.2.0`.
-Add `--apply` to republish it for the currently promoted version.
-
 ## How promotion protects the feeds
 
-Both feeds go through `scripts/promote-updater-feed.sh`. It downloads every
-updater archive and signature, verifies them against the key pinned in the app,
-checks the candidate app embeds the right feed URL, refuses a rollback or
-changed metadata for the same version, and replaces `latest.json` last. A
-failed check leaves the feed unchanged.
+Both feeds go through `scripts/promote-updater-feed.sh`. It refuses any
+version that isn't newer than the one the feed serves
+(`scripts/feed-version-guard.mjs`). `scripts/preview-feed.mjs` then checks
+every updater archive and signature against the key the release build embeds
+(`BUZZ_UPDATER_PUBLIC_KEY`), checks the macOS app embeds that key and the feed
+URL for the version's channel, and points every entry at
+`updates.colmenis.ai`. `latest.json` is replaced last, so a failed check
+leaves the feed unchanged. Only the feed role, in the `colmenis-desktop-feed`
+environment, can write the feed; it can't read the signing key.
 
 **Known gap:** signatures don't include the version, so someone who controls a
 feed response could serve an older signed build under a higher version number.
+That makes write access to the feed bucket part of the updater's trust
+boundary.
 Closing it needs a signing migration (sign with `--app-version`, then enable
 `requireSignedVersion` in the client). Don't enable the client flag on its own:
 every existing signature would fail.
@@ -162,25 +144,38 @@ way as above, with a `desktop-v` prefix.
 
 ## One-time setup
 
-A repository admin does these before the first release:
+A repository admin does these before the first release
+(`scripts/colmenis-release-admin-setup.sh` lists the exact settings):
 
-- **Signing secrets:** `OSX_CODESIGN_ROLE`, `CODESIGN_S3_BUCKET`,
-  `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`. Back the
-  Tauri key up outside Actions. Losing or rotating it strands every installed
-  app, so rotate only with a plan to reinstall by hand. The macOS signing
-  role's OIDC trust must accept `refs/tags/v*` as well as `main`.
-- **Stable tag ruleset:** include `refs/tags/v*`, **exclude
-  `refs/tags/v*-preview.*`**, restrict create, update and delete, block force
-  pushes, and allow only the admin role to bypass. Without the exclusion every
-  preview fails, because previews create and delete their tags with
-  `GITHUB_TOKEN`. Don't add GitHub Actions as a bypass actor instead; any
-  workflow could then create a stable tag. Activate the ruleset before any `v*`
-  tag exists.
+- **Updater signing key:** the Tauri updater private key and its password are
+  two separate AWS Secrets Manager secrets, never GitHub secrets. Only the
+  signing job reads them, through GitHub OIDC in the `colmenis-desktop-release`
+  environment (required reviewers, no admin bypass), using the role in
+  `COLMENIS_RELEASE_SIGNING_ROLE_ARN` and the secret IDs in
+  `COLMENIS_UPDATER_KEY_SECRET_ID` and `COLMENIS_UPDATER_PASSWORD_SECRET_ID`.
+  The public key is the `COLMENIS_UPDATER_PUBLIC_KEY` variable. A person
+  generates the key once, by the procedure security approved, never in CI or an
+  agent session. Losing or rotating it strands every installed app, so rotate
+  only with a plan to reinstall by hand.
+- **Platform code signing:** Colmenis has no Apple Developer ID or Windows
+  code-signing certificate yet, so macOS builds are not notarized and Windows
+  installers are unsigned. This is separate from the updater key.
+- **Feed hosting:** a private, versioned S3 bucket behind CloudFront at
+  `updates.colmenis.ai`. Promotion writes it through GitHub OIDC with its own
+  role (`COLMENIS_FEED_ROLE_ARN`), which can't read the signing key, using
+  `COLMENIS_FEED_BUCKET` and `COLMENIS_FEED_DISTRIBUTION_ID`.
+- **Release tag ruleset:** include `refs/tags/colmenis-v*`, restrict create,
+  update and delete, block force pushes, and allow only the admin role to
+  bypass. Don't add GitHub Actions as a bypass actor; any workflow could then
+  create a release tag. Activate the ruleset before any `colmenis-v*` tag
+  exists.
 - **`desktop-v*` ruleset:** a separate one with no exclusions, restricting
   create, update, delete and non-fast-forward, with the release App as its only
   bypass actor. The workflow can't see the bypass list, so check it by hand.
-- **Environments:** `desktop-stable-feed` with required reviewers and only
-  `main` allowed to deploy; `desktop-release-tag`, also `main` only, holding the
+- **Environments:** `colmenis-desktop-release` (signing) and
+  `colmenis-desktop-feed` (promotion), each with required reviewers, prevent
+  self-review and no admin bypass; the first deploys only from `colmenis-v*`
+  tags, the second only from `main`; `desktop-release-tag`, also `main` only, holding the
   `BUZZ_RELEASE_TAGGER_CLIENT_ID` variable and `BUZZ_RELEASE_TAGGER_PRIVATE_KEY`
   secret.
 - **Sign-in servers:** builds sign in to `https://builderlab.colmenis.ai`. A
@@ -227,7 +222,7 @@ bundled CLI doesn't know.
 To build installers from a branch without signing or publishing:
 
 ```sh
-gh workflow run release.yml --repo block/buzz-app \
+gh workflow run release.yml --repo aigentis-global-services/buzz-app \
   --ref <branch> -f candidates=true
 ```
 

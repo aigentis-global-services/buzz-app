@@ -38,13 +38,23 @@ test("runs only on manual dispatch in the fork", () => {
 });
 
 test("builds macOS Apple Silicon and Intel, and Windows x64 on request", () => {
-  const targets = builds.macos.strategy.matrix.include.map((leg) => leg.target);
-  assert.deepEqual(targets, ["aarch64-apple-darwin", "x86_64-apple-darwin"]);
-  assert.match(runs(builds.macos), /--target "\$TARGET"/);
-  // The Intel leg needs the Intel standard library on the Apple Silicon runner.
+  // One runner builds both architectures one after the other: a run waits for
+  // a single macOS runner instead of two (REQ-005 pilot, runner shortage).
+  const macos = builds.macos;
+  assert.equal(macos.strategy, undefined);
+  assert.match(macos["runs-on"], /^macos-/);
+  const script = runs(macos);
   assert.match(
-    runs(builds.macos),
-    /rustup toolchain install[^\n]*--target "\$TARGET"/,
+    script,
+    /for leg in aarch64-apple-darwin:aarch64:arm64 x86_64-apple-darwin:x64:x86_64/,
+  );
+  assert.match(script, /--target "\$target"/);
+  // Each architecture's executable is checked with lipo before packaging.
+  assert.match(script, /lipo -archs[^\n]*\)" = "\$lipo"/);
+  // The Intel build needs the Intel standard library on the Apple Silicon runner.
+  assert.match(
+    script,
+    /rustup toolchain install[^\n]*--target x86_64-apple-darwin/,
   );
   // Mac first: Windows is built only when the dispatch asks for it.
   assert.equal(inputs.windows.type, "boolean");
@@ -99,6 +109,8 @@ test("ships no updater artifacts", () => {
 test("collects every installer under one checksum file", () => {
   const script = runs(release);
   assert.match(script, /sha256sum --check/);
+  // Both Mac installers are required: testers' Macs are Apple Silicon or Intel.
+  assert.match(script, /for arch in aarch64 x64/);
   assert.match(script, /sha256sum [^\n]*> SHA256SUMS/);
   for (const job of Object.values(builds)) {
     const upload = job.steps.find((step) =>

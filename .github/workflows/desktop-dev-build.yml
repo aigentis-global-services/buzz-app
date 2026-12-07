@@ -37,18 +37,13 @@ env:
   VERSION: ${{ inputs.version }}
 
 jobs:
+  # One runner builds Apple Silicon, then Intel: a run needs a single macOS
+  # runner, which hosted capacity grants far more reliably than two at once.
   macos:
     if: github.repository == 'aigentis-global-services/buzz-app'
-    name: Build Colmenis dev (macOS ${{ matrix.arch }})
+    name: Build Colmenis dev (macOS aarch64 + x64)
     runs-on: macos-latest
-    timeout-minutes: 120
-    strategy:
-      matrix:
-        include:
-          - { target: aarch64-apple-darwin, arch: aarch64, lipo: arm64 }
-          - { target: x86_64-apple-darwin, arch: x64, lipo: x86_64 }
-    env:
-      TARGET: ${{ matrix.target }}
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -58,15 +53,14 @@ jobs:
       # only the runner's (Apple Silicon) standard library. Add the Intel one to
       # that toolchain and keep nested builds on it.
       - name: Select pinned Rust with the Intel standard library
-        if: matrix.arch == 'x64'
         run: |
           version=$(rustc --version | cut -d' ' -f2)
-          rustup toolchain install "$version" --profile minimal --target "$TARGET"
+          rustup toolchain install "$version" --profile minimal --target x86_64-apple-darwin
           echo "RUSTUP_TOOLCHAIN=$version" >> "$GITHUB_ENV"
           echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
         with:
-          key: macos-colmenis-dev-${{ matrix.arch }}
+          key: macos-colmenis-dev
           cache-all-crates: true
           save-if: ${{ github.ref == 'refs/heads/main' }}
 
@@ -78,36 +72,35 @@ jobs:
             { echo '::error::Pilot builds must not configure the updater'; exit 1; }
           cp config/colmenis/dev.conf .env.local
 
-      - name: Build the app
-        run: |
-          test -d "$(rustc --print target-libdir --target "$TARGET")" || { echo "::error::Rust has no $TARGET standard library"; exit 1; }
-          rm -rf "target/$TARGET/release/bundle"
-          pnpm tauri build --ci --no-sign --bundles app --target "$TARGET" -- --locked
-
-      - name: Ad-hoc sign and package
-        env:
-          ARCH: ${{ matrix.arch }}
-          LIPO_ARCH: ${{ matrix.lipo }}
+      - name: Build, check, ad-hoc sign and package each architecture
         run: |
           set -euo pipefail
           # Bundle and executable names follow tauri.conf.json, so a product rename needs no edit here.
           name=$(node -p 'const c = require("./src-tauri/tauri.conf.json"); c.productName')
           binary=$(node -p 'const c = require("./src-tauri/tauri.conf.json"); c.mainBinaryName ?? c.productName')
-          app="target/$TARGET/release/bundle/macos/$name.app"
-          test -d "$app" || { echo '::error::The build produced no app'; exit 1; }
-          test "$(lipo -archs "$app/Contents/MacOS/$binary")" = "$LIPO_ARCH" ||
-            { echo "::error::The app is not $LIPO_ARCH"; exit 1; }
-          grep -aqF "$BUZZ_NSEC_BACKUP_SERVICE_URL" "$app/Contents/MacOS/$binary" ||
-            { echo '::error::The app does not embed the dev backup service'; exit 1; }
-          codesign --force --deep --sign - "$app"
-          codesign --verify --deep --strict "$app"
           mkdir dev-build
-          ditto -c -k --keepParent "$app" "dev-build/Colmenis-dev_${VERSION}_macos-${ARCH}.app.zip"
+          for leg in aarch64-apple-darwin:aarch64:arm64 x86_64-apple-darwin:x64:x86_64; do
+            IFS=: read -r target arch lipo <<< "$leg"
+            echo "::group::Build $target"
+            test -d "$(rustc --print target-libdir --target "$target")" || { echo "::error::Rust has no $target standard library"; exit 1; }
+            rm -rf "target/$target/release/bundle"
+            pnpm tauri build --ci --no-sign --bundles app --target "$target" -- --locked
+            app="target/$target/release/bundle/macos/$name.app"
+            test -d "$app" || { echo "::error::The $arch build produced no app"; exit 1; }
+            test "$(lipo -archs "$app/Contents/MacOS/$binary")" = "$lipo" ||
+              { echo "::error::The $arch app is not $lipo"; exit 1; }
+            grep -aqF "$BUZZ_NSEC_BACKUP_SERVICE_URL" "$app/Contents/MacOS/$binary" ||
+              { echo "::error::The $arch app does not embed the dev backup service"; exit 1; }
+            codesign --force --deep --sign - "$app"
+            codesign --verify --deep --strict "$app"
+            ditto -c -k --keepParent "$app" "dev-build/Colmenis-dev_${VERSION}_macos-${arch}.app.zip"
+            echo "::endgroup::"
+          done
           (cd dev-build && shasum -a 256 ./*.zip > SHA256SUMS)
 
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: colmenis-dev-macos-${{ matrix.arch }}
+          name: colmenis-dev-macos
           path: dev-build/
           if-no-files-found: error
           retention-days: 14
@@ -238,6 +231,11 @@ jobs:
           for dir in platforms/colmenis-dev-*; do
             (cd "$dir" && sha256sum --check SHA256SUMS)
             find "$dir" -type f ! -name SHA256SUMS -exec cp {} pilot/ \;
+          done
+          # Both Mac installers are required: testers' Macs are Apple Silicon or Intel.
+          for arch in aarch64 x64; do
+            test -f "pilot/Colmenis-dev_${VERSION}_macos-${arch}.app.zip" ||
+              { echo "::error::Missing the macOS $arch installer"; exit 1; }
           done
           # Pilot builds have no updater: refuse any updater feed or signature.
           test -z "$(find pilot \( -name latest.json -o -name '*.sig' \) -print -quit)" ||

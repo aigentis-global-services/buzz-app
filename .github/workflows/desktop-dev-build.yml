@@ -1,13 +1,25 @@
 # Modified by aiGentis - Gentis Global Services, 2026.
 name: Desktop dev build
 
-# A manual, unpublished Apple Silicon build of the Colmenis dev profile
-# (config/colmenis/dev.conf). It backs every local key up to the dev BuilderLab
-# without asking (organization-managed consent), so a new device can recover it.
-# The app is ad-hoc signed and kept only as a workflow artifact: no release, no
-# updater, no notarization. Production builds keep explicit consent.
+# Manual builds of the Colmenis dev profile (config/colmenis/dev.conf) for the
+# internal pilot: macOS Apple Silicon and Intel, and Windows x64 on request. They
+# back every local key up to the dev BuilderLab without asking (organization-managed
+# consent), so a new device can recover it. The apps are not notarized or
+# code-signed (macOS is ad-hoc signed) and have no updater. From main, the run
+# publishes them as a GitHub pre-release tagged colmenis-pilot-v<version>, never
+# marked latest; testers install each new build by hand. Production builds keep
+# explicit consent.
 on:
   workflow_dispatch:
+    inputs:
+      version:
+        description: Pilot version (X.Y.Z), published as tag colmenis-pilot-vX.Y.Z
+        type: string
+        required: true
+      windows:
+        description: Also build the Windows x64 installer
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -20,38 +32,62 @@ env:
   BUZZ_NSEC_BACKUP_SERVICE_URL: https://builderlab.dev.colmenis.ai/api/goose
   BUZZ_NSEC_BACKUP_NAMESPACE: buzz
   BUZZ_NSEC_BACKUP_CONSENT: managed
+  CARGO_TERM_COLOR: always
+  CI: "true"
+  VERSION: ${{ inputs.version }}
 
 jobs:
-  build:
+  macos:
     if: github.repository == 'aigentis-global-services/buzz-app'
-    name: Build Colmenis dev (aarch64)
+    name: Build Colmenis dev (macOS ${{ matrix.arch }})
     runs-on: macos-latest
     timeout-minutes: 120
+    strategy:
+      matrix:
+        include:
+          - { target: aarch64-apple-darwin, arch: aarch64, lipo: arm64 }
+          - { target: x86_64-apple-darwin, arch: x64, lipo: x86_64 }
     env:
-      CI: "true"
-      CARGO_TERM_COLOR: always
-      TARGET: aarch64-apple-darwin
+      TARGET: ${{ matrix.target }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
+      # Hermit's rustup proxies select the rust-toolchain.toml release, which has
+      # only the runner's (Apple Silicon) standard library. Add the Intel one to
+      # that toolchain and keep nested builds on it.
+      - name: Select pinned Rust with the Intel standard library
+        if: matrix.arch == 'x64'
+        run: |
+          version=$(rustc --version | cut -d' ' -f2)
+          rustup toolchain install "$version" --profile minimal --target "$TARGET"
+          echo "RUSTUP_TOOLCHAIN=$version" >> "$GITHUB_ENV"
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
         with:
-          key: macos-colmenis-dev-aarch64
+          key: macos-colmenis-dev-${{ matrix.arch }}
           cache-all-crates: true
           save-if: ${{ github.ref == 'refs/heads/main' }}
 
-      - name: Select the dev profile
-        run: cp config/colmenis/dev.conf .env.local
+      - name: Select the dev profile without the updater
+        run: |
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo '::error::version must be X.Y.Z'; exit 1; }
+          # build.rs compiles the updater only when both values are set.
+          test -z "${BUZZ_UPDATER_PUBLIC_KEY:-}${BUZZ_UPDATER_ENDPOINT:-}" ||
+            { echo '::error::Pilot builds must not configure the updater'; exit 1; }
+          cp config/colmenis/dev.conf .env.local
 
       - name: Build the app
         run: |
+          test -d "$(rustc --print target-libdir --target "$TARGET")" || { echo "::error::Rust has no $TARGET standard library"; exit 1; }
           rm -rf "target/$TARGET/release/bundle"
           pnpm tauri build --ci --no-sign --bundles app --target "$TARGET" -- --locked
 
       - name: Ad-hoc sign and package
-        id: package
+        env:
+          ARCH: ${{ matrix.arch }}
+          LIPO_ARCH: ${{ matrix.lipo }}
         run: |
           set -euo pipefail
           # Bundle and executable names follow tauri.conf.json, so a product rename needs no edit here.
@@ -59,20 +95,179 @@ jobs:
           binary=$(node -p 'const c = require("./src-tauri/tauri.conf.json"); c.mainBinaryName ?? c.productName')
           app="target/$TARGET/release/bundle/macos/$name.app"
           test -d "$app" || { echo '::error::The build produced no app'; exit 1; }
+          test "$(lipo -archs "$app/Contents/MacOS/$binary")" = "$LIPO_ARCH" ||
+            { echo "::error::The app is not $LIPO_ARCH"; exit 1; }
           grep -aqF "$BUZZ_NSEC_BACKUP_SERVICE_URL" "$app/Contents/MacOS/$binary" ||
-            { echo '::error::Buzz does not embed the dev backup service'; exit 1; }
+            { echo '::error::The app does not embed the dev backup service'; exit 1; }
           codesign --force --deep --sign - "$app"
           codesign --verify --deep --strict "$app"
-          short=$(git rev-parse --short HEAD)
           mkdir dev-build
-          ditto -c -k --keepParent "$app" "dev-build/Colmenis-dev_${short}_aarch64.app.zip"
+          ditto -c -k --keepParent "$app" "dev-build/Colmenis-dev_${VERSION}_macos-${ARCH}.app.zip"
           (cd dev-build && shasum -a 256 ./*.zip > SHA256SUMS)
-          # The run's summary keeps the hash outside the artifact, to compare a download against.
-          { echo '### Colmenis dev build (unnotarized)'; echo '```'; cat dev-build/SHA256SUMS; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: colmenis-dev-macos-aarch64
+          name: colmenis-dev-macos-${{ matrix.arch }}
           path: dev-build/
           if-no-files-found: error
           retention-days: 14
+
+  # Mac first (REQ-005): Windows is ready but runs only when the dispatch asks.
+  windows:
+    if: github.repository == 'aigentis-global-services/buzz-app' && inputs.windows
+    name: Build Colmenis dev (Windows x64)
+    runs-on: windows-2025
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Reuse the native CI pin selection; Hermit does not run on Windows.
+      - name: Read repository tool pins
+        id: pins
+        shell: pwsh
+        run: |
+          foreach ($tool in @('node', 'pnpm')) {
+            $pins = @(Get-ChildItem "bin/.$tool-*.pkg")
+            if ($pins.Count -ne 1) { throw "Expected one $tool pin" }
+            $version = $pins[0].Name -replace "^\.$tool-(.*)\.pkg$", '$1'
+            "$tool=$version" >> $env:GITHUB_OUTPUT
+          }
+          $rust = (Select-String -Path rust-toolchain.toml -Pattern '^channel = "(.+)"$').Matches.Groups[1].Value
+          if (!$rust) { throw "Expected a rust-toolchain.toml channel" }
+          "rust=$rust" >> $env:GITHUB_OUTPUT
+      - name: Select pinned Rust
+        shell: pwsh
+        env:
+          RUST_VERSION: ${{ steps.pins.outputs.rust }}
+        run: |
+          rustup toolchain install $env:RUST_VERSION --profile minimal
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          "RUSTUP_TOOLCHAIN=$env:RUST_VERSION" >> $env:GITHUB_ENV
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        with:
+          key: windows-colmenis-dev
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: ${{ steps.pins.outputs.node }}
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+        with:
+          version: ${{ steps.pins.outputs.pnpm }}
+      - run: pnpm install --frozen-lockfile
+
+      - name: Select the dev profile without the updater
+        run: |
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo '::error::version must be X.Y.Z'; exit 1; }
+          # build.rs compiles the updater only when both values are set.
+          test -z "${BUZZ_UPDATER_PUBLIC_KEY:-}${BUZZ_UPDATER_ENDPOINT:-}" ||
+            { echo '::error::Pilot builds must not configure the updater'; exit 1; }
+          cp config/colmenis/dev.conf .env.local
+          # A Windows checkout may convert the profile to CRLF; its loaders expect LF.
+          sed -i 's/\r$//' .env.local
+
+      - name: Build the NSIS installer
+        run: |
+          rm -rf target/release/bundle
+          pnpm tauri build --ci --no-sign --bundles nsis -- --locked
+
+      - name: Install into the disposable runner and verify
+        shell: pwsh
+        run: |
+          $installers = @(Get-ChildItem target/release/bundle/nsis/*.exe)
+          if ($installers.Count -ne 1) { throw 'Expected exactly one NSIS installer' }
+          $destination = "$env:RUNNER_TEMP\dev-install"
+          # NSIS /D must be last and unquoted, including paths containing spaces.
+          $process = Start-Process $installers[0].FullName -ArgumentList "/S /D=$destination" -Wait -PassThru
+          if ($process.ExitCode -ne 0) { throw "Installer failed: $($process.ExitCode)" }
+          # The executable name follows the product configuration, so find it.
+          $apps = @(Get-ChildItem "$destination\*.exe" | Where-Object { $_.Name -notlike 'uninstall*' })
+          if ($apps.Count -ne 1) { throw "Expected one app executable, found $($apps.Count)" }
+          foreach ($tool in @('goose-acp', 'buzz-agent-command', 'buzz')) {
+            if (!(Test-Path "$destination\bin\$tool.exe")) { throw "$tool missing" }
+          }
+          $binary = [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes($apps[0].FullName))
+          if (!$binary.Contains($env:BUZZ_NSEC_BACKUP_SERVICE_URL)) { throw 'The app does not embed the dev backup service' }
+
+      - name: Stage the installer and checksum
+        run: |
+          set -euo pipefail
+          installers=(target/release/bundle/nsis/*.exe)
+          test "${#installers[@]}" -eq 1
+          mkdir dev-build
+          cp "${installers[0]}" "dev-build/Colmenis-dev_${VERSION}_windows-x64-setup.exe"
+          (cd dev-build && sha256sum ./*.exe > SHA256SUMS)
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: colmenis-dev-windows-x64
+          path: dev-build/
+          if-no-files-found: error
+          retention-days: 14
+
+  release:
+    # A skipped Windows build still publishes the macOS pilot.
+    if: >-
+      !cancelled() && github.ref == 'refs/heads/main' &&
+      needs.macos.result == 'success' &&
+      (needs.windows.result == 'success' || needs.windows.result == 'skipped')
+    name: Publish the pilot pre-release
+    needs: [macos, windows]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # The only job that writes: it creates the tag and the pre-release.
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: docs/pilot-install-guide.es.md
+          sparse-checkout-cone-mode: false
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          pattern: colmenis-dev-*
+          path: platforms
+      - name: Verify each platform and write one checksum file
+        run: |
+          set -euo pipefail
+          mkdir pilot
+          for dir in platforms/colmenis-dev-*; do
+            (cd "$dir" && sha256sum --check SHA256SUMS)
+            find "$dir" -type f ! -name SHA256SUMS -exec cp {} pilot/ \;
+          done
+          # Pilot builds have no updater: refuse any updater feed or signature.
+          test -z "$(find pilot \( -name latest.json -o -name '*.sig' \) -print -quit)" ||
+            { echo '::error::Pilot assets must not include latest.json or .sig files'; exit 1; }
+          (cd pilot && sha256sum ./Colmenis-dev_* > SHA256SUMS)
+          test "$(wc -l < pilot/SHA256SUMS)" -ge 2
+          # The run's summary keeps the hashes outside the release, to compare a download against.
+          { echo '### Colmenis dev pilot build (unsigned, no updater)'; echo '```'; cat pilot/SHA256SUMS; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Create the pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          TAG="colmenis-pilot-v${VERSION}"
+          # A pilot version is published once; a new build needs a new version.
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            echo "::error::$TAG already exists"; exit 1
+          fi
+          {
+            echo "Colmenis desktop pilot ${VERSION} against **dev**: unsigned, not notarized, no auto-update. Built from ${GITHUB_SHA}."
+            echo
+            echo '## Checksums (SHA-256)'
+            echo
+            echo '| File | SHA-256 |'
+            echo '| --- | --- |'
+            while read -r hash file; do echo "| \`${file#./}\` | \`$hash\` |"; done < pilot/SHA256SUMS
+            echo
+            cat docs/pilot-install-guide.es.md
+          } > notes.md
+          gh release create "$TAG" pilot/* \
+            --prerelease --latest=false --target "$GITHUB_SHA" \
+            --title "Colmenis desktop pilot ${VERSION} (dev)" --notes-file notes.md

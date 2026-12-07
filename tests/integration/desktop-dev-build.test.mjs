@@ -5,15 +5,19 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { parse } from "yaml";
 
-// The Colmenis dev desktop build: a manual, unpublished build whose automatic
-// key backup targets the dev BuilderLab (REQ-002 AC3).
+// The Colmenis dev desktop build: a manual build whose automatic key backup
+// targets the dev BuilderLab (REQ-002 AC3), published as a public pilot
+// pre-release for macOS, with Windows ready to switch on (REQ-005 AC1).
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const read = (path) => readFileSync(join(root, path), "utf8");
 const workflow = (name) => parse(read(join(".github/workflows", name)));
 const dev = workflow("desktop-dev-build.yml");
-const job = dev.jobs.build;
-const env = { ...dev.env, ...job.env };
-const scripts = job.steps.map((step) => step.run ?? "").join("\n");
+const jobs = Object.values(dev.jobs);
+const builds = { macos: dev.jobs.macos, windows: dev.jobs.windows };
+const release = dev.jobs.release;
+const runs = (job) => job.steps.map((step) => step.run ?? "").join("\n");
+const scripts = jobs.map(runs).join("\n");
+const inputs = dev.on.workflow_dispatch.inputs;
 
 // The dev profile's sign-in descriptor, as build.rs reads it.
 function descriptor() {
@@ -25,27 +29,88 @@ function descriptor() {
 
 test("runs only on manual dispatch in the fork", () => {
   assert.deepEqual(Object.keys(dev.on), ["workflow_dispatch"]);
-  assert.match(
-    job.if,
-    /github\.repository == 'aigentis-global-services\/buzz-app'/,
-  );
+  for (const job of Object.values(builds)) {
+    assert.match(
+      job.if,
+      /github\.repository == 'aigentis-global-services\/buzz-app'/,
+    );
+  }
 });
 
-test("never writes to the repository or publishes a release", () => {
-  assert.deepEqual(dev.permissions, { contents: "read" });
-  assert.equal(job.permissions, undefined);
-  assert.doesNotMatch(scripts, /gh release|tauri signer/);
-  for (const step of job.steps) {
-    assert.doesNotMatch(step.uses ?? "", /release|codesign-action/);
-  }
-  const upload = job.steps.find((step) =>
-    (step.uses ?? "").startsWith("actions/upload-artifact@"),
+test("builds macOS Apple Silicon and Intel, and Windows x64 on request", () => {
+  const targets = builds.macos.strategy.matrix.include.map((leg) => leg.target);
+  assert.deepEqual(targets, ["aarch64-apple-darwin", "x86_64-apple-darwin"]);
+  assert.match(runs(builds.macos), /--target "\$TARGET"/);
+  // The Intel leg needs the Intel standard library on the Apple Silicon runner.
+  assert.match(
+    runs(builds.macos),
+    /rustup toolchain install[^\n]*--target "\$TARGET"/,
   );
-  assert.ok(upload, "the build is kept as a workflow artifact");
-  assert.equal(upload.with["if-no-files-found"], "error");
+  // Mac first: Windows is built only when the dispatch asks for it.
+  assert.equal(inputs.windows.type, "boolean");
+  assert.equal(inputs.windows.default, false);
+  assert.match(builds.windows.if, /inputs\.windows/);
+  assert.match(builds.windows["runs-on"], /^windows-/);
+  assert.match(runs(builds.windows), /--bundles nsis/);
+  // Windows checkouts may convert the profile to CRLF; the loaders expect LF.
+  assert.match(runs(builds.windows), /sed -i 's\/\\r\$\/\/' \.env\.local/);
+});
+
+test("names installers after a validated pilot version", () => {
+  assert.equal(inputs.version.required, true);
+  for (const job of Object.values(builds)) {
+    assert.match(runs(job), /Colmenis-dev_\$\{VERSION\}_/);
+  }
+  assert.match(scripts, /\[0-9\]\+\\\.\[0-9\]\+\\\.\[0-9\]\+/);
+});
+
+test("publishes a pilot pre-release that is never the latest release", () => {
+  assert.deepEqual(dev.permissions, { contents: "read" });
+  assert.deepEqual(release.permissions, { contents: "write" });
+  for (const [name, job] of Object.entries(dev.jobs)) {
+    if (name !== "release") assert.equal(job.permissions, undefined, name);
+  }
+  assert.deepEqual([...release.needs].sort(), ["macos", "windows"]);
+  assert.match(release.if, /github\.ref == 'refs\/heads\/main'/);
+  assert.match(release.if, /needs\.macos\.result == 'success'/);
+  const script = runs(release);
+  assert.match(script, /gh release create "\$TAG"/);
+  assert.match(script, /--prerelease/);
+  assert.match(script, /--latest=false/);
+  assert.match(script, /--target "\$GITHUB_SHA"/);
+  assert.match(script, /TAG="colmenis-pilot-v\$\{VERSION\}"/);
+  // The release body carries the hashes and the tester guide.
+  assert.match(script, /docs\/pilot-install-guide\.es\.md/);
+  assert.match(script, /SHA256SUMS/);
+});
+
+test("ships no updater artifacts", () => {
+  const script = runs(release);
+  assert.match(script, /latest\.json/);
+  assert.match(script, /\*\.sig/);
+  assert.doesNotMatch(scripts, /tauri signer|createUpdaterArtifacts/);
+  for (const job of jobs) {
+    for (const step of job.steps) {
+      assert.doesNotMatch(step.uses ?? "", /codesign-action|aws-actions/);
+    }
+  }
+});
+
+test("collects every installer under one checksum file", () => {
+  const script = runs(release);
+  assert.match(script, /sha256sum --check/);
+  assert.match(script, /sha256sum [^\n]*> SHA256SUMS/);
+  for (const job of Object.values(builds)) {
+    const upload = job.steps.find((step) =>
+      (step.uses ?? "").startsWith("actions/upload-artifact@"),
+    );
+    assert.ok(upload, "each build keeps its output as a workflow artifact");
+    assert.equal(upload.with["if-no-files-found"], "error");
+  }
 });
 
 test("backs keys up to the dev BuilderLab the build signs in to", () => {
+  const env = dev.env;
   assert.equal(env.BUZZ_NSEC_BACKUP_NAMESPACE, "buzz");
   assert.equal(env.BUZZ_NSEC_BACKUP_CONSENT, "managed");
   // Runtime `service_allowed_for`: same origin and API base path as sign-in.
@@ -57,15 +122,36 @@ test("backs keys up to the dev BuilderLab the build signs in to", () => {
 });
 
 test("builds from the dev profile without the updater", () => {
-  assert.match(scripts, /cp config\/colmenis\/dev\.conf \.env\.local/);
-  assert.equal(env.BUZZ_UPDATER_PUBLIC_KEY, undefined);
-  assert.equal(env.BUZZ_UPDATER_ENDPOINT, undefined);
-  assert.match(scripts, /pnpm tauri build --ci --no-sign/);
+  for (const job of Object.values(builds)) {
+    const env = { ...dev.env, ...job.env };
+    assert.equal(env.BUZZ_UPDATER_PUBLIC_KEY, undefined);
+    assert.equal(env.BUZZ_UPDATER_ENDPOINT, undefined);
+    const script = runs(job);
+    assert.match(script, /cp config\/colmenis\/dev\.conf \.env\.local/);
+    assert.match(script, /pnpm tauri build --ci --no-sign/);
+    assert.doesNotMatch(script, /--config/);
+    // build.rs compiles the updater only when both values are set; refuse a
+    // repository or runner that injects either one.
+    assert.match(
+      script,
+      /test -z "\$\{BUZZ_UPDATER_PUBLIC_KEY:-\}\$\{BUZZ_UPDATER_ENDPOINT:-\}"/,
+    );
+  }
+  assert.match(
+    read("src-tauri/build.rs"),
+    /configured\("BUZZ_UPDATER_PUBLIC_KEY"\) && configured\("BUZZ_UPDATER_ENDPOINT"\)/,
+  );
+});
+
+test("checks that each installer embeds the dev backup service", () => {
+  for (const job of Object.values(builds)) {
+    assert.match(runs(job), /BUZZ_NSEC_BACKUP_SERVICE_URL/);
+  }
 });
 
 test("keeps production builds on explicit consent", () => {
-  const release = workflow("desktop-build.yml");
-  const all = JSON.stringify(release);
+  const production = workflow("desktop-build.yml");
+  const all = JSON.stringify(production);
   assert.doesNotMatch(all, /BUZZ_NSEC_BACKUP_CONSENT/);
   for (const profile of ["prod.conf", "local.conf", "dev.conf"]) {
     assert.doesNotMatch(
@@ -76,10 +162,13 @@ test("keeps production builds on explicit consent", () => {
 });
 
 test("derives the bundle path from tauri.conf.json, not a product name", () => {
-  assert.doesNotMatch(scripts, /Buzz\.app|Colmenis\.app|MacOS\/Buzz\b/);
+  assert.doesNotMatch(
+    scripts,
+    /Buzz\.app|Colmenis\.app|MacOS\/Buzz\b|Buzz\.exe|Colmenis\.exe/,
+  );
   assert.match(scripts, /productName/);
 });
 
-test("publishes the artifact hash in the run summary", () => {
+test("publishes the artifact hashes in the run summary", () => {
   assert.match(scripts, /SHA256SUMS[^\n]*>> "\$GITHUB_STEP_SUMMARY"/);
 });

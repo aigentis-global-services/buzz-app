@@ -74,3 +74,8 @@ test("keeps production builds on explicit consent", () => {
     );
   }
 });
+
+test("derives the bundle path from tauri.conf.json, not a product name", () => {
+  assert.doesNotMatch(scripts, /Buzz\.app|Colmenis\.app|MacOS\/Buzz\b/);
+  assert.match(scripts, /productName/);
+});

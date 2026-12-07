@@ -54,9 +54,12 @@ jobs:
         id: package
         run: |
           set -euo pipefail
-          app="target/$TARGET/release/bundle/macos/Buzz.app"
+          # Bundle and executable names follow tauri.conf.json, so a product rename needs no edit here.
+          name=$(node -p 'const c = require("./src-tauri/tauri.conf.json"); c.productName')
+          binary=$(node -p 'const c = require("./src-tauri/tauri.conf.json"); c.mainBinaryName ?? c.productName')
+          app="target/$TARGET/release/bundle/macos/$name.app"
           test -d "$app" || { echo '::error::The build produced no app'; exit 1; }
-          grep -aqF "$BUZZ_NSEC_BACKUP_SERVICE_URL" "$app/Contents/MacOS/Buzz" ||
+          grep -aqF "$BUZZ_NSEC_BACKUP_SERVICE_URL" "$app/Contents/MacOS/$binary" ||
             { echo '::error::Buzz does not embed the dev backup service'; exit 1; }
           codesign --force --deep --sign - "$app"
           codesign --verify --deep --strict "$app"

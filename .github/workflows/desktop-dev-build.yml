@@ -1,0 +1,73 @@
+# Modified by aiGentis - Gentis Global Services, 2026.
+name: Desktop dev build
+
+# A manual, unpublished Apple Silicon build of the Colmenis dev profile
+# (config/colmenis/dev.conf). It backs every local key up to the dev BuilderLab
+# without asking (organization-managed consent), so a new device can recover it.
+# The app is ad-hoc signed and kept only as a workflow artifact: no release, no
+# updater, no notarization. Production builds keep explicit consent.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # build.rs and the runtime read these from the process environment only, never
+  # from .env.local. The URL must share the dev descriptor's identityOrigin and
+  # apiBasePath, and the namespace must equal the dev BuilderLab's
+  # NSEC_BACKUP_NAMESPACE: it is part of every sealed backup.
+  BUZZ_NSEC_BACKUP_SERVICE_URL: https://builderlab.dev.colmenis.ai/api/goose
+  BUZZ_NSEC_BACKUP_NAMESPACE: buzz
+  BUZZ_NSEC_BACKUP_CONSENT: managed
+
+jobs:
+  build:
+    if: github.repository == 'aigentis-global-services/buzz-app'
+    name: Build Colmenis dev (aarch64)
+    runs-on: macos-latest
+    timeout-minutes: 120
+    env:
+      CI: "true"
+      CARGO_TERM_COLOR: always
+      TARGET: aarch64-apple-darwin
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        with:
+          key: macos-colmenis-dev-aarch64
+          cache-all-crates: true
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: Select the dev profile
+        run: cp config/colmenis/dev.conf .env.local
+
+      - name: Build the app
+        run: |
+          rm -rf "target/$TARGET/release/bundle"
+          pnpm tauri build --ci --no-sign --bundles app --target "$TARGET" -- --locked
+
+      - name: Ad-hoc sign and package
+        id: package
+        run: |
+          set -euo pipefail
+          app="target/$TARGET/release/bundle/macos/Buzz.app"
+          test -d "$app" || { echo '::error::The build produced no app'; exit 1; }
+          grep -aqF "$BUZZ_NSEC_BACKUP_SERVICE_URL" "$app/Contents/MacOS/Buzz" ||
+            { echo '::error::Buzz does not embed the dev backup service'; exit 1; }
+          codesign --force --deep --sign - "$app"
+          codesign --verify --deep --strict "$app"
+          short=$(git rev-parse --short HEAD)
+          mkdir dev-build
+          ditto -c -k --keepParent "$app" "dev-build/Colmenis-dev_${short}_aarch64.app.zip"
+          (cd dev-build && shasum -a 256 ./*.zip > SHA256SUMS)
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: colmenis-dev-macos-aarch64
+          path: dev-build/
+          if-no-files-found: error
+          retention-days: 14

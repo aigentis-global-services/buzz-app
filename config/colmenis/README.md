@@ -22,3 +22,20 @@ cp config/colmenis/dev.conf .env.local     # or prod.conf / local.conf
 - Never set `BUZZ_BUILDERLAB_URL` together with a descriptor: the build fails.
 - The local profile needs the mkcert root trusted on the machine and
   `infra/local` running (workspace `infra/local/README.md`).
+
+## Automatic key backup (dev)
+
+Backup inputs are read from the build's process environment only, never from
+`.env.local`, so the profiles above do not carry them. The manual
+`Desktop dev build` workflow (`.github/workflows/desktop-dev-build.yml`) builds
+the dev profile with them set:
+
+| Input | Dev value |
+| --- | --- |
+| `BUZZ_NSEC_BACKUP_SERVICE_URL` | `https://builderlab.dev.colmenis.ai/api/goose` |
+| `BUZZ_NSEC_BACKUP_NAMESPACE` | `buzz` (must equal the dev BuilderLab's `NSEC_BACKUP_NAMESPACE`) |
+| `BUZZ_NSEC_BACKUP_CONSENT` | `managed` (dev only; production stays on explicit consent) |
+
+The service URL must share the descriptor's `identityOrigin` and `apiBasePath`.
+Changing the namespace makes existing backups unopenable. For a local dev build,
+export the same three variables before `pnpm tauri build`.

@@ -63,8 +63,9 @@ type Kept = &'static [(&'static str, &'static [&'static str])];
 /// Held shared by every Buzz and alone only to wipe or move legacy storage.
 /// Named for the storage every Buzz shares whatever its identifier: the default
 /// plugin folder and the fixed agent key service. It keeps the legacy identifier
-/// so builds from before 1.0 and later ones exclude each other.
-const LOCK: &str = ".dev.local.buzz.foundation.instance.lock";
+/// so builds from before 1.0 and later ones exclude each other; a build with its
+/// own Keychain prefix (`BUZZ_KEYCHAIN_PREFIX`) shares neither, so has its own.
+const LOCK: &str = buzz_credential_store::keychain::LEGACY_INSTANCE_LOCK;
 /// How long a launch waits for an exiting or signing-out instance to let go.
 const WAIT: Duration = if cfg!(test) {
     Duration::from_secs(1)

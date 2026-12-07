@@ -48,6 +48,29 @@ configuration and branding so upstream merges stay cheap:
   and no updater. From main it publishes a GitHub pre-release
   `colmenis-pilot-v<version>` (never marked latest) with the installers, one
   `SHA256SUMS` and the Spanish tester guide `docs/pilot-install-guide.es.md`.
+  The pilot is its own app: identifier `com.colmenis.buzz.desktop.pilot` and
+  name "Colmenis Pilot" (`config/colmenis/pilot.tauri.json`), version from the
+  dispatch input. A build fails when its bundle has another identifier or
+  version, or when `scripts/pilot-keychain-guard.sh` finds a Keychain name of
+  the installed app in any of its executables. The release publishes the
+  platforms that built and names the missing ones
+  (`scripts/pilot-release-assets.sh`).
+- Build-time Keychain prefix (`BUZZ_KEYCHAIN_PREFIX`, read by
+  `crates/credential-store/build.rs`): every Keychain service (`identity`,
+  `agents`, `federated-session`, `agent-env`, `agent-env.agent`,
+  `claude-api-key`, `jev-key`, `external-app-pairing.v1`, with their `.debug`
+  variants) is named in `buzz_credential_store::keychain`. Unset, the names are
+  unchanged. An override must be `com.colmenis.buzz.desktop.<label>...` or the
+  build fails; it also replaces the pre-1.0 prefix `dev.local.buzz.foundation`
+  with `<override>.legacy`, which names the human key store's locks, sign-out
+  records and backups and the shared instance lock (`src-tauri/src/sign_out.rs`).
+  The debug-only `dev-credential-helper` allow-list keeps the default names, so
+  it refuses a debug build with an override.
+- Native builds read the sign-in descriptor from the process environment only,
+  so the dev pilot workflow exports `config/colmenis/dev.conf` to the build
+  environment (`scripts/build-profile-env.sh`) and fails a build whose binary
+  lacks the dev descriptor (`"id":"colmenis-dev"`, `relay.dev.colmenis.ai`).
+  `colmenis-pilot-v0.1.0` was built without it and signed in to production.
 - Desktop release pipeline (REQ-004): release workflows run only in
   `aigentis-global-services/buzz-app`, from protected `colmenis-v*` tags, and
   publish `Colmenis_*` artifacts. macOS apps are ad-hoc signed (no Developer ID

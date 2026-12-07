@@ -22,20 +22,18 @@ use zeroize::Zeroizing;
 
 /// The device list's item.
 #[cfg_attr(test, allow(dead_code))]
-const DEVICE_SERVICE: &str = if cfg!(debug_assertions) {
-    "com.colmenis.buzz.desktop.agent-env.debug"
-} else {
-    "com.colmenis.buzz.desktop.agent-env"
-};
+const DEVICE_SERVICE: &str = buzz_credential_store::keychain::this_build(
+    buzz_credential_store::keychain::AGENT_ENV,
+    buzz_credential_store::keychain::AGENT_ENV_DEBUG,
+);
 /// The device list's key among the lists; never an agent's pubkey.
 const DEVICE: &str = "default";
 /// Each agent's list, under its pubkey as the account.
 #[cfg_attr(test, allow(dead_code))]
-const AGENT_SERVICE: &str = if cfg!(debug_assertions) {
-    "com.colmenis.buzz.desktop.agent-env.agent.debug"
-} else {
-    "com.colmenis.buzz.desktop.agent-env.agent"
-};
+const AGENT_SERVICE: &str = buzz_credential_store::keychain::this_build(
+    buzz_credential_store::keychain::AGENT_ENV_AGENT,
+    buzz_credential_store::keychain::AGENT_ENV_AGENT_DEBUG,
+);
 /// The Windows Credential Manager's limit on a stored password: its UTF-16
 /// bytes. Applied everywhere, so a list saved on one platform fits on all.
 const SIZE_LIMIT: usize = 2560;

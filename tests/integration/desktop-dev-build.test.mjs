@@ -38,13 +38,23 @@ test("runs only on manual dispatch in the fork", () => {
 });
 
 test("builds macOS Apple Silicon and Intel, and Windows x64 on request", () => {
-  const targets = builds.macos.strategy.matrix.include.map((leg) => leg.target);
-  assert.deepEqual(targets, ["aarch64-apple-darwin", "x86_64-apple-darwin"]);
-  assert.match(runs(builds.macos), /--target "\$TARGET"/);
-  // The Intel leg needs the Intel standard library on the Apple Silicon runner.
+  // One runner builds both architectures one after the other: a run waits for
+  // a single macOS runner instead of two (REQ-005 pilot, runner shortage).
+  const macos = builds.macos;
+  assert.equal(macos.strategy, undefined);
+  assert.match(macos["runs-on"], /^macos-/);
+  const script = runs(macos);
   assert.match(
-    runs(builds.macos),
-    /rustup toolchain install[^\n]*--target "\$TARGET"/,
+    script,
+    /for leg in aarch64-apple-darwin:aarch64:arm64 x86_64-apple-darwin:x64:x86_64/,
+  );
+  assert.match(script, /--target "\$target"/);
+  // Each architecture's executable is checked with lipo before packaging.
+  assert.match(script, /lipo -archs[^\n]*\)" = "\$lipo"/);
+  // The Intel build needs the Intel standard library on the Apple Silicon runner.
+  assert.match(
+    script,
+    /rustup toolchain install[^\n]*--target x86_64-apple-darwin/,
   );
   // Mac first: Windows is built only when the dispatch asks for it.
   assert.equal(inputs.windows.type, "boolean");
@@ -72,7 +82,10 @@ test("publishes a pilot pre-release that is never the latest release", () => {
   }
   assert.deepEqual([...release.needs].sort(), ["macos", "windows"]);
   assert.match(release.if, /github\.ref == 'refs\/heads\/main'/);
-  assert.match(release.if, /needs\.macos\.result == 'success'/);
+  // Publishes whatever finished: a platform without a runner waits for the
+  // next version instead of blocking the pilot (REQ-005, 0.1.0).
+  assert.doesNotMatch(release.if, /needs\.\w+\.result == 'success'/);
+  assert.match(release.if, /!cancelled\(\)/);
   const script = runs(release);
   assert.match(script, /gh release create "\$TAG"/);
   assert.match(script, /--prerelease/);
@@ -85,9 +98,9 @@ test("publishes a pilot pre-release that is never the latest release", () => {
 });
 
 test("ships no updater artifacts", () => {
-  const script = runs(release);
-  assert.match(script, /latest\.json/);
-  assert.match(script, /\*\.sig/);
+  const gather = read("scripts/pilot-release-assets.sh");
+  assert.match(gather, /latest\.json/);
+  assert.match(gather, /\*\.sig/);
   assert.doesNotMatch(scripts, /tauri signer|createUpdaterArtifacts/);
   for (const job of jobs) {
     for (const step of job.steps) {
@@ -98,8 +111,13 @@ test("ships no updater artifacts", () => {
 
 test("collects every installer under one checksum file", () => {
   const script = runs(release);
-  assert.match(script, /sha256sum --check/);
-  assert.match(script, /sha256sum [^\n]*> SHA256SUMS/);
+  // scripts/pilot-release-assets.sh verifies, gathers and lists what is missing.
+  assert.match(
+    script,
+    /scripts\/pilot-release-assets\.sh platforms pilot "\$VERSION" "\$\{expected\[@\]\}"/,
+  );
+  assert.match(script, /expected=\(macos-aarch64 macos-x64\)/);
+  assert.match(script, /expected\+=\(windows-x64\)/);
   for (const job of Object.values(builds)) {
     const upload = job.steps.find((step) =>
       (step.uses ?? "").startsWith("actions/upload-artifact@"),
@@ -129,7 +147,6 @@ test("builds from the dev profile without the updater", () => {
     const script = runs(job);
     assert.match(script, /cp config\/colmenis\/dev\.conf \.env\.local/);
     assert.match(script, /pnpm tauri build --ci --no-sign/);
-    assert.doesNotMatch(script, /--config/);
     // build.rs compiles the updater only when both values are set; refuse a
     // repository or runner that injects either one.
     assert.match(
@@ -161,14 +178,112 @@ test("keeps production builds on explicit consent", () => {
   }
 });
 
-test("derives the bundle path from tauri.conf.json, not a product name", () => {
+test("derives the bundle path from the pilot config, not a product name", () => {
   assert.doesNotMatch(
     scripts,
-    /Buzz\.app|Colmenis\.app|MacOS\/Buzz\b|Buzz\.exe|Colmenis\.exe/,
+    /Buzz\.app|Colmenis\.app|Colmenis Pilot|MacOS\/Buzz\b|Buzz\.exe|Colmenis\.exe/,
   );
-  assert.match(scripts, /productName/);
+  assert.match(runs(builds.macos), /pilot\.tauri\.json[^\n]*productName/);
+});
+
+// REQ-005: the pilot installs beside the released app as another app, so it
+// never shares its data folders, agent hosts or Keychain items.
+const pilot = JSON.parse(read("config/colmenis/pilot.tauri.json"));
+const production = JSON.parse(read("src-tauri/tauri.conf.json"));
+
+test("builds the pilot under its own identifier and name", () => {
+  assert.equal(pilot.identifier, "com.colmenis.buzz.desktop.pilot");
+  assert.notEqual(pilot.identifier, production.identifier);
+  assert.equal(pilot.productName, "Colmenis Pilot");
+  // The version is the dispatch input, never a stale value in the file.
+  assert.equal(pilot.version, undefined);
+  for (const job of Object.values(builds)) {
+    const script = runs(job);
+    assert.match(
+      script,
+      /pnpm tauri build [^\n]*--config config\/colmenis\/pilot\.tauri\.json --config "\{\\"version\\":\\"\$\{VERSION\}\\"\}"/,
+    );
+  }
+});
+
+test("fails a Mac build whose bundle has the production identifier or another version", () => {
+  const script = runs(builds.macos);
+  assert.match(script, /PlistBuddy -c 'Print :CFBundleIdentifier'/);
+  assert.match(script, /PlistBuddy -c 'Print :CFBundleShortVersionString'/);
+  assert.match(script, /pilot\.tauri\.json[^\n]*identifier/);
+  assert.match(script, /::error::The \$arch app has identifier/);
+});
+
+test("names every Keychain item under the pilot prefix and proves it in each binary", () => {
+  assert.equal(dev.env.BUZZ_KEYCHAIN_PREFIX, pilot.identifier);
+  for (const job of Object.values(builds)) {
+    assert.equal(job.env?.BUZZ_KEYCHAIN_PREFIX, undefined);
+    assert.match(
+      runs(job),
+      /scripts\/pilot-keychain-guard\.sh "\$BUZZ_KEYCHAIN_PREFIX" [^\n]*\| tee -a "\$GITHUB_STEP_SUMMARY"/,
+    );
+  }
+  // The guard runs on the whole bundle: the app and every sidecar it ships.
+  assert.match(
+    runs(builds.macos),
+    /pilot-keychain-guard\.sh [^\n]*"\$app"\/Contents\/MacOS\/\*/,
+  );
+  // The credential store reads the override at build time.
+  assert.match(
+    read("crates/credential-store/build.rs"),
+    /rerun-if-env-changed=BUZZ_KEYCHAIN_PREFIX/,
+  );
+});
+
+test("checks out the gathering script in the release job", () => {
+  const checkout = release.steps.find((step) =>
+    (step.uses ?? "").startsWith("actions/checkout@"),
+  );
+  const paths = checkout.with["sparse-checkout"].split("\n");
+  assert.ok(paths.includes("scripts/pilot-release-assets.sh"));
+  assert.ok(paths.includes("docs/pilot-install-guide.es.md"));
 });
 
 test("publishes the artifact hashes in the run summary", () => {
   assert.match(scripts, /SHA256SUMS[^\n]*>> "\$GITHUB_STEP_SUMMARY"/);
+});
+
+test("keeps the Mac architectures that built when the other fails", () => {
+  const steps = builds.macos.steps;
+  const build = steps.find((step) => /for leg in/.test(step.run ?? ""));
+  // One architecture's failure is recorded, not fatal to the other.
+  assert.match(build.run, /failed\+=\("\$arch"\)/);
+  const upload = steps.find((step) =>
+    (step.uses ?? "").startsWith("actions/upload-artifact@"),
+  );
+  assert.match(upload.if, /always\(\)/);
+  // The job still shows red after uploading what it built.
+  const last = steps.at(-1);
+  assert.match(last.run, /exit 1/);
+  assert.ok(steps.indexOf(upload) < steps.indexOf(last));
+});
+
+test("tells testers in the release which platforms are missing", () => {
+  const script = runs(release);
+  assert.match(script, /missing=\$\(scripts\/pilot-release-assets\.sh/);
+  assert.match(script, /if \[\[ -n "\$missing" \]\]/);
+});
+
+// The native build reads the sign-in descriptor only from the process
+// environment: copying the profile to .env.local alone built 0.1.0 against
+// the production SSO.
+test("exports the dev profile to the build environment and proves it in each binary", () => {
+  for (const job of Object.values(builds)) {
+    const script = runs(job);
+    assert.match(
+      script,
+      /scripts\/build-profile-env\.sh config\/colmenis\/dev\.conf >> "\$GITHUB_ENV"/,
+    );
+    assert.match(script, /"id":"colmenis-dev"/);
+    assert.match(script, /relay\.dev\.colmenis\.ai/);
+  }
+  assert.match(
+    runs(builds.macos),
+    /::error::The \$arch app does not embed the dev sign-in descriptor/,
+  );
 });

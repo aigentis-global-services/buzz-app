@@ -52,16 +52,14 @@ env:
   PREVIEW_VERSION: ${{ inputs.preview_version }}
 
 jobs:
+  # One runner builds Apple Silicon, then Intel: hosted macOS capacity grants a
+  # single runner far more reliably than two at once (same as desktop-dev-build).
   build:
     if: github.repository == 'aigentis-global-services/buzz-app'
-    name: Build and ad-hoc sign macOS (${{ matrix.arch }})
+    name: Build and ad-hoc sign macOS (aarch64 + x64)
     runs-on: macos-latest
-    strategy:
-      matrix:
-        include:
-          - { target: aarch64-apple-darwin, arch: aarch64, lipo: arm64 }
-          - { target: x86_64-apple-darwin, arch: x64, lipo: x86_64 }
-    timeout-minutes: 120
+    # Two sequential release builds; each took up to ~75 minutes alone.
+    timeout-minutes: 180
     permissions:
       contents: read
     outputs:
@@ -69,7 +67,6 @@ jobs:
     env:
       CI: "true"
       CARGO_TERM_COLOR: always
-      TARGET: ${{ matrix.target }}
     steps:
       # Unset builds trust only the built-in sign-in server and an empty value
       # opts out, so add the repository's servers only when it names some.
@@ -103,16 +100,15 @@ jobs:
       # only the runner's (Apple Silicon) standard library. Add the Intel one to
       # that toolchain and keep nested builds on it.
       - name: Select pinned Rust with the Intel standard library
-        if: matrix.arch == 'x64'
         run: |
           version=$(rustc --version | cut -d' ' -f2)
-          rustup toolchain install "$version" --profile minimal --target "$TARGET"
+          rustup toolchain install "$version" --profile minimal --target x86_64-apple-darwin
           echo "RUSTUP_TOOLCHAIN=$version" >> "$GITHUB_ENV"
           echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
       # Release tags and candidates only restore main's cache.
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
         with:
-          key: macos-prerelease-${{ matrix.arch }}
+          key: macos-prerelease
           cache-all-crates: true
           save-if: ${{ github.ref == 'refs/heads/main' }}
 
@@ -122,91 +118,97 @@ jobs:
 
       # No Apple Developer ID yet: sign ad hoc ("-") so the bundle is sealed and
       # runs on Apple Silicon, but it is neither Developer ID signed nor notarized.
-      - name: Build ad-hoc signed app and DMG
+      # Each architecture is built, verified and staged before the next starts;
+      # any failure fails the job, because a release needs both.
+      - name: Build, verify and stage each architecture
         env:
           TAURI_BUNDLER_DMG_IGNORE_CI: "true"
-        run: |
-          # Fail fast if the selected Rust lacks this target's standard library.
-          test -d "$(rustc --print target-libdir --target "$TARGET")" || { echo "::error::Rust has no $TARGET standard library"; exit 1; }
-          rm -rf "target/$TARGET/release/bundle"
-          echo '{"bundle":{"macOS":{"signingIdentity":"-"}}}' > "$RUNNER_TEMP/adhoc-signing.json"
-          pnpm tauri build --ci --bundles app,dmg --target "$TARGET" \
-            --config "$RUNNER_TEMP/candidate.json" --config "$RUNNER_TEMP/adhoc-signing.json" -- --locked
-
-      - name: Locate DMG
-        id: dmg
-        run: |
-          shopt -s nullglob
-          dmgs=("target/$TARGET/release/bundle/dmg/"*.dmg)
-          test "${#dmgs[@]}" -eq 1 || { echo '::error::Expected exactly one DMG'; exit 1; }
-          echo "path=${dmgs[0]}" >> "$GITHUB_OUTPUT"
-
-      - name: Verify DMG contents and record Gatekeeper assessment
-        env:
-          DMG: ${{ steps.dmg.outputs.path }}
-          LIPO_ARCH: ${{ matrix.lipo }}
+          VERSION: ${{ steps.version.outputs.version }}
           CANDIDATES: ${{ inputs.candidates }}
         run: |
-          app_dir=$(mktemp -d "$RUNNER_TEMP/verify-release.XXXXXX")
-          hdiutil attach "$DMG" -readonly -nobrowse -mountpoint "$app_dir" >/dev/null
-          trap 'hdiutil detach "$app_dir" >/dev/null' EXIT
-          apps=("$app_dir"/*.app)
-          test "${#apps[@]}" -eq 1 || { echo '::error::Expected exactly one app in the DMG'; exit 1; }
-          app="${apps[0]}"
-          exe="$app/Contents/MacOS/$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")"
-          codesign --verify --deep --strict --verbose=2 "$app"
-          [[ "$(codesign --display --verbose=2 "$app" 2>&1)" == *Signature=adhoc* ]] || { echo '::error::App is not ad-hoc signed'; exit 1; }
-          test "$(lipo -archs "$exe")" = "$LIPO_ARCH" || { echo "::error::App executable is not $LIPO_ARCH"; exit 1; }
-          if [[ "$CANDIDATES" != true ]]; then
-            # Promotion inspects only the Apple Silicon executable, so check each leg here.
-            for value in "$BUZZ_UPDATER_PUBLIC_KEY" "$BUZZ_UPDATER_ENDPOINT"; do
-              grep -aqF "$value" "$exe" || { echo '::error::App does not embed the updater configuration'; exit 1; }
-            done
-          fi
-          test -n "$(/usr/libexec/PlistBuddy -c 'Print :NSMicrophoneUsageDescription' "$app/Contents/Info.plist")"
-          for tool in goose-acp buzz-agent-command buzz; do
-            bin="$app/Contents/Resources/bin/$tool"
-            test -x "$bin" || { echo "::error::App is missing $tool"; exit 1; }
-            test "$(lipo -archs "$bin")" = "$LIPO_ARCH" || { echo "::error::$tool is not $LIPO_ARCH"; exit 1; }
-          done
-          "$app/Contents/Resources/bin/buzz" --help > /dev/null || { echo '::error::buzz does not run'; exit 1; }
-          # Evidence for the Developer ID decision: Gatekeeper rejects ad-hoc apps.
-          {
-            echo "### Gatekeeper assessment (${LIPO_ARCH})"
-            echo '```'
-            spctl --assess --type execute --verbose=4 "$app" 2>&1 || true
-            codesign --display --verbose=2 "$app" 2>&1 | grep -E '^(Signature|Authority|TeamIdentifier|Format)' || true
-            echo '```'
-          } | tee -a "$GITHUB_STEP_SUMMARY"
-
-      - name: Stage DMG and unsigned updater archive
-        env:
-          DMG: ${{ steps.dmg.outputs.path }}
-          VERSION: ${{ steps.version.outputs.version }}
-          ARCH: ${{ matrix.arch }}
-        run: |
           set -euo pipefail
-          mkdir release-assets
-          cp "$DMG" "release-assets/Colmenis_${VERSION}_${ARCH}.dmg"
-          # The updater archive is the verified app from the DMG; updater_signatures signs it.
-          app_dir=$(mktemp -d "$RUNNER_TEMP/updater-app.XXXXXX")
-          hdiutil attach "$DMG" -readonly -nobrowse -mountpoint "$app_dir" >/dev/null
-          trap 'hdiutil detach "$app_dir" >/dev/null' EXIT
-          apps=("$app_dir"/*.app)
-          app_name=$(basename "${apps[0]}")
-          archive="$PWD/release-assets/Colmenis_${VERSION}_${ARCH}.app.tar.gz"
-          # ditto copies the complete signed bundle (including symlinks and metadata).
-          staged_app=$(mktemp -d "$RUNNER_TEMP/updater-staging.XXXXXX")
-          ditto "${apps[0]}" "$staged_app/$app_name"
-          codesign --verify --deep --strict "$staged_app/$app_name"
-          (cd "$staged_app" && COPYFILE_DISABLE=1 tar -czf "$archive" "$app_name")
-          printf '%s\n' "$GITHUB_SHA" > release-assets/SOURCE_COMMIT
-          (cd release-assets && shasum -a 256 ./*.dmg ./*.tar.gz > SHA256SUMS)
+          echo '{"bundle":{"macOS":{"signingIdentity":"-"}}}' > "$RUNNER_TEMP/adhoc-signing.json"
+          build_leg() {
+            local target=$1 arch=$2 lipo=$3
+            echo "::group::Build $target"
+            # Fail fast if the selected Rust lacks this target's standard library.
+            test -d "$(rustc --print target-libdir --target "$target")" || { echo "::error::Rust has no $target standard library"; exit 1; }
+            rm -rf "target/$target/release/bundle"
+            pnpm tauri build --ci --bundles app,dmg --target "$target" \
+              --config "$RUNNER_TEMP/candidate.json" --config "$RUNNER_TEMP/adhoc-signing.json" -- --locked
+            echo "::endgroup::"
 
+            shopt -s nullglob
+            local dmgs=("target/$target/release/bundle/dmg/"*.dmg)
+            shopt -u nullglob
+            test "${#dmgs[@]}" -eq 1 || { echo "::error::Expected exactly one $arch DMG"; exit 1; }
+            local dmg="${dmgs[0]}"
+
+            # Verify the DMG contents and record the Gatekeeper assessment.
+            local app_dir
+            app_dir=$(mktemp -d "$RUNNER_TEMP/verify-release.XXXXXX")
+            hdiutil attach "$dmg" -readonly -nobrowse -mountpoint "$app_dir" >/dev/null
+            local apps=("$app_dir"/*.app)
+            test "${#apps[@]}" -eq 1 || { echo "::error::Expected exactly one app in the $arch DMG"; exit 1; }
+            local app="${apps[0]}" app_name
+            app_name=$(basename "$app")
+            local exe
+            exe="$app/Contents/MacOS/$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")"
+            codesign --verify --deep --strict --verbose=2 "$app"
+            [[ "$(codesign --display --verbose=2 "$app" 2>&1)" == *Signature=adhoc* ]] || { echo "::error::The $arch app is not ad-hoc signed"; exit 1; }
+            test "$(lipo -archs "$exe")" = "$lipo" || { echo "::error::The $arch app executable is not $lipo"; exit 1; }
+            if [[ "$CANDIDATES" != true ]]; then
+              # Promotion inspects only the Apple Silicon executable, so check each leg here.
+              for value in "$BUZZ_UPDATER_PUBLIC_KEY" "$BUZZ_UPDATER_ENDPOINT"; do
+                grep -aqF "$value" "$exe" || { echo "::error::The $arch app does not embed the updater configuration"; exit 1; }
+              done
+            fi
+            test -n "$(/usr/libexec/PlistBuddy -c 'Print :NSMicrophoneUsageDescription' "$app/Contents/Info.plist")"
+            local tool bin
+            for tool in goose-acp buzz-agent-command buzz; do
+              bin="$app/Contents/Resources/bin/$tool"
+              test -x "$bin" || { echo "::error::The $arch app is missing $tool"; exit 1; }
+              test "$(lipo -archs "$bin")" = "$lipo" || { echo "::error::$tool is not $lipo"; exit 1; }
+            done
+            # The runner is Apple Silicon; Rosetta runs the Intel CLI.
+            "$app/Contents/Resources/bin/buzz" --help > /dev/null || { echo "::error::The $arch buzz does not run"; exit 1; }
+            # Evidence for the Developer ID decision: Gatekeeper rejects ad-hoc apps.
+            {
+              echo "### Gatekeeper assessment (${lipo})"
+              echo '```'
+              spctl --assess --type execute --verbose=4 "$app" 2>&1 || true
+              codesign --display --verbose=2 "$app" 2>&1 | grep -E '^(Signature|Authority|TeamIdentifier|Format)' || true
+              echo '```'
+            } | tee -a "$GITHUB_STEP_SUMMARY"
+
+            # Stage the DMG and the unsigned updater archive; updater_signatures signs it.
+            local out="release-assets/macos-$arch"
+            mkdir -p "$out"
+            cp "$dmg" "$out/Colmenis_${VERSION}_${arch}.dmg"
+            local archive="$PWD/$out/Colmenis_${VERSION}_${arch}.app.tar.gz" staged_app
+            # ditto copies the complete signed bundle (including symlinks and metadata).
+            staged_app=$(mktemp -d "$RUNNER_TEMP/updater-staging.XXXXXX")
+            ditto "$app" "$staged_app/$app_name"
+            hdiutil detach "$app_dir" >/dev/null
+            codesign --verify --deep --strict "$staged_app/$app_name"
+            (cd "$staged_app" && COPYFILE_DISABLE=1 tar -czf "$archive" "$app_name")
+            printf '%s\n' "$GITHUB_SHA" > "$out/SOURCE_COMMIT"
+            (cd "$out" && shasum -a 256 ./*.dmg ./*.tar.gz > SHA256SUMS)
+          }
+          build_leg aarch64-apple-darwin aarch64 arm64
+          build_leg x86_64-apple-darwin x64 x86_64
+
+      # Artifact names are unchanged, so updater_signatures and publish need no edit.
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: macos-${{ matrix.arch }}
-          path: release-assets/
+          name: macos-aarch64
+          path: release-assets/macos-aarch64/
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: macos-x64
+          path: release-assets/macos-x64/
           if-no-files-found: error
           retention-days: 7
 

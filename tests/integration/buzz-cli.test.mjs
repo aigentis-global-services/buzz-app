@@ -89,7 +89,7 @@ test("every release job checks that its packaged buzz exists and runs", () => {
   const release = read(".github/workflows/desktop-build.yml");
   for (const check of [
     "for tool in goose-acp buzz-agent-command buzz; do",
-    'test -x "$bin" || { echo "::error::App is missing $tool"; exit 1; }',
+    'test -x "$bin" || { echo "::error::The $arch app is missing $tool"; exit 1; }',
     '"$app/Contents/Resources/bin/buzz" --help',
     '"$destination\\bin\\buzz.exe" --help',
     '"$RUNNER_TEMP/deb/usr/lib/Colmenis/bin/buzz" --help',

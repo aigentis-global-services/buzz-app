@@ -58,8 +58,8 @@ const signing = stepNamed(
   "Sign updater artifacts with the Colmenis key",
 );
 const verification = stepNamed(jobs.publish, "Verify release assets");
-const macosVerification =
-  "Verify DMG contents and record Gatekeeper assessment";
+// One macOS job builds, verifies and stages both architectures in one step.
+const macosLegs = "Build, verify and stage each architecture";
 
 test("Tauri signs the app with the microphone entitlements plist and the build verifies the ad-hoc signed app", () => {
   const config = JSON.parse(
@@ -73,7 +73,7 @@ test("Tauri signs the app with the microphone entitlements plist and the build v
     readFileSync(join(root, path), "utf8"),
     /<key>com\.apple\.security\.device\.audio-input<\/key>\s*<true\s*\/>/,
   );
-  const build = stepNamed(jobs.build, "Build ad-hoc signed app and DMG").run;
+  const build = stepNamed(jobs.build, macosLegs).run;
   const override = build.match(
     /echo '(\{.*\})' > "\$RUNNER_TEMP\/adhoc-signing\.json"/,
   );
@@ -82,22 +82,18 @@ test("Tauri signs the app with the microphone entitlements plist and the build v
     bundle: { macOS: { signingIdentity: "-" } },
   });
   assert.match(build, /--config "\$RUNNER_TEMP\/adhoc-signing\.json"/);
-  const verify = stepNamed(jobs.build, macosVerification);
+  const verified = 'codesign --verify --deep --strict --verbose=2 "$app"';
   for (const check of [
-    'codesign --verify --deep --strict --verbose=2 "$app"',
+    verified,
     '[[ "$(codesign --display --verbose=2 "$app" 2>&1)" == *Signature=adhoc* ]]',
     "Print :NSMicrophoneUsageDescription",
     'spctl --assess --type execute --verbose=4 "$app"',
   ])
-    assert.ok(verify.run.includes(check), check);
-  // The updater archive is re-verified after staging, and both come after the check.
-  const stage = stepNamed(jobs.build, "Stage DMG and unsigned updater archive");
-  assert.ok(
-    stage.run.includes(
-      'codesign --verify --deep --strict "$staged_app/$app_name"',
-    ),
-  );
-  assert.ok(jobs.build.steps.indexOf(verify) < jobs.build.steps.indexOf(stage));
+    assert.ok(build.includes(check), check);
+  // Each leg re-verifies the staged updater archive after checking the app.
+  const restaged = 'codesign --verify --deep --strict "$staged_app/$app_name"';
+  assert.ok(build.includes(restaged));
+  assert.ok(build.indexOf(verified) < build.indexOf(restaged));
 });
 
 function temp(t) {
@@ -115,7 +111,7 @@ test("every platform takes its version from one generator: candidates from the r
       ),
     );
   assert.match(
-    stepNamed(jobs.build, "Build ad-hoc signed app and DMG").run,
+    stepNamed(jobs.build, macosLegs).run,
     /--config "\$RUNNER_TEMP\/candidate\.json"/,
   );
   const candidate = "1.0.2-preview.42";

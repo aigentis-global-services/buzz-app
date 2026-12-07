@@ -286,46 +286,59 @@ test("all-platform releases preserve candidate isolation and read-only installer
       "build-assets/linux",
     ],
   );
-  assert.deepEqual(jobs.build.strategy.matrix.include, [
-    { target: "aarch64-apple-darwin", arch: "aarch64", lipo: "arm64" },
-    { target: "x86_64-apple-darwin", arch: "x64", lipo: "x86_64" },
-  ]);
+  // One macOS runner builds Apple Silicon, then Intel, in order; no matrix, so
+  // a run needs a single hosted macOS runner.
+  assert.equal(jobs.build.strategy, undefined);
+  assert.equal(jobs.build["runs-on"], "macos-latest");
   const build = jobs.build.steps.find(
-    (step) => step.name === "Build ad-hoc signed app and DMG",
+    (step) => step.name === "Build, verify and stage each architecture",
   ).run;
-  assert.match(build, /target-libdir --target "\$TARGET"/);
-  assert.match(build, /pnpm tauri build .*--target "\$TARGET"/);
-  // Each leg checks the app and every bundled helper against its own architecture.
-  const verification = jobs.build.steps.find(
-    (step) =>
-      step.name === "Verify DMG contents and record Gatekeeper assessment",
+  const legs = build.split("\n").filter((line) => /^build_leg /.test(line));
+  assert.deepEqual(legs, [
+    "build_leg aarch64-apple-darwin aarch64 arm64",
+    "build_leg x86_64-apple-darwin x64 x86_64",
+  ]);
+  assert.match(build, /^set -euo pipefail$/m);
+  const leg = build.slice(
+    build.indexOf("build_leg() {"),
+    build.indexOf(legs[0]),
   );
-  assert.match(verification.env.LIPO_ARCH, /^\$\{\{ matrix\.lipo \}\}$/);
+  assert.match(leg, /target-libdir --target "\$target"/);
+  assert.match(leg, /pnpm tauri build .*--target "\$target"/);
+  // Each leg checks the app and every bundled helper against its own architecture.
   assert.ok(
-    verification.run.includes(
+    leg.includes(
       'exe="$app/Contents/MacOS/$(/usr/libexec/PlistBuddy -c \'Print :CFBundleExecutable\' "$app/Contents/Info.plist")"',
     ),
   );
-  assert.ok(
-    verification.run.includes(
-      "for tool in goose-acp buzz-agent-command buzz; do",
-    ),
-  );
+  assert.ok(leg.includes("for tool in goose-acp buzz-agent-command buzz; do"));
   for (const binary of ["$exe", "$bin"])
     assert.ok(
-      verification.run.includes(
-        `test "$(lipo -archs "${binary}")" = "$LIPO_ARCH"`,
-      ),
+      leg.includes(`test "$(lipo -archs "${binary}")" = "$lipo"`),
       binary,
     );
-  assert.doesNotMatch(verification.run, /arm64|x86_64/);
-  const macos = jobs.build.steps.at(-1).with.name;
+  assert.doesNotMatch(leg, /arm64|x86_64/);
+  // Each leg stages its own directory under the asset names the signer expects.
+  assert.ok(leg.includes('local out="release-assets/macos-$arch"'));
+  for (const asset of [
+    '"$out/Colmenis_${VERSION}_${arch}.dmg"',
+    'archive="$PWD/$out/Colmenis_${VERSION}_${arch}.app.tar.gz"',
+  ])
+    assert.ok(leg.includes(asset), asset);
+  const uploads = jobs.build.steps.filter((step) =>
+    step.uses?.startsWith("actions/upload-artifact@"),
+  );
+  assert.deepEqual(
+    uploads.map(({ with: w }) => [w.name, w.path, w["if-no-files-found"]]),
+    [
+      ["macos-aarch64", "release-assets/macos-aarch64/", "error"],
+      ["macos-x64", "release-assets/macos-x64/", "error"],
+    ],
+  );
   assert.deepEqual(
     downloads.map((step) => step.with.name),
     [
-      ...jobs.build.strategy.matrix.include.map(({ arch }) =>
-        macos.replace(/\$\{\{ matrix\.arch \}\}/, arch),
-      ),
+      ...uploads.map((step) => step.with.name),
       ...[jobs.windows, jobs.linux].map((job) => job.steps.at(-1).with.name),
     ],
   );
@@ -370,7 +383,7 @@ test("Huddle release provisioning passes microphone entitlements to the actual s
     /<key>com.apple.security.device.audio-input<\/key>\s*<true\/>/,
   );
   const build = workflow.jobs.build.steps.find(
-    (step) => step.name === "Build ad-hoc signed app and DMG",
+    (step) => step.name === "Build, verify and stage each architecture",
   ).run;
   assert.match(build, /pnpm tauri build /);
   assert.match(build, /"signingIdentity":"-"/);
@@ -380,13 +393,10 @@ test("Huddle release provisioning passes microphone entitlements to the actual s
       (step) => !step.uses?.startsWith("block/apple-codesign-action@"),
     ),
   );
-  const verification = workflow.jobs.build.steps.find(
-    (step) =>
-      step.name === "Verify DMG contents and record Gatekeeper assessment",
-  ).run;
-  assert.match(verification, /hdiutil attach "\$DMG"/);
-  assert.match(verification, /codesign --verify --deep --strict/);
-  assert.match(verification, /Print :NSMicrophoneUsageDescription/);
+  // The same step mounts each DMG and verifies the app it ships.
+  assert.match(build, /hdiutil attach "\$dmg"/);
+  assert.match(build, /codesign --verify --deep --strict/);
+  assert.match(build, /Print :NSMicrophoneUsageDescription/);
   const dependencies = workflow.jobs.linux.steps.find(
     (step) => step.name === "Install build and packaging dependencies",
   ).run;

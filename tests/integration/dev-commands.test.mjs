@@ -414,7 +414,7 @@ test("desktop-bundle --launch builds and opens the macOS app bundle", {
     "app",
     ...bundled,
   ]);
-  const app = path.join(result.root, "target/debug/bundle/macos/Buzz.app");
+  const app = path.join(result.root, "target/debug/bundle/macos/Colmenis.app");
   assert.deepEqual(result.opened, [[app]]);
   assert.match(result.stderr, /bundle is ad-hoc signed/);
 });

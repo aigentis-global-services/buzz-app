@@ -1,5 +1,6 @@
 {
-  "productName": "Buzz Foundation",
+  "productName": "Colmenis",
+  "mainBinaryName": "colmenis",
   "app": {
     "windows": [
       {

@@ -250,7 +250,7 @@ test("all-platform releases preserve candidate isolation and read-only installer
   );
   assert.match(verification.env.LIPO_ARCH, /^\$\{\{ matrix\.lipo \}\}$/);
   for (const binary of [
-    "$app/Contents/MacOS/Buzz",
+    "$app/Contents/MacOS/Colmenis",
     "$goose",
     "$command",
     "$cli",
@@ -335,4 +335,19 @@ test("Huddle release provisioning passes microphone entitlements to the actual s
     (step) => step.name === "Install build and packaging dependencies",
   ).run;
   assert.match(dependencies, /\blibopus-dev\b/);
+});
+
+test("desktop bundle is named Colmenis on every platform without changing its identity", () => {
+  const config = (name) => JSON.parse(read(`src-tauri/${name}`));
+  const base = config("tauri.conf.json");
+  assert.equal(base.productName, "Colmenis");
+  assert.equal(base.mainBinaryName, "Colmenis");
+  // Data dir, Keychain and installs are keyed by the identifier: never rename it.
+  assert.equal(base.identifier, "com.colmenis.buzz.desktop");
+  assert.equal(config("tauri.windows.conf.json").productName, "Colmenis");
+  const linux = config("tauri.linux.conf.json");
+  assert.equal(linux.productName, "Colmenis");
+  // The .desktop Exec= and StartupWMClass= come from the same binary name.
+  assert.equal(linux.mainBinaryName, "colmenis");
+  assert.equal(config("tauri.macos.conf.json").productName, undefined);
 });

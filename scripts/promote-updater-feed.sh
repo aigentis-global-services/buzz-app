@@ -54,10 +54,7 @@ for asset in "${assets[@]}"; do
   gh release download "$tag" --pattern "$asset" --pattern "$asset.sig" --dir "$candidate"
   [[ -s "$candidate/$asset" && -s "$candidate/$asset.sig" ]]
 done
-# The bundle name follows productName (Buzz.app until the REQ-001 rename lands).
-app_binary=$(tar -tzf "$candidate/${assets[0]}" | grep -E '^[^/]+\.app/Contents/MacOS/[^/]+$' | head -n 1)
-[[ -n "$app_binary" ]] || { echo "::error::${assets[0]} contains no app executable"; exit 1; }
-tar -xOzf "$candidate/${assets[0]}" "$app_binary" > "$candidate/app-binary"
+tar -xOzf "$candidate/${assets[0]}" Colmenis.app/Contents/MacOS/Colmenis > "$candidate/app-binary"
 test -s "$candidate/app-binary"
 
 current=''

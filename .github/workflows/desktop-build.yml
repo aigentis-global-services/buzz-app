@@ -348,14 +348,14 @@ jobs:
           # NSIS /D must be last and unquoted, including paths containing spaces.
           $process = Start-Process $installers[0].FullName -ArgumentList "/S /D=$destination" -Wait -PassThru
           if ($process.ExitCode -ne 0) { throw "Installer failed: $($process.ExitCode)" }
-          if (!(Test-Path "$destination\Buzz.exe")) { throw 'App executable missing' }
+          if (!(Test-Path "$destination\Colmenis.exe")) { throw 'App executable missing' }
           if (!(Test-Path "$destination\bin\goose-acp.exe")) { throw 'goose-acp missing' }
           if (!(Test-Path "$destination\bin\buzz-agent-command.exe")) { throw 'buzz-agent-command missing' }
           if (!(Test-Path "$destination\bin\buzz.exe")) { throw 'buzz missing' }
           & "$destination\bin\buzz.exe" --help | Out-Null
           if ($LASTEXITCODE -ne 0) { throw 'buzz does not run' }
           if ($env:CANDIDATES -ne 'true') {
-            $binary = [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes("$destination\Buzz.exe"))
+            $binary = [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes("$destination\Colmenis.exe"))
             foreach ($value in @($env:BUZZ_UPDATER_PUBLIC_KEY, $env:BUZZ_UPDATER_ENDPOINT)) {
               if (!$value -or !$binary.Contains($value)) { throw 'App executable does not embed the updater configuration' }
             }
@@ -443,21 +443,21 @@ jobs:
           test "${#debs[@]}" -eq 1 && test "${#images[@]}" -eq 1
           bash scripts/fix-appimage.sh "${images[0]}"
           dpkg-deb -x "${debs[0]}" "$RUNNER_TEMP/deb"
-          test -x "$RUNNER_TEMP/deb/usr/bin/Buzz"
-          test -x "$RUNNER_TEMP/deb/usr/lib/Buzz Foundation/bin/goose-acp"
-          test -x "$RUNNER_TEMP/deb/usr/lib/Buzz Foundation/bin/buzz-agent-command"
-          test -x "$RUNNER_TEMP/deb/usr/lib/Buzz Foundation/bin/buzz"
-          "$RUNNER_TEMP/deb/usr/lib/Buzz Foundation/bin/buzz" --help > /dev/null
+          test -x "$RUNNER_TEMP/deb/usr/bin/colmenis"
+          test -x "$RUNNER_TEMP/deb/usr/lib/Colmenis/bin/goose-acp"
+          test -x "$RUNNER_TEMP/deb/usr/lib/Colmenis/bin/buzz-agent-command"
+          test -x "$RUNNER_TEMP/deb/usr/lib/Colmenis/bin/buzz"
+          "$RUNNER_TEMP/deb/usr/lib/Colmenis/bin/buzz" --help > /dev/null
           image=$(realpath "${images[0]}")
           mkdir "$RUNNER_TEMP/appimage"
           (cd "$RUNNER_TEMP/appimage" && "$image" --appimage-extract >/dev/null)
-          test -x "$RUNNER_TEMP/appimage/squashfs-root/usr/bin/Buzz"
-          test -x "$RUNNER_TEMP/appimage/squashfs-root/usr/bin/Buzz.bin"
-          test -x "$RUNNER_TEMP/appimage/squashfs-root/usr/lib/Buzz Foundation/bin/goose-acp"
-          test -x "$RUNNER_TEMP/appimage/squashfs-root/usr/lib/Buzz Foundation/bin/buzz-agent-command"
-          test -x "$RUNNER_TEMP/appimage/squashfs-root/usr/lib/Buzz Foundation/bin/buzz"
+          test -x "$RUNNER_TEMP/appimage/squashfs-root/usr/bin/colmenis"
+          test -x "$RUNNER_TEMP/appimage/squashfs-root/usr/bin/colmenis.bin"
+          test -x "$RUNNER_TEMP/appimage/squashfs-root/usr/lib/Colmenis/bin/goose-acp"
+          test -x "$RUNNER_TEMP/appimage/squashfs-root/usr/lib/Colmenis/bin/buzz-agent-command"
+          test -x "$RUNNER_TEMP/appimage/squashfs-root/usr/lib/Colmenis/bin/buzz"
           # The updater selects each install's feed entry by its embedded bundle type.
-          binaries=("$RUNNER_TEMP/deb/usr/bin/Buzz" "$RUNNER_TEMP/appimage/squashfs-root/usr/bin/Buzz.bin")
+          binaries=("$RUNNER_TEMP/deb/usr/bin/colmenis" "$RUNNER_TEMP/appimage/squashfs-root/usr/bin/colmenis.bin")
           grep -aqF __TAURI_BUNDLE_TYPE_VAR_DEB "${binaries[0]}" || { echo '::error::deb app lacks its bundle type'; exit 1; }
           grep -aqF __TAURI_BUNDLE_TYPE_VAR_APP "${binaries[1]}" || { echo '::error::AppImage app lacks its bundle type'; exit 1; }
           if [[ "$CANDIDATES" != true ]]; then

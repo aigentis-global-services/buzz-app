@@ -289,17 +289,11 @@ fn home_child() {
 #[test]
 fn human_identity_slots_stay_separate() {
     assert_eq!(HUMAN_ACCOUNT, "human");
-    assert_eq!(
-        human_service(true),
-        "com.colmenis.buzz.desktop.identity.debug"
-    );
-    assert_eq!(human_service(false), "com.colmenis.buzz.desktop.identity");
+    assert_eq!(human_service(true), keychain::IDENTITY_DEBUG);
+    assert_eq!(human_service(false), keychain::IDENTITY);
     assert_eq!(HUMAN_SERVICE, human_service(cfg!(debug_assertions)));
-    assert_eq!(
-        human_store(true),
-        "dev.local.buzz.foundation.identity.debug"
-    );
-    assert_eq!(human_store(false), "dev.local.buzz.foundation.identity");
+    assert_eq!(human_store(true), keychain::LEGACY_IDENTITY_DEBUG);
+    assert_eq!(human_store(false), keychain::LEGACY_IDENTITY);
     assert_eq!(HUMAN_STORE, human_store(cfg!(debug_assertions)));
     assert_eq!(PREVIOUS_HUMAN_SERVICE, HUMAN_STORE);
 }
@@ -405,8 +399,8 @@ fn a_me_build_reads_the_release_key_and_falls_back_only_when_it_is_absent() {
     fn run(release: bool, current: Result<&[u8]>, previous: Result<&[u8]>) -> Result<Vec<u8>> {
         let read = |service: &str| {
             match service {
-                "com.colmenis.buzz.desktop.identity" => current,
-                "dev.local.buzz.foundation.identity" => previous,
+                keychain::IDENTITY => current,
+                keychain::LEGACY_IDENTITY => previous,
                 _ => panic!("only release services are read: {service}"),
             }
             .map(|value| Zeroizing::new(value.to_vec()))
@@ -437,5 +431,131 @@ fn a_me_build_reads_the_release_key_and_falls_back_only_when_it_is_absent() {
     ] {
         assert_eq!(run(true, Err(error), Ok(b"old")), Err(error));
         assert_eq!(run(true, absent, Err(error)), Err(error));
+    }
+}
+
+// REQ-005: every Keychain item is named under one build-time prefix, so a
+// pilot build never reads or writes the installed app's items.
+const CURRENT: [(&str, &str); 14] = [
+    (keychain::IDENTITY, "identity"),
+    (keychain::IDENTITY_DEBUG, "identity.debug"),
+    (keychain::AGENTS, "agents"),
+    (keychain::FEDERATED_SESSION, "federated-session"),
+    (keychain::FEDERATED_SESSION_DEBUG, "federated-session.debug"),
+    (keychain::AGENT_ENV, "agent-env"),
+    (keychain::AGENT_ENV_DEBUG, "agent-env.debug"),
+    (keychain::AGENT_ENV_AGENT, "agent-env.agent"),
+    (keychain::AGENT_ENV_AGENT_DEBUG, "agent-env.agent.debug"),
+    (keychain::CLAUDE_API_KEY, "claude-api-key"),
+    (keychain::CLAUDE_API_KEY_DEBUG, "claude-api-key.debug"),
+    (keychain::JEV_KEY, "jev-key"),
+    (keychain::JEV_KEY_DEBUG, "jev-key.debug"),
+    (keychain::EXTERNAL_APP_PAIRING, "external-app-pairing.v1"),
+];
+const LEGACY: [(&str, &str); 5] = [
+    (keychain::LEGACY_IDENTITY, "identity"),
+    (keychain::LEGACY_IDENTITY_DEBUG, "identity.debug"),
+    (keychain::LEGACY_AGENTS, "agents"),
+    (keychain::LEGACY_JEV_KEY, "jev-key"),
+    (keychain::LEGACY_JEV_KEY_DEBUG, "jev-key.debug"),
+];
+
+#[test]
+fn every_service_is_named_under_the_compiled_prefix() {
+    for (service, name) in CURRENT {
+        assert_eq!(service, format!("{}.{name}", keychain::PREFIX));
+    }
+    for (service, name) in LEGACY {
+        assert_eq!(service, format!("{}.{name}", keychain::LEGACY_PREFIX));
+    }
+    assert_eq!(
+        keychain::LEGACY_INSTANCE_LOCK,
+        format!(".{}.instance.lock", keychain::LEGACY_PREFIX)
+    );
+    assert_eq!(
+        HUMAN_SERVICE,
+        keychain::this_build(keychain::IDENTITY, keychain::IDENTITY_DEBUG)
+    );
+    assert_eq!(
+        HUMAN_STORE,
+        keychain::this_build(keychain::LEGACY_IDENTITY, keychain::LEGACY_IDENTITY_DEBUG)
+    );
+}
+
+#[test]
+fn the_compiled_prefix_follows_the_build_override() {
+    match option_env!("BUZZ_KEYCHAIN_PREFIX") {
+        // Without an override every name stays the release name.
+        None => {
+            assert_eq!(keychain::PREFIX, "com.colmenis.buzz.desktop");
+            assert_eq!(keychain::LEGACY_PREFIX, "dev.local.buzz.foundation");
+            assert_eq!(keychain::IDENTITY, "com.colmenis.buzz.desktop.identity");
+            assert_eq!(keychain::AGENTS, "com.colmenis.buzz.desktop.agents");
+            assert_eq!(
+                keychain::LEGACY_IDENTITY,
+                "dev.local.buzz.foundation.identity"
+            );
+            assert_eq!(
+                keychain::LEGACY_INSTANCE_LOCK,
+                ".dev.local.buzz.foundation.instance.lock"
+            );
+        }
+        // With one, nothing is left under either release prefix.
+        Some(prefix) => {
+            assert_eq!(keychain::PREFIX, prefix);
+            assert_eq!(keychain::LEGACY_PREFIX, format!("{prefix}.legacy"));
+            let lock = &keychain::LEGACY_INSTANCE_LOCK[1..];
+            for service in CURRENT
+                .iter()
+                .chain(&LEGACY)
+                .map(|(service, _)| *service)
+                .chain([lock])
+            {
+                assert!(service.starts_with(&format!("{prefix}.")), "{service}");
+                assert!(!service.contains("dev.local.buzz.foundation"), "{service}");
+            }
+        }
+    }
+}
+
+#[test]
+fn keychain_prefix_defaults_to_the_release_names() {
+    assert_eq!(
+        keychain_prefix::resolve(None),
+        Ok((
+            "com.colmenis.buzz.desktop".to_string(),
+            "dev.local.buzz.foundation".to_string()
+        ))
+    );
+}
+
+#[test]
+fn keychain_prefix_override_derives_its_own_legacy_prefix() {
+    assert_eq!(
+        keychain_prefix::resolve(Some("com.colmenis.buzz.desktop.pilot")),
+        Ok((
+            "com.colmenis.buzz.desktop.pilot".to_string(),
+            "com.colmenis.buzz.desktop.pilot.legacy".to_string()
+        ))
+    );
+    assert!(keychain_prefix::resolve(Some("com.colmenis.buzz.desktop.qa-2.eu")).is_ok());
+}
+
+#[test]
+fn keychain_prefix_refuses_an_empty_or_foreign_override() {
+    for raw in [
+        "",
+        " ",
+        "com.colmenis.buzz.desktop",
+        "com.colmenis.buzz.desktop.",
+        "com.colmenis.buzz.desktopx.pilot",
+        "com.colmenis.buzz.desktop..pilot",
+        "com.colmenis.buzz.desktop.pilot.",
+        "com.colmenis.buzz.desktop.Pilot",
+        "com.colmenis.buzz.desktop.pilot/../x",
+        "dev.local.buzz.foundation.pilot",
+        "com.colmenis.buzz.pilot",
+    ] {
+        assert!(keychain_prefix::resolve(Some(raw)).is_err(), "{raw:?}");
     }
 }

@@ -9,18 +9,16 @@ use tokio::sync::Mutex;
 use zeroize::Zeroizing;
 
 #[cfg_attr(test, allow(dead_code))]
-pub(crate) const KEY_SERVICE: &str = if cfg!(debug_assertions) {
-    "com.colmenis.buzz.desktop.jev-key.debug"
-} else {
-    "com.colmenis.buzz.desktop.jev-key"
-};
+pub(crate) const KEY_SERVICE: &str = buzz_credential_store::keychain::this_build(
+    buzz_credential_store::keychain::JEV_KEY,
+    buzz_credential_store::keychain::JEV_KEY_DEBUG,
+);
 /// The service before 1.0. Reads copy a key found only there; clearing removes it too.
 #[cfg_attr(test, allow(dead_code))]
-const PREVIOUS_KEY_SERVICE: &str = if cfg!(debug_assertions) {
-    "dev.local.buzz.foundation.jev-key.debug"
-} else {
-    "dev.local.buzz.foundation.jev-key"
-};
+const PREVIOUS_KEY_SERVICE: &str = buzz_credential_store::keychain::this_build(
+    buzz_credential_store::keychain::LEGACY_JEV_KEY,
+    buzz_credential_store::keychain::LEGACY_JEV_KEY_DEBUG,
+);
 #[cfg_attr(test, allow(dead_code))]
 pub(crate) const KEY_ACCOUNT: &str = "typesafe";
 pub(crate) const MODEL: &str = "jev-1.13.0";

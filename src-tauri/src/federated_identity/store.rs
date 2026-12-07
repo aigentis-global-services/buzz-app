@@ -6,11 +6,10 @@ use zeroize::{Zeroize, Zeroizing};
 /// Not keyed by app identifier: like the human key, every Buzz copy of this
 /// flavour shares each server's session per profile, and Sign out of Buzz
 /// erases them all.
-pub(crate) const SERVICE: &str = if cfg!(debug_assertions) {
-    "com.colmenis.buzz.desktop.federated-session.debug"
-} else {
-    "com.colmenis.buzz.desktop.federated-session"
-};
+pub(crate) const SERVICE: &str = buzz_credential_store::keychain::this_build(
+    buzz_credential_store::keychain::FEDERATED_SESSION,
+    buzz_credential_store::keychain::FEDERATED_SESSION_DEBUG,
+);
 const MAX_BUNDLE: usize = 1024 * 1024;
 
 pub(crate) type LoadedRecord = (Option<Zeroizing<Vec<u8>>>, Option<String>);

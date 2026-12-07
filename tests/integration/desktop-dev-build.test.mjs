@@ -79,3 +79,7 @@ test("derives the bundle path from tauri.conf.json, not a product name", () => {
   assert.doesNotMatch(scripts, /Buzz\.app|Colmenis\.app|MacOS\/Buzz\b/);
   assert.match(scripts, /productName/);
 });
+
+test("publishes the artifact hash in the run summary", () => {
+  assert.match(scripts, /SHA256SUMS[^\n]*>> "\$GITHUB_STEP_SUMMARY"/);
+});

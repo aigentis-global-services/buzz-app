@@ -24,7 +24,9 @@ pub(super) fn payload(
     relay: &str,
 ) -> Result<Zeroizing<String>, String> {
     if keys.public_key().to_hex() != expected {
-        return Err("The saved Colmenis account has changed. Reopen Pair mobile and try again.".into());
+        return Err(
+            "The saved Colmenis account has changed. Reopen Pair mobile and try again.".into(),
+        );
     }
     #[derive(serde::Serialize)]
     #[serde(rename_all = "camelCase")]

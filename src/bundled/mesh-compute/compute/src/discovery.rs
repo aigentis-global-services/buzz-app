@@ -189,7 +189,9 @@ fn endpoint_binding_is_valid(event: &nostr::event::Event, content: &serde_json::
 
 pub fn availability_from_events(events: Vec<nostr::event::Event>) -> MeshAvailability {
     if events.is_empty() {
-        return MeshAvailability::unavailable("Colmenis shared compute status is not published yet");
+        return MeshAvailability::unavailable(
+            "Colmenis shared compute status is not published yet",
+        );
     }
     let Some(members) = latest_membership_list(&events) else {
         return MeshAvailability::unavailable(

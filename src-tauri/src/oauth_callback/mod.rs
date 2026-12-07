@@ -426,7 +426,11 @@ async fn reply(stream: &mut TcpStream, status: u16, message: &str, builderlab: b
     } else {
         include_str!("../../../public/buzz-mark.svg")
     };
-    let label = if builderlab { "" } else { "<span>Colmenis</span>" };
+    let label = if builderlab {
+        ""
+    } else {
+        "<span>Colmenis</span>"
+    };
     let brand = include_str!("brand.html")
         .replace("{{provider}}", provider)
         .replace("{{mark}}", mark)

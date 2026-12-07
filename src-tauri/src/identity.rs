@@ -423,7 +423,9 @@ impl Identity {
         let key = match self.legacy.take() {
             Some(key) => key,
             None => Key::parse(self.store.legacy().map_err(|error| error.message)?.trim())
-                .map_err(|_| "The earlier Colmenis app's identity is malformed; nothing was changed")?,
+                .map_err(|_| {
+                    "The earlier Colmenis app's identity is malformed; nothing was changed"
+                })?,
         };
         if let Some(expected) = expected {
             if key.viewer()? != expected {

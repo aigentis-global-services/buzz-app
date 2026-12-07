@@ -129,7 +129,8 @@ impl Session {
             while !serves_this_user(port, client).await? {
                 if Instant::now() >= deadline {
                     return Err(
-                        "Could not confirm that this user's Colmenis serves an advertised port".into(),
+                        "Could not confirm that this user's Colmenis serves an advertised port"
+                            .into(),
                     );
                 }
                 tokio::time::sleep(Duration::from_millis(10)).await;
@@ -342,7 +343,9 @@ async fn discovered(wanted: Option<&str>) -> Result<Vec<(Session, Value)>> {
     }
     if live.is_empty() {
         return Err(unreachable
-            .unwrap_or_else(|| "No running Colmenis offers agent tools to this user's agents".into())
+            .unwrap_or_else(|| {
+                "No running Colmenis offers agent tools to this user's agents".into()
+            })
             .into());
     }
     Ok(live)

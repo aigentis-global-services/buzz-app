@@ -427,7 +427,8 @@ pub(crate) enum Permission {
 fn notification_error(error: String) -> String {
     match error.as_str() {
         "Dock permission requires a bundled macOS app" => {
-            "macOS notifications are unavailable when Colmenis is not running from an app bundle".into()
+            "macOS notifications are unavailable when Colmenis is not running from an app bundle"
+                .into()
         }
         "Dock settings request timed out" => "macOS notification settings request timed out".into(),
         "Dock authorization request timed out" => {

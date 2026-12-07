@@ -1232,7 +1232,8 @@ impl Manager {
         };
         if r.version != 1 && r.version != 2 {
             return Err(
-                "Unsupported settings version; use a compatible Colmenis or recover settings".into(),
+                "Unsupported settings version; use a compatible Colmenis or recover settings"
+                    .into(),
             );
         }
         // These shipped as installable plugins before being bundled. The bundled copy

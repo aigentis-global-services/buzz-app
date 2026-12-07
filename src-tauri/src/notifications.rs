@@ -304,6 +304,11 @@ mod tests {
     fn ingress_accepts_only_bounded_text_and_an_opaque_id() {
         assert!(validate(&uuid::Uuid::new_v4().to_string(), "Colmenis", "Hello").is_ok());
         assert!(validate("not a presentation ID", "Colmenis", "Hello").is_err());
-        assert!(validate(&uuid::Uuid::new_v4().to_string(), "Colmenis", &"x".repeat(4097)).is_err());
+        assert!(validate(
+            &uuid::Uuid::new_v4().to_string(),
+            "Colmenis",
+            &"x".repeat(4097)
+        )
+        .is_err());
     }
 }

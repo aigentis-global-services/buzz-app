@@ -24,7 +24,8 @@ const OTHERS: &str =
     "Quit every other Colmenis window using this sign-in, then sign out again. Nothing was removed.";
 const OTHERS_ALL: &str =
     "Quit every other Colmenis window, then sign out and erase again. Nothing was removed.";
-const SIGNING_OUT: &str = "Colmenis is signing out in another window. Open Colmenis again in a moment.";
+const SIGNING_OUT: &str =
+    "Colmenis is signing out in another window. Open Colmenis again in a moment.";
 const NOT_PREPARED: &str = "Couldn't prepare sign out; nothing was removed. Try again.";
 const FENCED: &str = "Colmenis had to quit to sign out safely. Open Colmenis again to continue.";
 const AGENT_STOPPING: &str =

@@ -448,7 +448,7 @@ fn a_second_build_waits_then_takes_over_the_attention_source() {
         .read_line(&mut waiting)
         .unwrap();
     assert!(
-        waiting.contains("Waiting for another Colmenis copy"),
+        waiting.contains("Waiting for another Buzz copy"),
         "{waiting}"
     );
     assert!(
@@ -512,7 +512,7 @@ fn a_waiting_command_exits_when_its_host_dies() {
         .read_line(&mut waiting)
         .unwrap();
     assert!(
-        waiting.contains("Waiting for another Colmenis copy"),
+        waiting.contains("Waiting for another Buzz copy"),
         "{waiting}"
     );
     let output = Command::new("pgrep")
@@ -567,7 +567,7 @@ fn a_command_retains_the_lease_after_its_helper_is_terminated() {
         .read_line(&mut waiting)
         .unwrap();
     assert!(
-        waiting.contains("Waiting for another Colmenis copy"),
+        waiting.contains("Waiting for another Buzz copy"),
         "replacement started while the previous command was alive: {waiting}"
     );
     assert!(!marker.exists());

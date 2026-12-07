@@ -13,6 +13,10 @@ on:
   pull_request:
   push:
     branches: [main]
+  # Nightly strict run of main: the hosted macOS lanes may be excused on pull
+  # requests when they never start (scripts/ci-required.mjs), never here.
+  schedule:
+    - cron: "17 8 * * *"
 
 permissions:
   contents: read
@@ -628,9 +632,20 @@ jobs:
     needs: [javascript_checks, javascript, native, measurements, perf_smoke, browser_fixture, browser, media_recorder, agent_protection]
     runs-on: ubuntu-24.04
     timeout-minutes: 2
+    permissions:
+      contents: read
+      # Reads this run's jobs to tell a macOS lane that never got a runner
+      # from one that ran and was cancelled.
+      actions: read
     steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          sparse-checkout: scripts/ci-required.mjs
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
       - name: Require every lane and every shard
         env:
+          GITHUB_TOKEN: ${{ github.token }}
           JAVASCRIPT_CHECKS: ${{ needs.javascript_checks.result }}
           JAVASCRIPT: ${{ needs.javascript.result }}
           NATIVE: ${{ needs.native.result }}
@@ -640,7 +655,34 @@ jobs:
           BROWSER: ${{ needs.browser.result }}
           MEDIA_RECORDER: ${{ needs.media_recorder.result }}
           AGENT_PROTECTION: ${{ needs.agent_protection.result }}
+        # Every lane must succeed. On pull requests only, a macOS lane that
+        # GitHub cancelled with no runner and zero steps passes with a warning.
+        run: node scripts/ci-required.mjs JAVASCRIPT_CHECKS JAVASCRIPT NATIVE MEASUREMENTS PERF_SMOKE FIXTURE BROWSER MEDIA_RECORDER AGENT_PROTECTION
+
+  # A strict run (push to main, nightly) that fails must not just sit red in
+  # Actions: open one tracking issue, or comment on it while it stays open.
+  notify_strict_failure:
+    name: Report strict CI failure
+    needs: [required]
+    if: always() && needs.required.result != 'success' && (github.event_name == 'push' || github.event_name == 'schedule')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions:
+      issues: write
+    steps:
+      - name: Open or update the tracking issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TITLE: "CI failing on main (strict run)"
+          BODY: |
+            Strict CI (${{ github.event_name }}) failed on `${{ github.sha }}`.
+            Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}
+            macOS lanes are not excused here; a lane cancelled without a runner also fails this run.
         run: |
-          for result in "$JAVASCRIPT_CHECKS" "$JAVASCRIPT" "$NATIVE" "$MEASUREMENTS" "$PERF_SMOKE" "$FIXTURE" "$BROWSER" "$MEDIA_RECORDER" "$AGENT_PROTECTION"; do
-            test "$result" = success || exit 1
-          done
+          number=$(gh issue list --state open --search "\"$TITLE\" in:title" --json number,title --jq "map(select(.title == env.TITLE)) | .[0].number // empty")
+          if [ -n "$number" ]; then
+            gh issue comment "$number" --body "$BODY"
+          else
+            gh issue create --title "$TITLE" --body "$BODY"
+          fi

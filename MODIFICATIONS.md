@@ -34,3 +34,11 @@ configuration and branding so upstream merges stay cheap:
   shader) and the agent share card mark.
 - Brand color tokens: `--brand-navy` `#0A2431`, `--brand-honey` `#DDA04A`,
   `--brand-white` `#FFFFFF`; the onboarding surface uses honey.
+- Desktop release pipeline (REQ-004): release workflows run only in
+  `aigentis-global-services/buzz-app`, from protected `colmenis-v*` tags, and
+  publish `Colmenis_*` artifacts. macOS apps are ad-hoc signed (no Developer ID
+  or notarization yet) and the Windows installer is unsigned. The Tauri updater
+  key is read from AWS Secrets Manager through GitHub OIDC in the
+  `colmenis-desktop-release` environment instead of GitHub secrets; builds embed
+  the Colmenis updater feed and public key. Feed promotion refuses any version
+  that is not newer than the one served (`scripts/feed-version-guard.mjs`).

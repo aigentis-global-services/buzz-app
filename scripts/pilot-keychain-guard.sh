@@ -14,6 +14,10 @@
 # Usage: pilot-keychain-guard.sh PREFIX FILE...
 set -euo pipefail
 
+# The prefix check reads names through perl in a process substitution, where a
+# missing perl would find nothing and pass.
+command -v perl > /dev/null || { echo '::error::pilot-keychain-guard.sh needs perl' >&2; exit 2; }
+
 prefix=$1
 shift
 release=com.colmenis.buzz.desktop

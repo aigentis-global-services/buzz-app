@@ -44,7 +44,8 @@ import {
   unverifiedSynced,
 } from "../../features/agents/agent-config";
 import {
-  mentionAuthority,
+  admitMention,
+  admitted,
   workflowOf,
 } from "../../features/agents/owner-attestation";
 import {
@@ -1331,12 +1332,14 @@ export class ClaudeRuntime {
         signal.throwIfAborted();
         if (current && !current()) return ignored?.();
       }
-      const authority = await mentionAuthority(
+      // Owner, delegated or allowlisted; re-read at each admission, so a
+      // deferred delivery is checked again under the policy saved then.
+      const authority = await admitMention(
         trigger.event,
-        agent.owner,
+        agent,
         workflowOf(reads, agent.pubkey),
       );
-      if (authority !== "owner") return ignored?.(authority);
+      if (!admitted(authority)) return ignored?.(authority);
     }
     signal.throwIfAborted();
     if (settings.scope === "community" && !reserved)

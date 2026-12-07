@@ -52,7 +52,8 @@ import {
 } from "../../features/agent-harness/sections/compose";
 import type { SectionChoices } from "../../features/agent-harness/sections/choices";
 import {
-  mentionAuthority,
+  admitMention,
+  admitted,
   workflowOf,
 } from "../../features/agents/owner-attestation";
 import { compactAt } from "../../features/agents/compact-at";
@@ -753,12 +754,14 @@ export class PiRuntime {
         signal.throwIfAborted();
         if (current && !current()) return ignored?.();
       }
-      const authority = await mentionAuthority(
+      // Owner, delegated or allowlisted; re-read at each admission, so a
+      // deferred delivery is checked again under the policy saved then.
+      const authority = await admitMention(
         trigger.event,
-        agent.owner,
+        agent,
         workflowOf(reads, agent.pubkey),
       );
-      if (authority !== "owner") return ignored?.(authority);
+      if (!admitted(authority)) return ignored?.(authority);
     }
     signal.throwIfAborted();
     if (config(raw).scope === "community" && !reserved)

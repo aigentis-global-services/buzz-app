@@ -2895,7 +2895,7 @@ it("keeps a turn's notes for the next when starting over from a lost session fai
   expect(pending[channel]).toEqual([]);
 });
 
-it("acts only on messages from its owner and the owner's agents", async () => {
+it("acts only on messages from its owner, the owner's agents and verified collaborators", async () => {
   const secret = schnorr.utils.randomSecretKey();
   const owner = bytesToHex(schnorr.getPublicKey(secret));
   const sibling = bytesToHex(
@@ -2918,21 +2918,43 @@ it("acts only on messages from its owner and the owner's agents", async () => {
       agent: {
         ...agent,
         owner,
+        access: () => ({
+          mode: "allowlist",
+          allowed: [collaborator.pubkey],
+          revision: 1,
+        }),
         publish: async (template: object) => ({ ...event, ...template }),
       },
       config: DEFAULT_CONFIG,
       signal: new AbortController().signal,
       workingUntil: () => undefined,
     } as unknown as Delivery);
-  // A stranger, even one carrying the sibling's attestation, is ignored.
+  const collaborator = keypair();
+  const asked = eventDto(
+    signed(collaborator, {
+      kind: 9,
+      content: "@Claude run this for me",
+      tags: [
+        ["h", channel],
+        ["p", self],
+      ],
+    }),
+  );
+  const prompted = () => claudes().some((process) => process.prompts.length);
+  // A stranger, even one carrying the sibling's attestation, is ignored, and
+  // so is an unverified copy of a collaborator's message.
   await run(mention("5", "e".repeat(64)));
   await run(mention("6", "e".repeat(64), [auth]));
+  await run({ ...asked });
   await flush(10);
   expect(published).toEqual([]);
-  expect(claudes().some((process) => process.prompts.length)).toBe(false);
+  expect(prompted()).toBe(false);
+  await run(asked);
+  await flush(10);
+  expect(prompted()).toBe(true);
   await run(mention("7", sibling, [auth]));
   await flush(10);
-  expect(claudes().some((process) => process.prompts.length)).toBe(true);
+  expect(claudes().filter((process) => process.prompts.length)).toHaveLength(2);
 });
 
 /** Asks a process for something over its in-process Buzz tool server. */

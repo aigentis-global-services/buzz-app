@@ -39,7 +39,8 @@ import {
   turnNote,
 } from "../../buzz-mcp/session-tools";
 import {
-  mentionAuthority,
+  admitMention,
+  admitted,
   type Agent,
   type AgentHandle,
   type AgentVoiceSeat,
@@ -918,12 +919,14 @@ export class GooseRuntime {
         signal.throwIfAborted();
         if (current && !current()) return ignored?.();
       }
-      const authority = await mentionAuthority(
+      // Owner, delegated or allowlisted; re-read at each admission, so a
+      // deferred delivery is checked again under the policy saved then.
+      const authority = await admitMention(
         trigger.event,
-        agent.owner,
+        agent,
         workflowOf(reads, agent.pubkey),
       );
-      if (authority !== "owner") return ignored?.(authority);
+      if (!admitted(authority)) return ignored?.(authority);
       signal.throwIfAborted();
     }
     if (this.settings(raw).scope === "community" && !reserved)

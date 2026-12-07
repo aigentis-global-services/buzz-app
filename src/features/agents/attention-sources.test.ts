@@ -1,3 +1,4 @@
+import { OWNER_ONLY } from "./access-policy";
 import { expect, it, vi } from "vitest";
 import { AttentionSources, type AttentionProducer } from "./attention-sources";
 import type { Agent } from "./service";
@@ -37,6 +38,7 @@ function agent(
     skipped: {},
     config: {},
     attentionEnabled: enabled,
+    access: OWNER_ONLY,
     attention: {
       [watch.slug]: watch,
       "interest/release": {

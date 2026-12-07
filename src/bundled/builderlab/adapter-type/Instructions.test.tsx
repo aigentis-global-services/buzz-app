@@ -1,3 +1,4 @@
+import { OWNER_ONLY } from "../../../features/agents/access-policy";
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import type { RelayData } from "../../../features/relay/service";
@@ -42,6 +43,7 @@ const agent = (pubkey = first): Agent => ({
   attention: {},
   skipped: {},
   attentionEnabled: true,
+  access: OWNER_ONLY,
   timers: {},
 });
 const response = (): HostResponse => ({

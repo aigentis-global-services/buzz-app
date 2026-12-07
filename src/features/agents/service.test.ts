@@ -130,7 +130,7 @@ import { NoTeamChannel, type TeamSent } from "./team-ops";
 import { importedTeamId } from "./config-channels";
 import { STANDALONE_DEADLINE_MS } from "../agent-harness/standalone";
 import { NoticesService, type ShownNotice } from "../notices/service";
-import { readTeams, writeTeams, type AgentRecord } from "./store";
+import { readRecords, readTeams, writeTeams, type AgentRecord } from "./store";
 import { createPluginRequests } from "../../plugins/requests";
 import {
   createDeviceSettings,
@@ -9597,6 +9597,45 @@ it("keeps local selection evidence stable across unrelated agent attention chang
   await service.save(hostedKey, { name: "Sea" });
   expect(service.local()).not.toBe(local);
   expect(service.local().hosted?.map((agent) => agent.name)).toEqual(["Sea"]);
+});
+
+it("saves who may instruct an agent, read live by its runs, but not a hosted agent's", async () => {
+  const { service, plugin, run, emit, storage } = await setup();
+  plugin.agents.register(cloud().type);
+  await service.create({ type: "example/cloud", name: "Sky" });
+  await service.create({ type: "example/echo", name: "Echo" });
+  const alice = keypair().pubkey;
+  await service.save(bot, {
+    access: { mode: "allowlist", allowed: [alice, viewer] },
+  });
+  const saved = { mode: "allowlist", allowed: [alice], revision: 1 };
+  expect(service.find(bot)?.access).toEqual(saved);
+  expect(readRecords(storage)[bot]?.access).toEqual(saved);
+  emit({
+    events: [
+      event("m", {
+        tags: [
+          ["h", channel],
+          ["p", bot],
+        ],
+      }),
+    ],
+    channelId: channel,
+  });
+  await vi.waitFor(() => expect(run).toHaveBeenCalled());
+  const handle = run.mock.calls[0]?.[0].agent;
+  expect(handle?.access?.()).toEqual(saved);
+  await service.save(bot, { access: { mode: "allowlist", allowed: [] } });
+  expect(handle?.access?.()).toEqual({
+    mode: "owner_only",
+    allowed: [],
+    revision: 2,
+  });
+  await expect(
+    service.save(hostedKey, {
+      access: { mode: "allowlist", allowed: [alice] },
+    }),
+  ).rejects.toThrow("save through its provider");
 });
 
 it("fires a due timer once, then again an interval after it ran", async () => {

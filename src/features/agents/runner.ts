@@ -41,7 +41,8 @@ import type {
   StepOrigin,
   WorkOutcome,
 } from "./local-activity";
-import type { MentionRefusal } from "./owner-attestation";
+import { OWNER_ONLY } from "./access-policy";
+import { stillAdmitted, type MentionRefusal } from "./owner-attestation";
 import type { MentionPlacement } from "./mention-placement";
 import { threadReference } from "../relay/thread-reference";
 import { agentAudience } from "../relay/audience";
@@ -3143,6 +3144,12 @@ export class AgentRunners {
     const agent = this.host.agent(runner.key);
     if (!agent) return false;
     const { trigger } = job;
+    // A collaborator's mention waiting to start stops once revoked.
+    if (trigger.type === "mention")
+      return stillAdmitted(trigger.event, {
+        key: agent.key,
+        access: () => agent.access,
+      });
     if (addressed(trigger)) return true;
     if (
       trigger.type === "watch" ||
@@ -4118,6 +4125,9 @@ export class AgentRunners {
         relay: agent.relay,
         name: agent.name,
         owner: agent.owner,
+        // Read live, so an owner's edit decides the next mention. Owner-only
+        // by construction: only the owner's own service saves it.
+        access: () => this.host.agent(runner.key)?.access ?? OWNER_ONLY,
         // What acts as the agent stops with it: a turn still working once it
         // is deleted, removed from this community or retyped can't.
         publish: async (

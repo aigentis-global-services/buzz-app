@@ -1,11 +1,17 @@
 import { schnorr } from "@noble/curves/secp256k1.js";
 import { hexToBytes } from "nostr-tools/utils";
+import { getLogger } from "../developer/logging";
 import type { ProfileQueries } from "../relay/profile-directory";
 import { hasEventProof, type EventData } from "../relay/events";
 import {
   workflowMentionOwner,
   workflowOwner,
 } from "../relay/workflow-attribution";
+import {
+  allowsCollaborator,
+  parseAccess,
+  type AgentAccess,
+} from "./access-policy";
 import type { AgentReads } from "./reads";
 
 const KEY = /^[0-9a-f]{64}$/;
@@ -154,27 +160,144 @@ export async function fromOwner(
   return (await mentionAuthority(event, owner, workflow)) === "owner";
 }
 
-/** `fromOwner`'s verdict with its reason. `undefined` refuses without one:
- * anyone else's message or workflow, or a creator that can't be read yet. */
+/** The agent's access policy, read at each decision so an owner's edit
+ * applies to the next message and to any delivery not yet started. */
+export type AccessRead = () => AgentAccess | undefined;
+
+/** Who a mention may direct the agent as. A collaborator is someone on the
+ * owner's allowlist: it may start turns, but never gets the owner's powers
+ * (model or effort picks, invocation routing, settings or allowlist edits). */
+export type MentionAuthority = "owner" | "collaborator";
+
+/** Whether a verdict lets the mention run. */
+export const admitted = (
+  authority: MentionAuthority | MentionRefusal | undefined,
+): authority is MentionAuthority =>
+  authority === "owner" || authority === "collaborator";
+
+type Reason =
+  | "owner"
+  | "workflow"
+  | "collaborator"
+  | "not_allowed"
+  | "unverified"
+  | "policy_error";
+type Verdict = Readonly<{
+  authority: MentionAuthority | MentionRefusal | undefined;
+  reason: Reason;
+  revision?: number;
+}>;
+
+/** `fromOwner`'s verdict with its reason, plus "collaborator" for a verified
+ * author on `access`'s allowlist. `undefined` refuses without one: anyone
+ * else's message or workflow, or a creator that can't be read yet. */
 export async function mentionAuthority(
   event: EventData,
   owner: string,
   workflow?: WorkflowCheck,
-): Promise<"owner" | MentionRefusal | undefined> {
+  access?: AccessRead,
+): Promise<MentionAuthority | MentionRefusal | undefined> {
+  return (await verdict(event, owner, workflow, access)).authority;
+}
+
+async function verdict(
+  event: EventData,
+  owner: string,
+  workflow: WorkflowCheck | undefined,
+  access: AccessRead | undefined,
+): Promise<Verdict> {
   if (event.pubkey === owner || (await attestedOwner(event)) === owner)
-    return "owner";
+    return { authority: "owner", reason: "owner" };
   const creator = workflow && workflowOwner(event, workflow.authority);
-  if (!creator) return undefined;
-  // Only a mention that names this agent reads profiles; the reason for
-  // one that doesn't comes from those already read.
-  const named = !!workflowMentionOwner(
-    event,
-    workflow.authority,
-    workflow.agent,
-  );
-  const owned = await ownedCreator(creator, owner, workflow.profiles, named);
-  if (!owned) return undefined;
-  return named ? "owner" : "workflow";
+  // A workflow's mention is the owner's or nobody's: a collaborator's
+  // workflow never borrows the allowlist.
+  if (creator) {
+    // Only a mention that names this agent reads profiles; the reason for
+    // one that doesn't comes from those already read.
+    const named = !!workflowMentionOwner(
+      event,
+      workflow.authority,
+      workflow.agent,
+    );
+    const owned = await ownedCreator(creator, owner, workflow.profiles, named);
+    if (!owned) return { authority: undefined, reason: "workflow" };
+    return { authority: named ? "owner" : "workflow", reason: "workflow" };
+  }
+  return collaborator(event, access);
+}
+
+/** Fail closed: only a signature-verified event, and only while the live
+ * policy names its author. An unreadable policy denies. */
+function collaborator(
+  event: EventData,
+  access: AccessRead | undefined,
+): Verdict {
+  let policy: AgentAccess;
+  try {
+    policy = parseAccess(access?.());
+  } catch {
+    return { authority: undefined, reason: "policy_error" };
+  }
+  const { revision } = policy;
+  if (!allowsCollaborator(policy, event.pubkey))
+    return { authority: undefined, reason: "not_allowed", revision };
+  if (!hasEventProof(event))
+    return { authority: undefined, reason: "unverified", revision };
+  return { authority: "collaborator", reason: "collaborator", revision };
+}
+
+const audit = getLogger("agent-access");
+/** Per event, the agents that admitted it as a collaborator's, so a revoked
+ * delivery that has not started yet is dropped (see `stillAdmitted`). */
+const collaborators = new WeakMap<object, Set<string>>();
+
+/** The gate every harness runs before a mention starts a turn: the agent's
+ * owner, delegated authority, or a collaborator under its live policy. Each
+ * decision is audited without the message's content. */
+export async function admitMention(
+  event: EventData,
+  agent: Readonly<{
+    key: string;
+    pubkey: string;
+    owner: string;
+    access?: AccessRead | undefined;
+  }>,
+  workflow?: WorkflowCheck,
+): Promise<MentionAuthority | MentionRefusal | undefined> {
+  const decided = await verdict(event, agent.owner, workflow, agent.access);
+  if (decided.authority === "collaborator") {
+    const keys = collaborators.get(event) ?? new Set();
+    keys.add(agent.key);
+    collaborators.set(event, keys);
+  }
+  audit.info("mention", {
+    agent: agent.key,
+    author: event.pubkey,
+    // A one-to-one DM reaches the agent without naming it.
+    source: event.tags.some((tag) => tag[0] === "p" && tag[1] === agent.pubkey)
+      ? "channel_mention"
+      : "dm",
+    decision: admitted(decided.authority) ? "allowed" : "denied",
+    reason: decided.reason,
+    event: event.id,
+    ...(decided.revision !== undefined && { revision: decided.revision }),
+  });
+  return decided.authority;
+}
+
+/** Whether a mention admitted earlier may still start: false once the policy
+ * it was admitted under no longer allows its collaborator author, or can't be
+ * read. Owner and delegated mentions are unaffected. */
+export function stillAdmitted(
+  event: EventData,
+  agent: Readonly<{ key: string; access?: AccessRead | undefined }>,
+) {
+  if (!collaborators.get(event)?.has(agent.key)) return true;
+  try {
+    return allowsCollaborator(parseAccess(agent.access?.()), event.pubkey);
+  } catch {
+    return false;
+  }
 }
 
 /** The workflow's creator is the owner or a profile-verified sibling.

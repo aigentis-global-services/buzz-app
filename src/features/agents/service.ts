@@ -1,5 +1,12 @@
 import type { PublishOptions } from "../../buzz-mcp/client";
 import { followUpQueue } from "../messages/follow-up-queue";
+import {
+  OWNER_ONLY,
+  parseAccess,
+  revisedAccess,
+  type AgentAccess,
+  type AgentAccessMode,
+} from "./access-policy";
 import type {
   AgentModelSettings,
   AgentModelSettingsContext,
@@ -394,6 +401,8 @@ export type Agent<Config = unknown> = Readonly<{
   /** Whether its watches and timers wake it: true while a plugin shows
    * Attention. Off keeps every object. */
   attentionEnabled: boolean;
+  /** Who besides its owner may instruct it; owner only when never set. */
+  access: AgentAccess;
   /** Its type's settings, the same in each of its communities. */
   config: Config;
   /** The synced head each synced side's editor opens; Save revises it. */
@@ -422,6 +431,9 @@ export type AgentChange<Config = unknown> = Readonly<{
   restart?: readonly string[];
   /** The `configBase` of the agent the editor opened: Save revises it. */
   base?: ConfigBase;
+  /** Who besides the owner may instruct it. Only the owner's own service
+   * saves it, so neither collaborators nor the agent can widen it. */
+  access?: Readonly<{ mode: AgentAccessMode; allowed: readonly string[] }>;
 }>;
 /** What a type's read-only peek receives. */
 export type AgentPeekProps<Config = unknown> = { agent: Agent<Config> };
@@ -710,6 +722,8 @@ export type AgentHandle = Readonly<{
   relay: string;
   name: string;
   owner: string;
+  /** Its access policy as saved now; read at each mention decision. */
+  access?(): AgentAccess;
   /** Waits while its community reloads in place, until ready again; at once
    * otherwise. Resolves when the reload fails too, so the call fails as on
    * any reconnect. With `gateway`, for a gateway turn, it then waits for
@@ -2383,11 +2397,15 @@ const blank = (key: AgentKey): AgentRecord => ({
  * attention and timers. */
 const ownRecord = (
   key: AgentKey,
-  { config: _, ...record }: AgentRecord,
+  { config: _, access: __, ...record }: AgentRecord,
 ): AgentRecord => ({ ...record, pubkey: key, config: undefined });
 /** `record` with the owner's `change` to its settings; throws when the
  * change is not valid for it. */
-function changed(record: AgentRecord, change: AgentChange): AgentRecord {
+function changed(
+  record: AgentRecord,
+  change: AgentChange,
+  owner = "",
+): AgentRecord {
   for (const [slug, expected] of Object.entries(
     change.attentionExpected ?? {},
   )) {
@@ -2396,6 +2414,19 @@ function changed(record: AgentRecord, change: AgentChange): AgentRecord {
   }
   let next = record;
   if (change.config !== undefined) next = { ...next, config: change.config };
+  if (change.access !== undefined) {
+    if (!owner) throw new Error("This agent has no owner to check access for");
+    const { access: _, ...rest } = next;
+    const access = revisedAccess(
+      parseAccess(record.access),
+      change.access,
+      owner,
+    );
+    next =
+      access.mode === "allowlist" || access.revision
+        ? { ...rest, access }
+        : rest;
+  }
   if (change.attentionEnabled !== undefined) {
     const { attentionEnabled: _, ...rest } = next;
     next = change.attentionEnabled ? { ...rest, attentionEnabled: true } : rest;
@@ -2516,7 +2547,12 @@ export function teamPrompt(
     })
     .join("\n\n");
 }
-export { fromOwner, mentionAuthority } from "./owner-attestation";
+export {
+  admitMention,
+  admitted,
+  fromOwner,
+  mentionAuthority,
+} from "./owner-attestation";
 import type { MentionRefusal } from "./owner-attestation";
 
 /** What Agents needs of the communities: the viewer, the selected one, and
@@ -6633,19 +6669,28 @@ export class AgentsService extends Service implements Agents {
         change.base,
         onRevision,
       );
-    if (!home && change.config !== undefined)
+    if (!home && (change.config !== undefined || change.access !== undefined))
       await this.change(pubkey, (saved) =>
-        changed(saved ?? this.settingsOf(identity), { config: change.config }),
+        changed(
+          saved ?? this.settingsOf(identity),
+          {
+            ...(change.config !== undefined && { config: change.config }),
+            ...(change.access && { access: change.access }),
+          },
+          identity.owner,
+        ),
       );
-    const own = home ? change : { ...change, config: undefined };
+    const { config: _, access: __, ...membership } = change;
+    const own: AgentChange = home ? change : membership;
     if (
       own.config !== undefined ||
+      own.access !== undefined ||
       own.attention ||
       own.watchEnabled ||
       own.attentionEnabled !== undefined
     )
       await this.change(key, (saved) =>
-        changed(saved ?? this.recordOf(identity), own),
+        changed(saved ?? this.recordOf(identity), own, identity.owner),
       );
     const picture =
       change.picture === undefined ? undefined : change.picture || null;
@@ -6744,6 +6789,7 @@ export class AgentsService extends Service implements Agents {
     const { agent, remote, origin, binding } = this.hosted(pubkey);
     if (
       change.config !== undefined ||
+      change.access !== undefined ||
       change.attention ||
       change.watchEnabled ||
       change.attentionEnabled !== undefined
@@ -8881,6 +8927,7 @@ export class AgentsService extends Service implements Agents {
       skipped: EMPTY,
       timers: EMPTY,
       attentionEnabled: false,
+      access: OWNER_ONLY,
       config: undefined,
     });
     this.shown.set(fields.pubkey, agent);
@@ -9076,7 +9123,11 @@ export class AgentsService extends Service implements Agents {
     const settings = this.settingsOf(member);
     if (member.key === member.pubkey) return settings;
     const own = this.records[member.key] ?? blank(member.key);
-    return { ...own, config: settings.config };
+    return {
+      ...own,
+      config: settings.config,
+      ...(settings.access && { access: settings.access }),
+    };
   }
   private retypePlan(
     identity: AgentIdentity,
@@ -9155,6 +9206,7 @@ export class AgentsService extends Service implements Agents {
       ...(record.sourceRuns ? { sourceRuns: record.sourceRuns } : {}),
       attentionHistory: record.attentionHistory,
       attentionEnabled: this.attentionShown(),
+      access: record.access ?? OWNER_ONLY,
       config: editor?.config ?? record.config,
       ...(editor && { configBase: editor.base }),
       ...(editor?.problem && { configProblem: editor.problem }),
@@ -9819,6 +9871,7 @@ export class AgentsService extends Service implements Agents {
           prior.sourceRuns === record.sourceRuns &&
           prior.attentionHistory === record.attentionHistory &&
           prior.attentionEnabled === this.attentionShown() &&
+          prior.access === (record.access ?? OWNER_ONLY) &&
           sameConfig(prior, editor?.config ?? record.config, editor?.base) &&
           prior.configProblem === editor?.problem &&
           prior.archiveUnchecked === this.archiveUnchecked(identity.key) &&

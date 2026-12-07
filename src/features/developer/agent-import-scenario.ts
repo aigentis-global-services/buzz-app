@@ -1,3 +1,4 @@
+import { OWNER_ONLY } from "../agents/access-policy";
 // Development only: stands in for what Import finds, so each case of the
 // Agents page's import flow can be tried without arranging real communities
 // and old Buzz data. Developer settings chooses it; its pretend imports
@@ -99,6 +100,7 @@ function made(pubkey: string, type: string, name = "", relay = ""): Agent {
     skipped: {},
     timers: {},
     attentionEnabled: false,
+    access: OWNER_ONLY,
     config: undefined,
   };
 }

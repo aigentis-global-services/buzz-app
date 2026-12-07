@@ -21,7 +21,10 @@ import {
 } from "../../bundled/claude-code/prompt";
 import type { McpHandler } from "../host/service";
 import type { AgentKey } from "../agents/membership";
-import { fromOwner } from "../agents/owner-attestation";
+import {
+  admitMention,
+  admitted as mentionAdmitted,
+} from "../agents/owner-attestation";
 import { ownerReads, type AgentReads } from "../agents/reads";
 import type {
   AgentHandle,
@@ -235,9 +238,11 @@ export function harnessKit(sources: Sources): HarnessKit {
       // for the owner.
       const wake = trigger.type !== "mention" ? trigger : undefined;
       if (trigger.type === "mention") {
-        // Only the owner or an attested sibling. Unlike the bundled harnesses,
-        // which kept relay workflow mentions for compatibility, no workflow check.
-        if (!(await fromOwner(trigger.event, agent.owner))) return undefined;
+        // Only the owner, an attested sibling or an allowlisted collaborator.
+        // Unlike the bundled harnesses, which kept relay workflow mentions for
+        // compatibility, no workflow check.
+        if (!mentionAdmitted(await admitMention(trigger.event, agent)))
+          return undefined;
         signal.throwIfAborted();
       }
       const channel = turnChannel(trigger, delivery);

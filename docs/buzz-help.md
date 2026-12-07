@@ -259,7 +259,11 @@ if that desktop app is up and running.
   Set it with **Make my bestie** in an agent's menu.
 - **Who agents answer.** An agent acts for its owner, the owner's other agents
   and the owner's workflows. Other people can talk to it, but it won't do work
-  for them.
+  for them unless the owner lets them.
+- **Who can send instructions.** In a local agent's settings, the owner picks
+  **Only me** or **People I choose**, then adds people by name, npub or hex
+  key. They can DM or @mention the agent, but can't change its settings. Its
+  tools act for them too, so only add people you trust.
 
 ## Huddles
 
@@ -393,7 +397,8 @@ computer running Buzz, then select **Retry upload**.
 
 ### An agent ignores a mention
 
-1. **Is it yours?** It won't do work for anyone but its owner.
+1. **Is it yours?** It only works for its owner and the people listed in its
+   **Who can send instructions** setting.
 2. **Was it notified?** Mention it from the **@** picker. It must be a member
    of the conversation.
 3. **Is it running?** A local agent needs its owner's desktop app open. A grey

@@ -44,7 +44,9 @@ env:
   # trust the Colmenis updater key, whose public half is the repository
   # variable COLMENIS_UPDATER_PUBLIC_KEY (minisign, base64 as tauri signer prints it).
   BUZZ_UPDATER_PUBLIC_KEY: ${{ !inputs.candidates && vars.COLMENIS_UPDATER_PUBLIC_KEY || '' }}
-  BUZZ_UPDATER_ENDPOINT: ${{ !inputs.candidates && (contains(inputs.release_version, '-') && 'https://github.com/aigentis-global-services/buzz-app/releases/download/preview-feed/latest.json' || 'https://github.com/aigentis-global-services/buzz-app/releases/download/stable-feed/latest.json') || '' }}
+  # The endpoint is baked into every install and cannot be re-pointed, so it is
+  # a host aiGentis owns (S3 + CloudFront), never a repository URL.
+  BUZZ_UPDATER_ENDPOINT: ${{ !inputs.candidates && (contains(inputs.release_version, '-') && 'https://updates.colmenis.ai/desktop/preview/latest.json' || 'https://updates.colmenis.ai/desktop/stable/latest.json') || '' }}
   # Read by scripts/candidate-version.mjs; an empty RELEASE_VERSION selects PREVIEW_VERSION.
   RELEASE_VERSION: ${{ inputs.release_version }}
   PREVIEW_VERSION: ${{ inputs.preview_version }}
@@ -250,10 +252,10 @@ jobs:
           case "$VERSION" in
             *-beta.*)
               options=(--verify-tag --prerelease --latest=false --title "Colmenis $VERSION (beta)")
-              notes="Colmenis desktop beta from commit $SOURCE_SHA, built by Actions run $GITHUB_RUN_ID. $platforms Installs update once it is promoted to the preview feed." ;;
+              notes="Colmenis desktop beta from commit $SOURCE_SHA, built by Actions run $GITHUB_RUN_ID. $platforms Installs update once it is promoted to the preview feed on updates.colmenis.ai." ;;
             *)
               options=(--verify-tag --latest --title "Colmenis $VERSION")
-              notes="Colmenis desktop $VERSION from commit $SOURCE_SHA, built by Actions run $GITHUB_RUN_ID. $platforms Installs update once it is promoted to the stable feed." ;;
+              notes="Colmenis desktop $VERSION from commit $SOURCE_SHA, built by Actions run $GITHUB_RUN_ID. $platforms Installs update once it is promoted to the stable feed on updates.colmenis.ai." ;;
           esac
           # GitHub can fail one call of several (500 publishing the uploaded
           # draft). Delete a draft a failed try left, then try again. A
@@ -517,7 +519,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup
+      # Only the pinned Tauri CLI runs next to the key: no project install.
+      - name: Install the pinned Tauri CLI only
+        run: |
+          set -euo pipefail
+          version=$(node -p 'require("./package.json").devDependencies["@tauri-apps/cli"] ?? require("./package.json").dependencies["@tauri-apps/cli"]')
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::@tauri-apps/cli must be pinned exactly, not $version"; exit 1; }
+          mkdir "$RUNNER_TEMP/tauri-cli"
+          npm install --prefix "$RUNNER_TEMP/tauri-cli" --no-save --ignore-scripts --no-audit --no-fund "@tauri-apps/cli@$version"
+          echo "$RUNNER_TEMP/tauri-cli/node_modules/.bin" >> "$GITHUB_PATH"
       - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         with:
           name: macos-aarch64
@@ -572,7 +582,7 @@ jobs:
           for asset in aarch64.app.tar.gz x64.app.tar.gz x64_unsigned.exe amd64.deb x86_64.AppImage; do
             artifact="release-assets/Colmenis_${VERSION}_$asset"
             test -s "$artifact" || { echo "::error::Missing $artifact"; exit 1; }
-            pnpm tauri signer sign "$artifact" > /dev/null
+            tauri signer sign "$artifact" > /dev/null
             test -s "$artifact.sig" || { echo "::error::Updater signing failed for $asset"; exit 1; }
           done
           unset TAURI_SIGNING_PRIVATE_KEY TAURI_SIGNING_PRIVATE_KEY_PASSWORD

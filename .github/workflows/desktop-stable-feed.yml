@@ -2,7 +2,10 @@ name: Desktop updater feed
 run-name: Serve ${{ inputs.version }} on its updater feed
 
 # Points installed apps at a published Colmenis release: stable versions
-# (X.Y.Z) on stable-feed, betas (X.Y.Z-beta.N) on preview-feed. Publishing a
+# (X.Y.Z) on https://updates.colmenis.ai/desktop/stable/latest.json, betas
+# (X.Y.Z-beta.N) on .../desktop/preview/latest.json (S3 + CloudFront). The
+# release's verified artifacts are copied to .../desktop/releases/<version>/,
+# write-once, so no manifest URL points at a repository. Publishing a
 # release (desktop-stable.yml) never does this on its own. The feed decides
 # what every install runs next, so promotion needs an approved environment and
 # refuses any version that is not newer than the one the feed serves.
@@ -32,7 +35,9 @@ jobs:
     permissions:
       # Reads the environment's protection rules.
       actions: read
-      contents: write
+      contents: read
+      # Assumes the feed write role (not the signing role) for this environment only.
+      id-token: write
     steps:
       - name: Require the reviewed workflow from main
         env:
@@ -60,6 +65,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ vars.COLMENIS_FEED_ROLE_ARN }}
+          role-session-name: desktop-feed-${{ github.run_id }}
+          role-duration-seconds: 900
+          aws-region: us-east-2
       - name: Verify and publish the updater feed
         env:
           GH_TOKEN: ${{ github.token }}
@@ -67,11 +78,6 @@ jobs:
           VERSION: ${{ inputs.version }}
           # Must match what desktop-build.yml embedded in the release.
           BUZZ_UPDATER_PUBLIC_KEY: ${{ vars.COLMENIS_UPDATER_PUBLIC_KEY }}
-        run: |
-          set -euo pipefail
-          case "$VERSION" in
-            *-beta.*) feed=preview-feed ;;
-            *) feed=stable-feed ;;
-          esac
-          export BUZZ_UPDATER_ENDPOINT="https://github.com/aigentis-global-services/buzz-app/releases/download/$feed/latest.json"
-          scripts/promote-updater-feed.sh "$feed" "$VERSION"
+          FEED_BUCKET: ${{ vars.COLMENIS_FEED_BUCKET }}
+          FEED_DISTRIBUTION_ID: ${{ vars.COLMENIS_FEED_DISTRIBUTION_ID }}
+        run: scripts/promote-updater-feed.sh "$VERSION"

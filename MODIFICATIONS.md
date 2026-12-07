@@ -40,5 +40,7 @@ configuration and branding so upstream merges stay cheap:
   or notarization yet) and the Windows installer is unsigned. The Tauri updater
   key is read from AWS Secrets Manager through GitHub OIDC in the
   `colmenis-desktop-release` environment instead of GitHub secrets; builds embed
-  the Colmenis updater feed and public key. Feed promotion refuses any version
+  the Colmenis updater feed (`https://updates.colmenis.ai/desktop/{stable,preview}/latest.json`,
+  S3 + CloudFront) and public key. Feed promotion uploads through a separate
+  OIDC role in the `colmenis-desktop-feed` environment and refuses any version
   that is not newer than the one served (`scripts/feed-version-guard.mjs`).

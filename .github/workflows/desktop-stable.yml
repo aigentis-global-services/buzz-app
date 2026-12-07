@@ -46,6 +46,8 @@ jobs:
             protected+=$(gh api "repos/$GH_REPO/rulesets/$id" --jq '
               select((.conditions.ref_name.include | index("refs/tags/colmenis-v*")) != null
                 and (.conditions.ref_name.exclude // []) == []
+                and .current_user_can_bypass == "never"
+                and ((.bypass_actors // []) - [{"actor_id": 5, "actor_type": "RepositoryRole", "bypass_mode": "always"}]) == []
                 and ([.rules[].type] | sort) == ["creation", "deletion", "non_fast_forward", "update"]) | .id')
           done
           [[ -n "$protected" ]] || { echo '::error::No active tag ruleset restricts creation, update and deletion of refs/tags/colmenis-v*'; exit 1; }

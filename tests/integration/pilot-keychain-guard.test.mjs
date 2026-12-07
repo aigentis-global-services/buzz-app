@@ -66,6 +66,63 @@ test("allows the development identifier, which is not a Keychain item", () => {
   assert.match(stdout, /allowed: com\.colmenis\.buzz\.desktop\.dev/);
 });
 
+// Release binaries pack literals with no separator: the dev identifier and the
+// pilot prefix run into the next string (seen in the 0.1.1 aarch64 app).
+test("reads a name run into the next string as that name", () => {
+  const { status, stdout, stderr } = guard(
+    `${pilot.join("")}com.colmenis.buzz.desktop.devcom.colmenis.buzz.desktop.pilotindex`,
+  );
+  assert.equal(status, 0, stdout + stderr);
+});
+
+test("still finds an installed-app name packed after an allowed one", () => {
+  for (const packed of [
+    "com.colmenis.buzz.desktop.devcom.colmenis.buzz.desktop.agents",
+    `${PREFIX}com.colmenis.buzz.desktop.identity`,
+    "com.colmenis.buzz.desktop.devdev.local.buzz.foundation.identity",
+  ]) {
+    const { status } = guard(`${pilot.join("")}${packed}`);
+    assert.notEqual(status, 0, packed);
+  }
+});
+
+test("refuses the packed names the reviewers named", () => {
+  for (const packed of [
+    "com.colmenis.buzz.desktop.devcom.colmenis.buzz.desktop.identity",
+    "com.colmenis.buzz.desktop.pilotcom.colmenis.buzz.desktop.agents",
+    "\x00dev.local.buzz.foundation.x\x00",
+  ]) {
+    const { status, stderr } = guard(`${pilot.join("")}${packed}`);
+    assert.notEqual(status, 0, packed);
+    assert.match(stderr, /::error::/, packed);
+  }
+});
+
+test("names the blocked service whatever follows it", () => {
+  for (const name of SERVICES.filter(
+    (service) => !service.endsWith(".debug"),
+  )) {
+    const { status, stderr } = guard(
+      `${pilot.join("")}xcom.colmenis.buzz.desktop.${name}zz`,
+    );
+    assert.notEqual(status, 0, name);
+    assert.match(
+      stderr,
+      new RegExp(
+        `blocked: com\\.colmenis\\.buzz\\.desktop\\.${name.replace(/\./g, "\\.")}`,
+      ),
+      name,
+    );
+  }
+});
+
+test("refuses a service under the development identifier", () => {
+  const { status } = guard(
+    `${pilot.join("")}\x00com.colmenis.buzz.desktop.dev.identity\x00`,
+  );
+  assert.notEqual(status, 0);
+});
+
 test("refuses every installed-app service, release and debug", () => {
   for (const name of SERVICES) {
     const leaked = `com.colmenis.buzz.desktop.${name}`;

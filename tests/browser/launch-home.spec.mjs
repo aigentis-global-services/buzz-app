@@ -327,7 +327,7 @@ for (const huddle of [false, true]) {
                   ["private"],
                   [
                     "about",
-                    "Colmenis Huddle (buzz.huddles/v1)\nparent:00000000-0000-4000-8000-000000000001",
+                    "Buzz Huddle (buzz.huddles/v1)\nparent:00000000-0000-4000-8000-000000000001",
                   ],
                 ])
               : event,

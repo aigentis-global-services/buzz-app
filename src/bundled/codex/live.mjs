@@ -392,7 +392,7 @@ try {
       );
       const before = acceptedSteers;
       const solo = shared(
-        "Quick question: reply SOLO_NOW here with a non-final Colmenis send and then continue the earlier task.",
+        "Quick question: reply SOLO_NOW here with a non-final Buzz send and then continue the earlier task.",
         "solo",
       );
       await runtime.run(solo);
@@ -515,7 +515,7 @@ try {
     // The title, then the conversation's tag (prompt.ts `sessionTag`).
     assert.match(
       result.thread.name,
-      /^Colmenis #codex-test · thread cccccccc · Codex · buzz:[0-9a-f]{16}$/,
+      /^Buzz #codex-test · thread cccccccc · Codex · buzz:[0-9a-f]{16}$/,
     );
     const rollout = (await readFile(result.thread.path, "utf8"))
       .split("\n")
@@ -663,7 +663,7 @@ try {
       () =>
         published.length === 7 &&
         runtime.sessions(pubkey)[0]?.status === "Idle",
-      "shared Colmenis dynamic tools",
+      "shared Buzz dynamic tools",
     );
     assert.match(published.at(-1).content, /tool-loop-ok/);
     assert.match(published.at(-1).content, /files.test/);

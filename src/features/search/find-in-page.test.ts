@@ -9,9 +9,9 @@ afterEach(() => {
 const texts = (ranges: Range[]) => ranges.map((range) => range.toString());
 
 it("finds every case-insensitive match, several per text node, in order", () => {
-  document.body.innerHTML = "<p>Colmenis buzz BUZZ</p><p>a <b>buzz</b>z</p>";
+  document.body.innerHTML = "<p>Buzz buzz BUZZ</p><p>a <b>buzz</b>z</p>";
   const ranges = findRanges(document.body, "  bUZz ");
-  expect(texts(ranges)).toEqual(["Colmenis", "buzz", "BUZZ", "buzz"]);
+  expect(texts(ranges)).toEqual(["Buzz", "buzz", "BUZZ", "buzz"]);
   expect(ranges[3]?.startContainer.parentElement?.tagName).toBe("B");
 });
 

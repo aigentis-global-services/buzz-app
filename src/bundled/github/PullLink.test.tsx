@@ -37,7 +37,7 @@ afterEach(() => {
 
 const pull = "https://github.com/block/buzz-app/pull/7";
 const issue = "https://github.com/block/buzz-app/issues/7";
-const issueCased = "https://github.com/Block/Colmenis-App/issues/7";
+const issueCased = "https://github.com/Block/Buzz-App/issues/7";
 
 /** A store the test moves by hand. */
 function fakeStates(initial?: PullState | "failed") {
@@ -526,7 +526,7 @@ it("renames a pasted issue link with each title the store reads, and shows what 
     "completed",
   );
   expect(composing.container).toHaveTextContent(
-    /^Colmenis-App#7 · Crash on start, renamed$/,
+    /^Buzz-App#7 · Crash on start, renamed$/,
   );
   expect(states.watch).not.toHaveBeenCalled();
 });

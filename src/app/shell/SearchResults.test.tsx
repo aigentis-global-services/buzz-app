@@ -10253,8 +10253,8 @@ it("preserves remembered page ranking when inline settings match", async () => {
 });
 
 it.each([
-  ["buzz", "Channels", "buzz-dev", ["IdentityBuzz"]],
-  ["buzz", "People", "Colmenis Aldrin", ["IdentityBuzz"]],
+  ["colmenis", "Channels", "colmenis-dev", ["IdentityColmenis"]],
+  ["colmenis", "People", "Colmenis Aldrin", ["IdentityColmenis"]],
   [
     "community",
     "Channels",
@@ -10495,7 +10495,7 @@ it("excludes proven Huddles but keeps ordinary hits after mutable metadata chang
       ["P", viewer.pubkey],
       [
         "about",
-        "Colmenis Huddle (buzz.huddles/v1)\nparent:00000000-0000-4000-8000-000000000001",
+        "Buzz Huddle (buzz.huddles/v1)\nparent:00000000-0000-4000-8000-000000000001",
       ],
     ]);
   const discovery = [
@@ -10510,7 +10510,7 @@ it("excludes proven Huddles but keeps ordinary hits after mutable metadata chang
         ["channel_type", "stream"],
         [
           "about",
-          "Colmenis Huddle (buzz.huddles/v1)\nparent:00000000-0000-4000-8000-000000000001",
+          "Buzz Huddle (buzz.huddles/v1)\nparent:00000000-0000-4000-8000-000000000001",
         ],
       ],
     }),
@@ -10583,7 +10583,7 @@ it("withholds unknown metadata, then reveals unproven legacy rooms as ordinary d
             ["private"],
             [
               "about",
-              "Colmenis Huddle (buzz.huddles/v1)\nparent:00000000-0000-4000-8000-000000000001",
+              "Buzz Huddle (buzz.huddles/v1)\nparent:00000000-0000-4000-8000-000000000001",
             ],
           ]),
           metadata(relay, "ordinary", "Ordinary"),

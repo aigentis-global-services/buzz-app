@@ -101,7 +101,7 @@ function scripted(output: Record<string, Partial<Result>>, account?: Account) {
   return { spawn, calls };
 }
 
-it("finds Codex missing when Colmenis has no copy", async () => {
+it("finds Codex missing when Buzz has no copy", async () => {
   const { spawn } = scripted({ "codex --version": { code: 127 } });
   await expect(checkCodex(spawn)).resolves.toEqual({ state: "missing" });
 });
@@ -316,7 +316,7 @@ it("keeps the copy in use when a new release fails its test", async () => {
   expect(state.used).toEqual([]);
   expect(setup.snapshot()).toMatchObject({
     notice:
-      "Codex 0.163.0 failed its test: it did not list its models. Colmenis keeps using 0.162.1.",
+      "Codex 0.163.0 failed its test: it did not list its models. Buzz keeps using 0.162.1.",
     status: { state: "ready", version: "0.162.1" },
   });
   // A refused release is not downloaded again, unless the person asks.
@@ -372,7 +372,7 @@ it("starts Codex, its app server and install steps as steps of codex.sh", async 
   ]);
 });
 
-it("looks up Colmenis's homes, and refuses a step that prints no home", async () => {
+it("looks up Buzz's homes, and refuses a step that prints no home", async () => {
   const good = scripted({
     home: { stdout: "/buzz/codex-home\n" },
     review: { stdout: "/buzz/review-home\n/buzz/review-state\nworkspace-1\n" },

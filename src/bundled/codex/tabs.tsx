@@ -728,8 +728,8 @@ function CodexSignIn({
           </div>
           {step === "install" && (
             <p className="m-0 text-body-sm text-subtle">
-              Downloads Colmenis's own copy of Codex (about 130 MB) and keeps it
-              on the latest release. Your own installation of Codex will be
+              Downloads Buzz's own copy of Codex (about 130 MB) and keeps it on
+              the latest release. Your own installation of Codex will be
               unaffected, and uses the same sign-in and settings.
             </p>
           )}
@@ -1201,8 +1201,8 @@ export function createTabs(
           ) : null}
           {action?.step === "install" && !installing.running && (
             <p className="m-0 text-body-sm text-subtle">
-              Downloads Colmenis's own copy of Codex (about 130 MB) and keeps it
-              on the latest release. Your own installation of Codex will be
+              Downloads Buzz's own copy of Codex (about 130 MB) and keeps it on
+              the latest release. Your own installation of Codex will be
               unaffected, and uses the same sign-in and settings.
             </p>
           )}
@@ -1840,7 +1840,7 @@ export function createTabs(
               description={
                 bound
                   ? "The adapter selects a workspace for each conversation session."
-                  : "Codex starts here with full access to your files and network. Colmenis tools run inside the app. Inherited MCP tools are disabled."
+                  : "Codex starts here with full access to your files and network. Buzz tools run inside the app. Inherited MCP tools are disabled."
               }
             >
               <Input

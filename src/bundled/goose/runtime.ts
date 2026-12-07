@@ -501,7 +501,7 @@ export class GooseRuntime {
           sessionId: held.sessionId,
           mode: "append",
           key: "buzz-voice",
-          text: `Voice work acts for owner ${agent.owner}. Colmenis tools default to room ${channelId} at top level. Answer delegated spoken requests in a few plain spoken sentences as your final answer; the voice model speaks it. Do not use send merely to repeat that spoken answer.`,
+          text: `Voice work acts for owner ${agent.owner}. Buzz tools default to room ${channelId} at top level. Answer delegated spoken requests in a few plain spoken sentences as your final answer; the voice model speaks it. Do not use send merely to repeat that spoken answer.`,
         },
       );
       await seatBound(

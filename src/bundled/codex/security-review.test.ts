@@ -144,7 +144,7 @@ function fixture(
   };
 }
 
-it("uses Colmenis's recommended model and supported low effort for blank review selections", async () => {
+it("uses Buzz's recommended model and supported low effort for blank review selections", async () => {
   const f = fixture();
   await expect(
     reviewModel(
@@ -204,7 +204,7 @@ it("uses Colmenis's recommended model and supported low effort for blank review 
   });
 });
 
-it("starts no review worker until a Colmenis sign-in records a ChatGPT workspace", async () => {
+it("starts no review worker until a Buzz sign-in records a ChatGPT workspace", async () => {
   const f = fixture();
   f.homes.mockResolvedValueOnce({
     home: "/buzz/codex-review-home",
@@ -219,7 +219,7 @@ it("starts no review worker until a Colmenis sign-in records a ChatGPT workspace
       f.homes,
     ),
   ).rejects.toThrow(
-    "need a ChatGPT sign-in made in Colmenis, which Settings → Agent setup",
+    "need a ChatGPT sign-in made in Buzz, which Settings → Agent setup",
   );
   expect(f.spawn).not.toHaveBeenCalled();
 });
@@ -240,7 +240,7 @@ it("refuses a recorded workspace that could escape its config string", async () 
       f.homes,
     ),
   ).rejects.toThrow(
-    "need a ChatGPT sign-in made in Colmenis, which Settings → Agent setup",
+    "need a ChatGPT sign-in made in Buzz, which Settings → Agent setup",
   );
   expect(f.spawn).not.toHaveBeenCalled();
 });
@@ -273,7 +273,7 @@ it("replaces the review worker when a sign-in records another workspace", async 
 it("starts no review worker when the review home can't be made, and tries again", async () => {
   const f = fixture();
   f.homes.mockRejectedValueOnce(
-    new Error("Colmenis's Codex review is unavailable"),
+    new Error("Buzz's Codex review is unavailable"),
   );
   const review = () =>
     reviewModel(

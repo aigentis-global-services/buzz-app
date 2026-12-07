@@ -1043,7 +1043,7 @@ it("remembers a rollout while a thread found by name is in progress", async () =
 
 it("merges the threads other builds started, found by tag or by their earlier name", async () => {
   const tag = sessionTag(agent.key, lookup);
-  const title = `Colmenis #dev · thread ${root.slice(0, 8)} · Sol`;
+  const title = `Buzz #dev · thread ${root.slice(0, 8)} · Sol`;
   const threads = [
     { id: "tagged", name: `Renamed · ${tag}`, updatedAt: 3 },
     { id: "legacy", name: title, updatedAt: 2 },

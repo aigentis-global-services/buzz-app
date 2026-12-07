@@ -208,7 +208,7 @@ describe("composeBase", () => {
       "intro",
       "turn-contract | Incoming Turn Contract",
       "trust | Trust",
-      "tools | Colmenis Tools",
+      "tools | Buzz Tools",
       "mentions | Mentions",
       "callbacks | Callback Mentions | plugin",
       "threading | Threading",

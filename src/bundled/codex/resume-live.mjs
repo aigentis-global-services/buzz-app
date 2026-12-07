@@ -86,11 +86,7 @@ function open() {
     request,
     async initialize() {
       await request("initialize", {
-        clientInfo: {
-          name: "buzz_resume_check",
-          title: "Colmenis",
-          version: "0",
-        },
+        clientInfo: { name: "buzz_resume_check", title: "Buzz", version: "0" },
         capabilities: { experimentalApi: true },
       });
       send({ method: "initialized" });

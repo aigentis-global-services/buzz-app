@@ -86,7 +86,7 @@ async function printed(spawn: Spawn, id: string, count: number) {
   const { code, stdout, stderr } = await collect(spawn, id, []);
   const lines = stdout.trim().split("\n");
   if (code !== 0 || lines.length < count || lines.some((line) => !line))
-    throw new Error(stderr.trim() || `Colmenis's Codex ${id} is unavailable`);
+    throw new Error(stderr.trim() || `Buzz's Codex ${id} is unavailable`);
   return lines;
 }
 
@@ -435,9 +435,7 @@ export class CodexSetup {
       this.refused.add(latest);
       const reason = `Codex ${latest} failed its test: ${message(error)}`;
       this.set({
-        notice: current
-          ? `${reason}. Colmenis keeps using ${current}.`
-          : reason,
+        notice: current ? `${reason}. Buzz keeps using ${current}.` : reason,
       });
       throw new Error(reason);
     }

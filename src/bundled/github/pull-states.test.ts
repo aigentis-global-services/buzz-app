@@ -400,7 +400,7 @@ it("keys an issue by its canonical URL, so pasted variants share one entry and r
   const variants = [
     `${issue}?notification_referrer_id=abc`,
     `${issue}/`,
-    "https://github.com/Block/Colmenis-App/issues/5",
+    "https://github.com/Block/Buzz-App/issues/5",
   ];
   const stop = [issue, ...variants].map((url) => states.watch(url, () => {}));
   await vi.waitFor(() => expect(states.get(issue)).toBeDefined());
@@ -477,7 +477,7 @@ it("keys a pull request by its canonical URL, so pasted variants share one entry
   // casing, and plain, as a watch gives it.
   const query = `${pull}?notification_referrer_id=abc&diff=split`;
   const slash = `${pull}/`;
-  const cased = "https://github.com/Block/Colmenis-App/pull/7";
+  const cased = "https://github.com/Block/Buzz-App/pull/7";
   const stop = [
     states.watch(query, changed[0]),
     states.watch(slash, changed[1]),

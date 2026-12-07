@@ -64,7 +64,7 @@ export function createDeviceSettings(definitions: readonly DeviceSetting[]) {
     const definition = typeof key === "string" ? byKey.get(key) : undefined;
     if (!definition)
       throw new Error(
-        `No Colmenis setting ${JSON.stringify(key)}. Settings: ${[...byKey.keys()].join(", ")}.`,
+        `No Buzz setting ${JSON.stringify(key)}. Settings: ${[...byKey.keys()].join(", ")}.`,
       );
     return definition;
   };
@@ -98,7 +98,7 @@ export function createDeviceSettings(definitions: readonly DeviceSetting[]) {
           }, not ${JSON.stringify(value)}.`,
         );
       if (definition.live?.() === false)
-        throw new Error("Colmenis is closing; the setting was not changed.");
+        throw new Error("Buzz is closing; the setting was not changed.");
       definition.write(value as SettingValue);
       const after = state(definition);
       if (after.value !== value)

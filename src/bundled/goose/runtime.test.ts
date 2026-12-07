@@ -5514,7 +5514,7 @@ describe("goose turns through the agent gateway", () => {
         ]),
       );
       expect(prompts.get("session-1")).toEqual([
-        { label: "", text: expect.stringContaining("Colmenis") },
+        { label: "", text: expect.stringContaining("Buzz") },
       ]);
     } finally {
       f.runtime.dispose();

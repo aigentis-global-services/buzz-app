@@ -43,7 +43,7 @@ function communities(): Communities {
     status: "ready" as const,
     relayAvailable: true,
     viewer,
-    profile: { name: "Colmenis User", picture: "" },
+    profile: { name: "Buzz User", picture: "" },
     memberships: [],
     selected: null,
   };
@@ -437,7 +437,7 @@ it("keeps a community draft when publication fails and retries a failed read", a
     screen.getByRole("button", { name: "Retry loading profile" }),
   );
   const name = await screen.findByLabelText("Display name");
-  expect(name).toHaveValue("Colmenis User");
+  expect(name).toHaveValue("Buzz User");
   await user.clear(name);
   await user.type(name, "Keep this draft");
   await user.click(screen.getByRole("button", { name: "Save" }));
@@ -483,14 +483,14 @@ it("previews draft profile content and the shared avatar crop before saving", as
   render(<ProfileSettings communities={service} />, { wrapper: ToastProvider });
 
   const preview = screen.getByRole("region", { name: "Profile preview" });
-  expect(preview).toHaveTextContent("Colmenis User");
+  expect(preview).toHaveTextContent("Buzz User");
   expect(preview.querySelector('[data-avatar-shape="circle"]')).toBeVisible();
 
   await user.clear(screen.getByLabelText("Display name"));
   await user.type(screen.getByLabelText("Display name"), "Clay");
   await user.type(
     screen.getByLabelText("Profile description (optional)"),
-    "Building with Colmenis",
+    "Building with Buzz",
   );
   await user.click(screen.getByRole("button", { name: "Edit avatar" }));
   await user.type(
@@ -500,7 +500,7 @@ it("previews draft profile content and the shared avatar crop before saving", as
   await user.click(screen.getByRole("button", { name: "Done" }));
 
   expect(preview).toHaveTextContent("Clay");
-  expect(preview).toHaveTextContent("Building with Colmenis");
+  expect(preview).toHaveTextContent("Building with Buzz");
   expect(preview.querySelector("img")).toHaveAttribute(
     "src",
     "https://example.test/profile.png",
@@ -514,14 +514,14 @@ it("edits and trims the profile description with a visible limit", async () => {
 
   const description = screen.getByLabelText("Profile description (optional)");
   expect(screen.getByText("0 of 500 characters")).toBeVisible();
-  await user.type(description, "  Building with Colmenis  ");
+  await user.type(description, "  Building with Buzz  ");
   expect(screen.getByText("22 of 500 characters")).toBeVisible();
   await user.click(screen.getByRole("button", { name: "Save" }));
 
   expect(service.saveProfile).toHaveBeenCalledWith({
-    name: "Colmenis User",
+    name: "Buzz User",
     picture: "",
-    about: "Building with Colmenis",
+    about: "Building with Buzz",
   });
   expect(await screen.findByText("Profile updated")).toBeVisible();
 });

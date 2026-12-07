@@ -42,8 +42,8 @@ export function developerInstructions(
   /** The base prompt, composed for the thread. */
   base: string,
 ) {
-  return `You are ${agent.name} (pubkey ${agent.pubkey}), a coding agent in Colmenis.
-The buzz namespace provides the shared Colmenis tools, including messages, reactions, reads, uploads, canvas, and encrypted memory. Prefer these tools for Colmenis operations. You may use the buzz CLI through the agent-specific BUZZ_CREDENTIAL_PROVIDER supplied by the runtime to this thread's shell commands. The host handles access and signing as this agent without exposing private keys. If that provider is unavailable or refuses an operation, use the available Colmenis tools or report the blocker. Do not look for credentials, read private keys, change the provider, or pair the CLI as your owner. Use Codex's native coding tools in the workspace.
+  return `You are ${agent.name} (pubkey ${agent.pubkey}), a coding agent in Buzz.
+The buzz namespace provides the shared Buzz tools, including messages, reactions, reads, uploads, canvas, and encrypted memory. Prefer these tools for Buzz operations. You may use the buzz CLI through the agent-specific BUZZ_CREDENTIAL_PROVIDER supplied by the runtime to this thread's shell commands. The host handles access and signing as this agent without exposing private keys. If that provider is unavailable or refuses an operation, use the available Buzz tools or report the blocker. Do not look for credentials, read private keys, change the provider, or pair the CLI as your owner. Use Codex's native coding tools in the workspace.
 
 ${base}`;
 }
@@ -74,7 +74,7 @@ export function contextText(
   updates: string | null = "",
 ) {
   const core = coreMemorySection(memory);
-  const text = `You are ${agent.name} (pubkey ${agent.pubkey}).\nCurrent Colmenis custom instructions replace all prior Colmenis custom instructions. An empty section means no custom instructions apply.\n<agent-instructions>\n${settings.instructions}\n</agent-instructions>\n\nCurrent team sections replace all prior team sections. None means you are on no team.${team ? `\n${team}` : ""}${core ? `\n\nCurrent core memory replaces all prior core memory.\n${core}` : ""}`;
+  const text = `You are ${agent.name} (pubkey ${agent.pubkey}).\nCurrent Buzz custom instructions replace all prior Buzz custom instructions. An empty section means no custom instructions apply.\n<agent-instructions>\n${settings.instructions}\n</agent-instructions>\n\nCurrent team sections replace all prior team sections. None means you are on no team.${team ? `\n${team}` : ""}${core ? `\n\nCurrent core memory replaces all prior core memory.\n${core}` : ""}`;
   const community =
     settings.scope === "community"
       ? "\nThis is the agent's one shared community session. Each request's context replaces all earlier routing and delivery-mode instructions. Only a <realtime_delegation> turn is a spoken request; other requests follow their own posting instructions. Community scope grants no additional access."
@@ -144,7 +144,7 @@ export function turnContext(...args: Parameters<typeof contextText>) {
 
 /** The first line of each part of a turn context that is split. */
 const partHeader = (revision: string, index: number, count: number) =>
-  `[Colmenis turn context ${revision}, part ${index + 1} of ${count}]\n`;
+  `[Buzz turn context ${revision}, part ${index + 1} of ${count}]\n`;
 
 export function turnInput(
   /** The membership the turn is for, which its usage is read by. */
@@ -177,15 +177,15 @@ export function turnInput(
   const replyGuidance = steering
     ? wake
       ? `When posting about this wake, pass channel "${conversation.channelId}" explicitly to send${conversation.topLevel ? " and omit reply" : ` and use reply "${replyTo}"`}. Leave out the request field for the wake. You can continue working on other requests.`
-      : "When answering requests from different conversations, use Colmenis send with the request ID for each reply. You can answer one request and continue working on another."
+      : "When answering requests from different conversations, use Buzz send with the request ID for each reply. You can answer one request and continue working on another."
     : "";
   return `<context>\n${quoted({ agent, channel_id: conversation.channelId, channel_name: conversation.name, session_scope: conversation.community ? "community" : conversation.root ? "thread" : "channel", ...routing })}\n</context>\n${conversation.topLevel ? `${conversation.threadReplies ? (wake ? CHANNEL_LEVEL_PROMPT : TOP_LEVEL_MENTION_PROMPT) : TOP_LEVEL_PROMPT}\n` : ""}${wake ? "" : `${MENTION_PROMPT}\n`}${wake && !steering ? body : `<${section}>\n${body}\n</${section}>`}${replyGuidance ? `\n\n${replyGuidance}` : ""}${note ? `\n\n${note}` : ""}`;
 }
 /** The readable part of a conversation's thread name; earlier versions used
  * it alone. */
 export function sessionTitle(agentName: string, conversation: Conversation) {
-  if (conversation.community) return `Colmenis community · ${agentName}`;
-  return `Colmenis #${conversation.name.replace(/\s+/g, " ").slice(0, 100)}${conversation.root ? ` · thread ${conversation.root.slice(0, 8)}` : ""} · ${agentName}`;
+  if (conversation.community) return `Buzz community · ${agentName}`;
+  return `Buzz #${conversation.name.replace(/\s+/g, " ").slice(0, 100)}${conversation.root ? ` · thread ${conversation.root.slice(0, 8)}` : ""} · ${agentName}`;
 }
 /** Names the agent's conversation in its thread names, so its threads can be
  * found from any build of the app, each of which saves its own bindings. A

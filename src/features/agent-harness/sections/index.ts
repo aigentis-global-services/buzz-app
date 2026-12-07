@@ -79,7 +79,7 @@ export const SECTIONS: readonly Section[] = [
   { id: "intro", text: intro },
   { id: "turn-contract", title: "Incoming Turn Contract", text: turnContract },
   { id: "trust", title: "Trust", text: trust },
-  { id: "tools", title: "Colmenis Tools", text: tools },
+  { id: "tools", title: "Buzz Tools", text: tools },
   { id: "mentions", title: "Mentions", text: mentions },
   {
     id: "callbacks",

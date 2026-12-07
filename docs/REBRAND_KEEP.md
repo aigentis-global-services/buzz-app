@@ -10,12 +10,12 @@ This file lists every place where a user can still see "Buzz", and why.
 | --- | --- | --- |
 | App bundle and executable name: `Buzz.app` in Finder, the Dock and the macOS menu bar; the Windows installer and install folder; the Linux package (`Buzz Foundation`) | `src-tauri/tauri*.conf.json` `productName` | Renaming the bundle changes the packaging scripts, CI release jobs, AppImage repair and updater artifacts (`scripts/`, `.github/`), which phase A excludes. Pending decision. Window titles already say "Colmenis". |
 | Release file names `Buzz_<version>_<arch>.dmg`, `.app.tar.gz`, `.exe`, `.deb`, `.AppImage` | `.github/workflows/desktop-build.yml`, `scripts/promote-updater-feed.sh` | Same as above; also the updater feed contract. |
-| "Buzzin’" (the high Vibe level in Settings → Appearance) | `src/app/AppearanceSettings.tsx`, `src/shared/theme/settings.ts` | A feature name, not the product name. Needs a new name from product/marketing. |
 | `buzz://` links shown or copied in conversations and the Huddle launcher | `src/bundled/huddles/HuddleLauncher.tsx`, link parsing | Deep-link scheme: a persisted, wire identifier (out of scope). |
 | The `buzz` command-line tool and `~/.buzz` workspace folder named in Settings and agent setup | CLI and workspace paths | Code identifiers and on-disk paths (phase B). |
-| Text that agents read and may repeat: tool descriptions, server instructions and errors of the built-in agent tools | `src/buzz-mcp/` (except tool titles) | Agent-facing, not UI copy; the tool namespace `buzz` is a wire identifier. |
+| Text that agents read and may repeat: base instructions, harness prompts (Claude, Codex, Goose, Pi, Bestie), plugin-development agent tools, and descriptions and errors of the built-in agent tools | `src/features/agent-harness/`, `src/bundled/*/prompt.ts`, `src/bundled/codex/`, `src/bundled/bestie/features.ts`, `src/features/plugin-development/agent-tools.ts`, `src/buzz-mcp/` (except tool titles) | Agent-facing, not UI copy; it must stay consistent with the `buzz_*` tool names, which are wire identifiers. |
 
-Not visible, so not listed: Nostr kinds and tags, `X-Buzz-*` headers, the
+Not visible, so not listed: Nostr kinds and tags, the Huddle room descriptor
+`Buzz Huddle (buzz.huddles/v1)` (parsed by desktop and mobile to find Huddle rooms), `X-Buzz-*` headers, the
 relay's default NIP-11 name `Buzz Relay` (filtered out before display),
 `BUZZ_*` variables, storage and keychain keys, the HTTP User-Agent, CSS class
 names, file names such as `public/buzz-mark.svg` (its artwork is Colmenis), and

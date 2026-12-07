@@ -195,8 +195,15 @@ export const repeatableLines = (specs) =>
     .filter((spec) => !spec.tags.some((tag) => excludedTags.includes(tag)))
     .map((spec) => spec.line);
 
-const run = (command, args) => {
-  const result = spawnSync(command, args, { cwd: root, encoding: "utf8" });
+// A large diff makes `vitest list --json` and git print far more than
+// spawnSync's default 1 MiB buffer, which fails the step with ENOBUFS.
+const MAX_OUTPUT_BYTES = 256 * 1024 * 1024;
+export const run = (command, args) => {
+  const result = spawnSync(command, args, {
+    cwd: root,
+    encoding: "utf8",
+    maxBuffer: MAX_OUTPUT_BYTES,
+  });
   if (result.error) throw result.error;
   return result;
 };

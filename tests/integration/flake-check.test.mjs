@@ -23,6 +23,7 @@ import {
   reachesTests,
   repeatableLines,
   routes,
+  run,
   selectTests,
   takeRelated,
   testBodies,
@@ -1264,4 +1265,14 @@ test("a related Vitest file too slow to fit beside the edited tests alone neithe
   assert.equal(capped.taken.length, RELATED_VITEST_FILES);
   assert.deepEqual(files(capped.overBudget), [composer]);
   assert.deepEqual(files(capped.overCap), [fillers.at(-1)]);
+});
+
+test("run captures output larger than the default 1 MiB buffer", () => {
+  const bytes = 4 * 1024 * 1024;
+  const result = run(process.execPath, [
+    "-e",
+    `process.stdout.write("x".repeat(${bytes}))`,
+  ]);
+  assert.equal(result.status, 0);
+  assert.equal(result.stdout.length, bytes);
 });

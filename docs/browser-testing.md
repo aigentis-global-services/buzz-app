@@ -63,7 +63,7 @@ out. CI keeps the filmstrip.
 | --- | --- |
 | `@local-webkit` | Locally only in WebKit; Chromium still runs it in CI. Run these with `bin/pnpm test:browser:local-only`. |
 | `@local-only` | Locally only in both engines (the 50,000-record storage scale case). |
-| `@media-recorder` | WebKit's copy runs in the macOS CI job, because the Linux WebKit build has no media recorder. |
+| `@media-recorder` | WebKit's copy runs in the manual macOS CI job, because the Linux WebKit build has no media recorder. |
 | `@classic-scrollbars` | Only in the `chromium-classic-scrollbars` project. On a Mac, set `BUZZ_CLASSIC_SCROLLBARS=1` and turn on always-visible scroll bars, or these skip. |
 
 Don't add a tag to get a red test out of CI. Fix the product, fixture or test.
@@ -82,13 +82,16 @@ plain `--repeat-each` doesn't repeat them.
 
 ## CI
 
-CI runs one serial measurement job, the functional journeys sharded across
-Linux runners per engine, and the `@media-recorder` WebKit cases on macOS.
-Functional journeys use three workers on eight-core PR runners and two on
+Pull requests and pushes to main run one serial measurement job, and
+`CI required` fails if it fails, is skipped or is cancelled. People run the
+visual and browser checks themselves: the functional journeys, sharded across
+Linux runners per engine, and the `@media-recorder` WebKit cases on macOS run
+only when someone starts the CI workflow by hand (`workflow_dispatch` with
+`browser_lanes`), and `CI required` does not wait for them.
+Functional journeys use three workers on eight-core runners and two on
 standard runners. Measurements remain serial. To reproduce a denser functional
 run locally, use `BUZZ_BROWSER_WORKERS=3 bin/pnpm test:browser:ci --project chromium --no-deps`
-(or `--project webkit`).
-`CI required` fails if any of them fails, is skipped or is cancelled. An
+(or `--project webkit`). An
 integration test checks that the shards cover every functional test exactly
 once, so update it with the matrix. For slow-test runs, see
 [performance](performance.md).

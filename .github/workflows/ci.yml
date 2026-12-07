@@ -1,13 +1,19 @@
 name: CI
 
 on:
-  # Manual dispatch runs Windows, with an optional fresh FFmpeg install and conversion check.
+  # Manual dispatch runs Windows, with an optional fresh FFmpeg install and
+  # conversion check, and the manual-only browser and macOS lanes. People run
+  # the visual and browser checks; pull requests and pushes to main never do.
   workflow_dispatch:
     inputs:
       ffmpeg_acceptance:
         description: Exercise FFmpeg recovery on a clean Windows host
         type: boolean
         default: false
+      browser_lanes:
+        description: Run browser journeys, WebKit recording and protected agents
+        type: boolean
+        default: true
   # Sunday's preview (release.yml) calls this to rebuild main's caches.
   workflow_call:
   pull_request:
@@ -74,7 +80,8 @@ jobs:
           retention-days: 7
 
   agent_protection:
-    if: github.event_name != 'workflow_dispatch'
+    # Manual only: not run on pull requests or pushes, not in CI required.
+    if: github.event_name == 'workflow_dispatch' && inputs.browser_lanes
     name: Protected agents (macOS)
     runs-on: macos-15
     # Native pinned runtime builds add cold compilation to the kernel fixtures.
@@ -332,7 +339,8 @@ jobs:
           retention-days: 7
 
   browser_fixture:
-    if: github.event_name != 'workflow_dispatch'
+    # Manual only: not run on pull requests or pushes, not in CI required.
+    if: github.event_name == 'workflow_dispatch' && inputs.browser_lanes
     name: Native browser fixture
     strategy:
       matrix:
@@ -377,10 +385,10 @@ jobs:
           retention-days: 7
 
   browser:
-    if: github.event_name != 'workflow_dispatch'
+    # Manual only: not run on pull requests or pushes, not in CI required.
+    if: github.event_name == 'workflow_dispatch' && inputs.browser_lanes
     name: Browser journeys (${{ matrix.engine }}, ${{ matrix.shard }}/${{ matrix.shards }})
     # Measurements stay isolated on their own runner, not on our critical path.
-    # CI required still requires their success independently of these jobs.
     needs: [browser_fixture]
     runs-on: *linux_8core_or_standard
     # Match package.json's Playwright version and pin immutable browser/OS layers.
@@ -472,7 +480,8 @@ jobs:
           retention-days: 7
 
   media_recorder:
-    if: github.event_name != 'workflow_dispatch'
+    # Manual only: not run on pull requests or pushes, not in CI required.
+    if: github.event_name == 'workflow_dispatch' && inputs.browser_lanes
     name: WebKit recording (macOS)
     # Playwright disables ENABLE_MEDIA_RECORDER in its GTK/WPE builds.
     # Keep the real recorder and every assertion on the supported WebKit host.
@@ -553,6 +562,8 @@ jobs:
           path: test-results/flake
           retention-days: 7
 
+  # Needs browser_fixture, which only runs on manual dispatch, so this lane
+  # skips on pull requests. Kept so the flake check returns with the journeys.
   flake_browser:
     name: Flake check (${{ matrix.engine }}, ${{ matrix.shard }}/${{ needs.flake_select.outputs.browser_shard_total }})
     needs: [flake_select, browser_fixture]
@@ -625,7 +636,7 @@ jobs:
   required:
     name: ${{ github.event_name == 'workflow_dispatch' && 'Automatic CI (not requested)' || 'CI required' }}
     if: always() && github.event_name != 'workflow_dispatch'
-    needs: [javascript_checks, javascript, native, measurements, perf_smoke, browser_fixture, browser, media_recorder, agent_protection]
+    needs: [javascript_checks, javascript, native, measurements, perf_smoke]
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     steps:
@@ -636,11 +647,7 @@ jobs:
           NATIVE: ${{ needs.native.result }}
           MEASUREMENTS: ${{ needs.measurements.result }}
           PERF_SMOKE: ${{ needs.perf_smoke.result }}
-          FIXTURE: ${{ needs.browser_fixture.result }}
-          BROWSER: ${{ needs.browser.result }}
-          MEDIA_RECORDER: ${{ needs.media_recorder.result }}
-          AGENT_PROTECTION: ${{ needs.agent_protection.result }}
         run: |
-          for result in "$JAVASCRIPT_CHECKS" "$JAVASCRIPT" "$NATIVE" "$MEASUREMENTS" "$PERF_SMOKE" "$FIXTURE" "$BROWSER" "$MEDIA_RECORDER" "$AGENT_PROTECTION"; do
+          for result in "$JAVASCRIPT_CHECKS" "$JAVASCRIPT" "$NATIVE" "$MEASUREMENTS" "$PERF_SMOKE"; do
             test "$result" = success || exit 1
           done

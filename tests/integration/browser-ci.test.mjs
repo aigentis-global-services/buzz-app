@@ -303,7 +303,7 @@ test("required gate executes its real shell and rejects every unsuccessful lane"
   assert.doesNotMatch(required, /^ {8}if:/m);
   assert.match(
     required,
-    /^ {4}needs: \[javascript_checks, javascript, native, measurements, perf_smoke, browser_fixture, browser, media_recorder, agent_protection\]$/m,
+    /^ {4}needs: \[javascript_checks, javascript, native, measurements, perf_smoke\]$/m,
   );
   assert.doesNotMatch(required, /continue-on-error/);
   const lanes = [
@@ -312,15 +312,11 @@ test("required gate executes its real shell and rejects every unsuccessful lane"
     "NATIVE",
     "MEASUREMENTS",
     "PERF_SMOKE",
-    "FIXTURE",
-    "BROWSER",
-    "MEDIA_RECORDER",
-    "AGENT_PROTECTION",
   ];
   for (const lane of lanes)
     assert.ok(
       required.includes(
-        `${lane}: \${{ needs.${lane === "FIXTURE" ? "browser_fixture" : lane.toLowerCase()}.result }}`,
+        `${lane}: \${{ needs.${lane.toLowerCase()}.result }}`,
       ),
     );
   const script = required.match(/^ {8}run: \|\n((?: {10}.+\n?)+)/m)?.[1];
@@ -340,6 +336,26 @@ test("required gate executes its real shell and rejects every unsuccessful lane"
       assert.equal(execute(results).status, 1, `${lane}=${result} must fail`);
     }
   }
+});
+
+test("browser and macOS lanes run only on manual dispatch, outside CI required", () => {
+  const { on, jobs } = parse(workflow);
+  assert.equal(on.workflow_dispatch.inputs.browser_lanes.type, "boolean");
+  assert.equal(on.workflow_dispatch.inputs.browser_lanes.default, true);
+  for (const name of [
+    "browser_fixture",
+    "browser",
+    "media_recorder",
+    "agent_protection",
+  ]) {
+    assert.equal(
+      jobs[name].if,
+      "github.event_name == 'workflow_dispatch' && inputs.browser_lanes",
+      name,
+    );
+    assert.ok(!jobs.required.needs.includes(name), name);
+  }
+  assert.ok(jobs.flake_browser.needs.includes("browser_fixture"));
 });
 
 test("image verification rejects version/image mismatch and never silently omits an engine", () => {

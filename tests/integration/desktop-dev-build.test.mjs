@@ -147,7 +147,6 @@ test("builds from the dev profile without the updater", () => {
     const script = runs(job);
     assert.match(script, /cp config\/colmenis\/dev\.conf \.env\.local/);
     assert.match(script, /pnpm tauri build --ci --no-sign/);
-    assert.doesNotMatch(script, /--config/);
     // build.rs compiles the updater only when both values are set; refuse a
     // repository or runner that injects either one.
     assert.match(
@@ -179,12 +178,70 @@ test("keeps production builds on explicit consent", () => {
   }
 });
 
-test("derives the bundle path from tauri.conf.json, not a product name", () => {
+test("derives the bundle path from the pilot config, not a product name", () => {
   assert.doesNotMatch(
     scripts,
-    /Buzz\.app|Colmenis\.app|MacOS\/Buzz\b|Buzz\.exe|Colmenis\.exe/,
+    /Buzz\.app|Colmenis\.app|Colmenis Pilot|MacOS\/Buzz\b|Buzz\.exe|Colmenis\.exe/,
   );
-  assert.match(scripts, /productName/);
+  assert.match(runs(builds.macos), /pilot\.tauri\.json[^\n]*productName/);
+});
+
+// REQ-005: the pilot installs beside the released app as another app, so it
+// never shares its data folders, agent hosts or Keychain items.
+const pilot = JSON.parse(read("config/colmenis/pilot.tauri.json"));
+const production = JSON.parse(read("src-tauri/tauri.conf.json"));
+
+test("builds the pilot under its own identifier and name", () => {
+  assert.equal(pilot.identifier, "com.colmenis.buzz.desktop.pilot");
+  assert.notEqual(pilot.identifier, production.identifier);
+  assert.equal(pilot.productName, "Colmenis Pilot");
+  // The version is the dispatch input, never a stale value in the file.
+  assert.equal(pilot.version, undefined);
+  for (const job of Object.values(builds)) {
+    const script = runs(job);
+    assert.match(
+      script,
+      /pnpm tauri build [^\n]*--config config\/colmenis\/pilot\.tauri\.json --config "\{\\"version\\":\\"\$\{VERSION\}\\"\}"/,
+    );
+  }
+});
+
+test("fails a Mac build whose bundle has the production identifier or another version", () => {
+  const script = runs(builds.macos);
+  assert.match(script, /PlistBuddy -c 'Print :CFBundleIdentifier'/);
+  assert.match(script, /PlistBuddy -c 'Print :CFBundleShortVersionString'/);
+  assert.match(script, /pilot\.tauri\.json[^\n]*identifier/);
+  assert.match(script, /::error::The \$arch app has identifier/);
+});
+
+test("names every Keychain item under the pilot prefix and proves it in each binary", () => {
+  assert.equal(dev.env.BUZZ_KEYCHAIN_PREFIX, pilot.identifier);
+  for (const job of Object.values(builds)) {
+    assert.equal(job.env?.BUZZ_KEYCHAIN_PREFIX, undefined);
+    assert.match(
+      runs(job),
+      /scripts\/pilot-keychain-guard\.sh "\$BUZZ_KEYCHAIN_PREFIX" [^\n]*\| tee -a "\$GITHUB_STEP_SUMMARY"/,
+    );
+  }
+  // The guard runs on the whole bundle: the app and every sidecar it ships.
+  assert.match(
+    runs(builds.macos),
+    /pilot-keychain-guard\.sh [^\n]*"\$app"\/Contents\/MacOS\/\*/,
+  );
+  // The credential store reads the override at build time.
+  assert.match(
+    read("crates/credential-store/build.rs"),
+    /rerun-if-env-changed=BUZZ_KEYCHAIN_PREFIX/,
+  );
+});
+
+test("checks out the gathering script in the release job", () => {
+  const checkout = release.steps.find((step) =>
+    (step.uses ?? "").startsWith("actions/checkout@"),
+  );
+  const paths = checkout.with["sparse-checkout"].split("\n");
+  assert.ok(paths.includes("scripts/pilot-release-assets.sh"));
+  assert.ok(paths.includes("docs/pilot-install-guide.es.md"));
 });
 
 test("publishes the artifact hashes in the run summary", () => {

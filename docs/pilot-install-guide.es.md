@@ -11,6 +11,8 @@ no están firmados ni notarizados por Apple y no se actualizan solos.
 > - Cada versión nueva se instala a mano encima de la anterior. Tus datos y tu
 >   sesión se conservan.
 > - Por ahora el piloto es solo para Mac. La versión de Windows llega después.
+> - La app del piloto se llama **Colmenis Pilot**. Se instala junto a Colmenis,
+>   sin reemplazarla, y guarda aparte sus datos, su sesión y sus llaves.
 
 ## 1. Elige el archivo correcto
 
@@ -38,9 +40,9 @@ Si no coinciden, no instales, borra el archivo y avísanos.
 
 ## 2. Instalar
 
-1. Abre el `.zip` descargado (doble clic). Aparece la app.
-2. Arrástrala a la carpeta **Aplicaciones**. Si ya tenías una versión anterior,
-   elige **Reemplazar**.
+1. Abre el `.zip` descargado (doble clic). Aparece la app **Colmenis Pilot**.
+2. Arrástrala a la carpeta **Aplicaciones**. Si ya tenías una versión anterior
+   del piloto, elige **Reemplazar**.
 3. La primera vez, macOS bloquea la app porque no está notarizada. Ábrela de
    una de estas dos formas, según tu versión de macOS:
    - **macOS 14 (Sonoma) o anterior:** en **Aplicaciones**, haz **clic
@@ -57,7 +59,7 @@ Si macOS dice que la app **"está dañada y no se puede abrir"**, es el bloqueo 
 cuarentena de los archivos descargados, no un daño real. En Terminal ejecuta:
 
 ```sh
-xattr -dr com.apple.quarantine /Applications/Colmenis.app
+xattr -dr com.apple.quarantine "/Applications/Colmenis Pilot.app"
 ```
 
 Luego ábrela otra vez.
@@ -68,7 +70,7 @@ Micrófono**.
 
 ## 3. Iniciar sesión
 
-1. Abre la app y pulsa **Sign in with Colmenis**.
+1. Abre **Colmenis Pilot** y pulsa **Sign in with Colmenis**.
 2. Se abre tu navegador en la página de inicio de sesión de Colmenis (dev).
    Entra con tu usuario (por ejemplo, `nombre.apellido`) y la contraseña
    temporal que te dieron; la primera vez te pide cambiarla. No es tu cuenta de
@@ -102,11 +104,11 @@ piloto. Incluye:
    instalaste (incluye la versión, por ejemplo `Colmenis-dev_0.1.0_…`).
 5. **Captura de pantalla** o video corto, si ayuda.
 6. **Registros** de la app, si te los pedimos: carpeta
-   `~/Library/Logs/com.colmenis.buzz.desktop/` (en Finder: **Ir → Ir a la
+   `~/Library/Logs/com.colmenis.buzz.desktop.pilot/` (en Finder: **Ir → Ir a la
    carpeta…** y pega la ruta).
 
 No compartas contraseñas ni códigos de recuperación en los reportes.
 
 ## 6. Desinstalar
 
-Arrastra la app de **Aplicaciones** a la papelera.
+Arrastra **Colmenis Pilot** de **Aplicaciones** a la papelera.

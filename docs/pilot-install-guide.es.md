@@ -10,8 +10,6 @@ no están firmados ni notarizados por Apple y no se actualizan solos.
 > - Esta versión se conecta a **dev**: no uses información real de clientes.
 > - Cada versión nueva se instala a mano encima de la anterior. Tus datos y tu
 >   sesión se conservan.
-> - En este piloto la app instalada todavía puede llamarse **Buzz**; la ventana
->   dice **Colmenis**. Es la misma app.
 > - Por ahora el piloto es solo para Mac. La versión de Windows llega después.
 
 ## 1. Elige el archivo correcto
@@ -56,11 +54,10 @@ Si no coinciden, no instales, borra el archivo y avísanos.
 4. Desde ahí la app abre normal con doble clic.
 
 Si macOS dice que la app **"está dañada y no se puede abrir"**, es el bloqueo de
-cuarentena de los archivos descargados, no un daño real. En Terminal ejecuta
-(cambia el nombre si tu app se llama distinto):
+cuarentena de los archivos descargados, no un daño real. En Terminal ejecuta:
 
 ```sh
-xattr -dr com.apple.quarantine /Applications/Buzz.app
+xattr -dr com.apple.quarantine /Applications/Colmenis.app
 ```
 
 Luego ábrela otra vez.

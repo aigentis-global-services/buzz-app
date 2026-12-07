@@ -8,6 +8,19 @@ environments. They are plain `KEY=value` files in the same syntax as
 cp config/colmenis/dev.conf .env.local     # or prod.conf / local.conf
 ```
 
+That is enough for the web frontend, but **not for the native app**
+(`pnpm tauri build` or `tauri dev`): `src-tauri/build.rs` reads
+`BUZZ_BUILD_FEDERATED_IDENTITY_CONFIG` from the process environment only, so a
+build from `.env.local` alone signs in to the built-in production server. Also
+export the profile before building:
+
+```sh
+while IFS= read -r line; do export "$line"; done < <(scripts/build-profile-env.sh config/colmenis/dev.conf)
+```
+
+Check the result in the binary: a dev build contains `"id":"colmenis-dev"` and
+`relay.dev.colmenis.ai`.
+
 | Profile | BuilderLab (identity origin) | Relay communities | Apps domain |
 | --- | --- | --- | --- |
 | `prod` (built in) | `https://builderlab.colmenis.ai` | `relay.colmenis.ai`, `<slug>.relay.colmenis.ai` | `apps.colmenis.ai` |

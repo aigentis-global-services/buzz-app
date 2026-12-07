@@ -25,6 +25,62 @@ pub fn dev_item(
         .map(|helper| dev_helper::item(&helper, operation, service, account, value))
 }
 
+pub mod keychain_prefix;
+
+/// Every Keychain service name, under the build's prefix (`BUZZ_KEYCHAIN_PREFIX`,
+/// see `build.rs`); unset, they are the installed app's names. `LEGACY_*` are
+/// the names from before 1.0, which reads copy from.
+pub mod keychain {
+    macro_rules! current {
+        ($name:literal) => {
+            concat!(env!("BUZZ_KEYCHAIN_PREFIX_RESOLVED"), ".", $name)
+        };
+    }
+    macro_rules! legacy {
+        ($name:literal) => {
+            concat!(env!("BUZZ_KEYCHAIN_LEGACY_PREFIX_RESOLVED"), ".", $name)
+        };
+    }
+    pub const PREFIX: &str = env!("BUZZ_KEYCHAIN_PREFIX_RESOLVED");
+    pub const LEGACY_PREFIX: &str = env!("BUZZ_KEYCHAIN_LEGACY_PREFIX_RESOLVED");
+
+    pub const IDENTITY: &str = current!("identity");
+    pub const IDENTITY_DEBUG: &str = current!("identity.debug");
+    pub const AGENTS: &str = current!("agents");
+    pub const FEDERATED_SESSION: &str = current!("federated-session");
+    pub const FEDERATED_SESSION_DEBUG: &str = current!("federated-session.debug");
+    pub const AGENT_ENV: &str = current!("agent-env");
+    pub const AGENT_ENV_DEBUG: &str = current!("agent-env.debug");
+    pub const AGENT_ENV_AGENT: &str = current!("agent-env.agent");
+    pub const AGENT_ENV_AGENT_DEBUG: &str = current!("agent-env.agent.debug");
+    pub const CLAUDE_API_KEY: &str = current!("claude-api-key");
+    pub const CLAUDE_API_KEY_DEBUG: &str = current!("claude-api-key.debug");
+    pub const JEV_KEY: &str = current!("jev-key");
+    pub const JEV_KEY_DEBUG: &str = current!("jev-key.debug");
+    pub const EXTERNAL_APP_PAIRING: &str = current!("external-app-pairing.v1");
+
+    pub const LEGACY_IDENTITY: &str = legacy!("identity");
+    pub const LEGACY_IDENTITY_DEBUG: &str = legacy!("identity.debug");
+    pub const LEGACY_AGENTS: &str = legacy!("agents");
+    pub const LEGACY_JEV_KEY: &str = legacy!("jev-key");
+    pub const LEGACY_JEV_KEY_DEBUG: &str = legacy!("jev-key.debug");
+    /// The app data lock every build sharing these items holds (see `sign_out`).
+    pub const LEGACY_INSTANCE_LOCK: &str = concat!(
+        ".",
+        env!("BUZZ_KEYCHAIN_LEGACY_PREFIX_RESOLVED"),
+        ".instance.lock"
+    );
+
+    /// This build's flavour of a service: `debug` in debug builds.
+    pub const fn this_build(release: &'static str, debug: &'static str) -> &'static str {
+        if cfg!(debug_assertions) {
+            debug
+        } else {
+            release
+        }
+    }
+}
+
 pub const HUMAN_ACCOUNT: &str = "human";
 pub const HUMAN_SERVICE: &str = human_service(cfg!(debug_assertions));
 /// The human key's service before 1.0, which reads copy from.
@@ -36,17 +92,17 @@ pub const HUMAN_STORE: &str = human_store(cfg!(debug_assertions));
 
 pub const fn human_service(debug: bool) -> &'static str {
     if debug {
-        "com.colmenis.buzz.desktop.identity.debug"
+        keychain::IDENTITY_DEBUG
     } else {
-        "com.colmenis.buzz.desktop.identity"
+        keychain::IDENTITY
     }
 }
 
 pub const fn human_store(debug: bool) -> &'static str {
     if debug {
-        "dev.local.buzz.foundation.identity.debug"
+        keychain::LEGACY_IDENTITY_DEBUG
     } else {
-        "dev.local.buzz.foundation.identity"
+        keychain::LEGACY_IDENTITY
     }
 }
 
@@ -473,7 +529,7 @@ mod tests;
 /// Erase an indexed session without reading its contents or knowing its schema.
 #[cfg(not(test))]
 pub fn delete_session(service: &str, account: &str) -> Result<()> {
-    if !service.starts_with("com.colmenis.buzz.desktop.federated-session") {
+    if !service.starts_with(keychain::FEDERATED_SESSION) {
         return Err(Error::Denied);
     }
     let _lock = acquire(&lock_root()?, service, account)?;
@@ -499,7 +555,7 @@ pub fn compare_session(
     expected: Option<&[u8]>,
     replacement: Option<&[u8]>,
 ) -> Result<()> {
-    if !service.starts_with("com.colmenis.buzz.desktop.federated-session") {
+    if !service.starts_with(keychain::FEDERATED_SESSION) {
         return Err(Error::Denied);
     }
     let _lock = acquire(&lock_root()?, service, account)?;

@@ -82,7 +82,10 @@ test("publishes a pilot pre-release that is never the latest release", () => {
   }
   assert.deepEqual([...release.needs].sort(), ["macos", "windows"]);
   assert.match(release.if, /github\.ref == 'refs\/heads\/main'/);
-  assert.match(release.if, /needs\.macos\.result == 'success'/);
+  // Publishes whatever finished: a platform without a runner waits for the
+  // next version instead of blocking the pilot (REQ-005, 0.1.0).
+  assert.doesNotMatch(release.if, /needs\.\w+\.result == 'success'/);
+  assert.match(release.if, /!cancelled\(\)/);
   const script = runs(release);
   assert.match(script, /gh release create "\$TAG"/);
   assert.match(script, /--prerelease/);
@@ -95,9 +98,9 @@ test("publishes a pilot pre-release that is never the latest release", () => {
 });
 
 test("ships no updater artifacts", () => {
-  const script = runs(release);
-  assert.match(script, /latest\.json/);
-  assert.match(script, /\*\.sig/);
+  const gather = read("scripts/pilot-release-assets.sh");
+  assert.match(gather, /latest\.json/);
+  assert.match(gather, /\*\.sig/);
   assert.doesNotMatch(scripts, /tauri signer|createUpdaterArtifacts/);
   for (const job of jobs) {
     for (const step of job.steps) {
@@ -108,10 +111,13 @@ test("ships no updater artifacts", () => {
 
 test("collects every installer under one checksum file", () => {
   const script = runs(release);
-  assert.match(script, /sha256sum --check/);
-  // Both Mac installers are required: testers' Macs are Apple Silicon or Intel.
-  assert.match(script, /for arch in aarch64 x64/);
-  assert.match(script, /sha256sum [^\n]*> SHA256SUMS/);
+  // scripts/pilot-release-assets.sh verifies, gathers and lists what is missing.
+  assert.match(
+    script,
+    /scripts\/pilot-release-assets\.sh platforms pilot "\$VERSION" "\$\{expected\[@\]\}"/,
+  );
+  assert.match(script, /expected=\(macos-aarch64 macos-x64\)/);
+  assert.match(script, /expected\+=\(windows-x64\)/);
   for (const job of Object.values(builds)) {
     const upload = job.steps.find((step) =>
       (step.uses ?? "").startsWith("actions/upload-artifact@"),
@@ -183,4 +189,25 @@ test("derives the bundle path from tauri.conf.json, not a product name", () => {
 
 test("publishes the artifact hashes in the run summary", () => {
   assert.match(scripts, /SHA256SUMS[^\n]*>> "\$GITHUB_STEP_SUMMARY"/);
+});
+
+test("keeps the Mac architectures that built when the other fails", () => {
+  const steps = builds.macos.steps;
+  const build = steps.find((step) => /for leg in/.test(step.run ?? ""));
+  // One architecture's failure is recorded, not fatal to the other.
+  assert.match(build.run, /failed\+=\("\$arch"\)/);
+  const upload = steps.find((step) =>
+    (step.uses ?? "").startsWith("actions/upload-artifact@"),
+  );
+  assert.match(upload.if, /always\(\)/);
+  // The job still shows red after uploading what it built.
+  const last = steps.at(-1);
+  assert.match(last.run, /exit 1/);
+  assert.ok(steps.indexOf(upload) < steps.indexOf(last));
+});
+
+test("tells testers in the release which platforms are missing", () => {
+  const script = runs(release);
+  assert.match(script, /missing=\$\(scripts\/pilot-release-assets\.sh/);
+  assert.match(script, /if \[\[ -n "\$missing" \]\]/);
 });

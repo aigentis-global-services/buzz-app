@@ -73,37 +73,62 @@ jobs:
           cp config/colmenis/dev.conf .env.local
 
       - name: Build, check, ad-hoc sign and package each architecture
+        id: build
         run: |
           set -euo pipefail
           # Bundle and executable names follow tauri.conf.json, so a product rename needs no edit here.
           name=$(node -p 'const c = require("./src-tauri/tauri.conf.json"); c.productName')
           binary=$(node -p 'const c = require("./src-tauri/tauri.conf.json"); c.mainBinaryName ?? c.productName')
           mkdir dev-build
+          build_leg() {
+            local target=$1 arch=$2 lipo=$3
+            test -d "$(rustc --print target-libdir --target "$target")" || { echo "::error::Rust has no $target standard library"; return 1; }
+            rm -rf "target/$target/release/bundle"
+            pnpm tauri build --ci --no-sign --bundles app --target "$target" -- --locked || return 1
+            local app="target/$target/release/bundle/macos/$name.app"
+            test -d "$app" || { echo "::error::The $arch build produced no app"; return 1; }
+            test "$(lipo -archs "$app/Contents/MacOS/$binary")" = "$lipo" ||
+              { echo "::error::The $arch app is not $lipo"; return 1; }
+            grep -aqF "$BUZZ_NSEC_BACKUP_SERVICE_URL" "$app/Contents/MacOS/$binary" ||
+              { echo "::error::The $arch app does not embed the dev backup service"; return 1; }
+            codesign --force --deep --sign - "$app" && codesign --verify --deep --strict "$app" || return 1
+            # Packaged only after every check passed: a failed architecture leaves no zip.
+            ditto -c -k --keepParent "$app" "dev-build/Colmenis-dev_${VERSION}_macos-${arch}.app.zip"
+          }
+          # One architecture's failure must not discard the other: the release
+          # publishes what built and names what is missing.
+          failed=()
           for leg in aarch64-apple-darwin:aarch64:arm64 x86_64-apple-darwin:x64:x86_64; do
             IFS=: read -r target arch lipo <<< "$leg"
             echo "::group::Build $target"
-            test -d "$(rustc --print target-libdir --target "$target")" || { echo "::error::Rust has no $target standard library"; exit 1; }
-            rm -rf "target/$target/release/bundle"
-            pnpm tauri build --ci --no-sign --bundles app --target "$target" -- --locked
-            app="target/$target/release/bundle/macos/$name.app"
-            test -d "$app" || { echo "::error::The $arch build produced no app"; exit 1; }
-            test "$(lipo -archs "$app/Contents/MacOS/$binary")" = "$lipo" ||
-              { echo "::error::The $arch app is not $lipo"; exit 1; }
-            grep -aqF "$BUZZ_NSEC_BACKUP_SERVICE_URL" "$app/Contents/MacOS/$binary" ||
-              { echo "::error::The $arch app does not embed the dev backup service"; exit 1; }
-            codesign --force --deep --sign - "$app"
-            codesign --verify --deep --strict "$app"
-            ditto -c -k --keepParent "$app" "dev-build/Colmenis-dev_${VERSION}_macos-${arch}.app.zip"
+            # As an if condition set -e is off here, so build_leg returns explicitly on each check.
+            if ! build_leg "$target" "$arch" "$lipo"; then
+              echo "::error::The macOS $arch build failed"
+              failed+=("$arch")
+            fi
             echo "::endgroup::"
           done
-          (cd dev-build && shasum -a 256 ./*.zip > SHA256SUMS)
+          if compgen -G 'dev-build/*.zip' > /dev/null; then
+            (cd dev-build && shasum -a 256 ./*.zip > SHA256SUMS)
+          fi
+          echo "failed=${failed[*]:-}" >> "$GITHUB_OUTPUT"
 
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: always() && hashFiles('dev-build/*.zip') != ''
         with:
           name: colmenis-dev-macos
           path: dev-build/
           if-no-files-found: error
           retention-days: 14
+
+      # Red after uploading what built, so a missing architecture stays visible.
+      - name: Report failed architectures
+        if: steps.build.outputs.failed != ''
+        env:
+          FAILED: ${{ steps.build.outputs.failed }}
+        run: |
+          echo "::error::macOS architectures that did not build: $FAILED"
+          exit 1
 
   # Mac first (REQ-005): Windows is ready but runs only when the dispatch asks.
   windows:
@@ -202,11 +227,10 @@ jobs:
           retention-days: 14
 
   release:
-    # A skipped Windows build still publishes the macOS pilot.
-    if: >-
-      !cancelled() && github.ref == 'refs/heads/main' &&
-      needs.macos.result == 'success' &&
-      (needs.windows.result == 'success' || needs.windows.result == 'skipped')
+    # Publishes the platforms that built: one left without a runner (as Intel
+    # was for 0.1.0) ships in the next version instead of blocking the pilot.
+    # The gathering step fails when nothing built.
+    if: "!cancelled() && github.ref == 'refs/heads/main'"
     name: Publish the pilot pre-release
     needs: [macos, windows]
     runs-on: ubuntu-latest
@@ -224,30 +248,25 @@ jobs:
         with:
           pattern: colmenis-dev-*
           path: platforms
-      - name: Verify each platform and write one checksum file
+      - name: Verify and gather the installers that built
+        id: gather
+        env:
+          WINDOWS: ${{ inputs.windows }}
         run: |
           set -euo pipefail
-          mkdir pilot
-          for dir in platforms/colmenis-dev-*; do
-            (cd "$dir" && sha256sum --check SHA256SUMS)
-            find "$dir" -type f ! -name SHA256SUMS -exec cp {} pilot/ \;
-          done
-          # Both Mac installers are required: testers' Macs are Apple Silicon or Intel.
-          for arch in aarch64 x64; do
-            test -f "pilot/Colmenis-dev_${VERSION}_macos-${arch}.app.zip" ||
-              { echo "::error::Missing the macOS $arch installer"; exit 1; }
-          done
-          # Pilot builds have no updater: refuse any updater feed or signature.
-          test -z "$(find pilot \( -name latest.json -o -name '*.sig' \) -print -quit)" ||
-            { echo '::error::Pilot assets must not include latest.json or .sig files'; exit 1; }
-          (cd pilot && sha256sum ./Colmenis-dev_* > SHA256SUMS)
-          test "$(wc -l < pilot/SHA256SUMS)" -ge 2
+          expected=(macos-aarch64 macos-x64)
+          [[ "$WINDOWS" != true ]] || expected+=(windows-x64)
+          mkdir -p platforms
+          missing=$(scripts/pilot-release-assets.sh platforms pilot "$VERSION" "${expected[@]}")
+          echo "missing=$(tr '\n' ' ' <<< "$missing" | xargs)" >> "$GITHUB_OUTPUT"
           # The run's summary keeps the hashes outside the release, to compare a download against.
           { echo '### Colmenis dev pilot build (unsigned, no updater)'; echo '```'; cat pilot/SHA256SUMS; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          [[ -z "$missing" ]] || echo "Not built: $missing" >> "$GITHUB_STEP_SUMMARY"
       - name: Create the pre-release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          MISSING: ${{ steps.gather.outputs.missing }}
         run: |
           set -euo pipefail
           TAG="colmenis-pilot-v${VERSION}"
@@ -257,6 +276,11 @@ jobs:
           fi
           {
             echo "Colmenis desktop pilot ${VERSION} against **dev**: unsigned, not notarized, no auto-update. Built from ${GITHUB_SHA}."
+            missing=$MISSING
+            if [[ -n "$missing" ]]; then
+              echo
+              echo "> **Esta versión no incluye:** ${missing//macos-x64/Mac con procesador Intel (macos-x64)}. Llega en la siguiente versión."
+            fi
             echo
             echo '## Checksums (SHA-256)'
             echo

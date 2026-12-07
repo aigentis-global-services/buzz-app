@@ -26,21 +26,21 @@ const sha = "a".repeat(40);
 const hash = (bytes) => createHash("sha256").update(bytes).digest("hex");
 const assets = {
   "macos-aarch64": [
-    `Buzz_${version}_aarch64.dmg`,
-    `Buzz_${version}_aarch64.app.tar.gz`,
-    `Buzz_${version}_aarch64.app.tar.gz.sig`,
+    `Colmenis_${version}_aarch64.dmg`,
+    `Colmenis_${version}_aarch64.app.tar.gz`,
+    `Colmenis_${version}_aarch64.app.tar.gz.sig`,
   ],
   "macos-x64": [
-    `Buzz_${version}_x64.dmg`,
-    `Buzz_${version}_x64.app.tar.gz`,
-    `Buzz_${version}_x64.app.tar.gz.sig`,
+    `Colmenis_${version}_x64.dmg`,
+    `Colmenis_${version}_x64.app.tar.gz`,
+    `Colmenis_${version}_x64.app.tar.gz.sig`,
   ],
-  windows: [`Buzz_${version}_x64_unsigned.exe`],
-  linux: [`Buzz_${version}_amd64.deb`, `Buzz_${version}_x86_64.AppImage`],
+  windows: [`Colmenis_${version}_x64_unsigned.exe`],
+  linux: [`Colmenis_${version}_amd64.deb`, `Colmenis_${version}_x86_64.AppImage`],
   signatures: [
-    `Buzz_${version}_x64_unsigned.exe.sig`,
-    `Buzz_${version}_amd64.deb.sig`,
-    `Buzz_${version}_x86_64.AppImage.sig`,
+    `Colmenis_${version}_x64_unsigned.exe.sig`,
+    `Colmenis_${version}_amd64.deb.sig`,
+    `Colmenis_${version}_x86_64.AppImage.sig`,
   ],
 };
 const assembly = jobs.publish.steps.find((step) =>
@@ -336,12 +336,12 @@ esac
   assert.ok(publish.args.includes("--prerelease"));
   assert.ok(publish.args.includes("--latest=false"));
   assert.ok(!publish.args.includes("--verify-tag"));
-  assert.equal(option("--title"), `Buzz ${version} (desktop preview)`);
+  assert.equal(option("--title"), `Colmenis ${version} (desktop preview)`);
   // Stable releases are Latest; betas are prereleases. Both publish on their
   // existing protected tag and never create or move one.
   for (const [release, prerelease, title] of [
-    ["1.0.0", false, "Buzz 1.0.0"],
-    ["1.0.0-beta.1", true, "Buzz 1.0.0-beta.1 (beta)"],
+    ["1.0.0", false, "Colmenis 1.0.0"],
+    ["1.0.0-beta.1", true, "Colmenis 1.0.0-beta.1 (beta)"],
   ]) {
     assert.deepEqual(publish(1, "", 0, release), {
       status: 0,

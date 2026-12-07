@@ -250,7 +250,7 @@ test("all-platform releases preserve candidate isolation and read-only installer
   );
   assert.match(verification.env.LIPO_ARCH, /^\$\{\{ matrix\.lipo \}\}$/);
   for (const binary of [
-    "$app/Contents/MacOS/Buzz",
+    "$app/Contents/MacOS/Colmenis",
     "$goose",
     "$command",
     "$cli",

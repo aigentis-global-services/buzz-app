@@ -6,6 +6,9 @@
 # dev.local.buzz.foundation.<x> is refused, and PREFIX's identity service must
 # be present, which shows BUZZ_KEYCHAIN_PREFIX reached the build. Names that are
 # neither Keychain items nor shared stores are allowed only from the list below.
+# It reads literals only: a name built at run time from the bare release prefix
+# (format!("{}.x", "com.colmenis.buzz.desktop")) would pass unseen. No such name
+# exists today; every service comes from buzz_credential_store::keychain.
 #
 # Usage: pilot-keychain-guard.sh PREFIX FILE...
 set -euo pipefail

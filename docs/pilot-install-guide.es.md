@@ -109,6 +109,10 @@ piloto. Incluye:
 
 No compartas contraseñas ni códigos de recuperación en los reportes.
 
+> **Si te pedimos usar la terminal:** la app trae una herramienta de línea de
+> comandos (`buzzodz`). Úsala solo con la opción `--home` que te indiquemos;
+> sin ella abre la carpeta de plugins de Colmenis, no la del piloto.
+
 ## 6. Desinstalar
 
 Arrastra **Colmenis Pilot** de **Aplicaciones** a la papelera.

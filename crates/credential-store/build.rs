@@ -7,6 +7,9 @@ mod keychain_prefix;
 
 fn main() {
     println!("cargo:rerun-if-env-changed=BUZZ_KEYCHAIN_PREFIX");
+    // Naming a rerun trigger stops Cargo watching the package; keep the validation watched.
+    println!("cargo:rerun-if-changed=src/keychain_prefix.rs");
+    println!("cargo:rerun-if-changed=build.rs");
     let raw = match std::env::var("BUZZ_KEYCHAIN_PREFIX") {
         Ok(raw) => Some(raw),
         Err(std::env::VarError::NotPresent) => None,

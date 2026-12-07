@@ -3182,7 +3182,7 @@ mod tests {
         );
         // No default control plane: a build sets one explicitly.
         assert_eq!(
-            super::apps_control_plane("https://builderlab.colmenis.com"),
+            super::apps_control_plane("https://builderlab.colmenis.ai"),
             None
         );
         assert_eq!(

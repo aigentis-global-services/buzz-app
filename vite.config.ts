@@ -55,7 +55,7 @@ function sharedAppsControlPlane(login: string) {
 
 /** The built-in sign-in server's Builderlab, in the legacy URL's shape. Keep
  * in step with `BUILT_IN` in src-tauri/src/federated_identity/config.rs. */
-const BUILT_IN_BUILDERLAB = "https://builderlab.colmenis.com";
+const BUILT_IN_BUILDERLAB = "https://builderlab.colmenis.ai";
 
 /** An FI build signs in to Builderlab through its first sign-in server's
  * identity origin and API base, in the legacy URL's shape
@@ -118,7 +118,7 @@ export default defineConfig(async ({ command, mode }) => {
   // aiGentis: the host suffix of hosted communities (`<name>.<suffix>`),
   // shown while creating one. Defaults to the production relay suffix.
   const communityHostSuffix = (
-    env.BUZZ_COMMUNITY_HOST_SUFFIX?.trim() || "relay.colmenis.com"
+    env.BUZZ_COMMUNITY_HOST_SUFFIX?.trim() || "relay.colmenis.ai"
   ).toLowerCase();
   if (
     !/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(

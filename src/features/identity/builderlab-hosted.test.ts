@@ -59,11 +59,11 @@ it("treats every community as unhosted without a compiled server", async () => {
 });
 
 it.each([
-  "https://builderlab.colmenis.com",
-  "https://builderlab.colmenis.com/",
+  "https://builderlab.colmenis.ai",
+  "https://builderlab.colmenis.ai/",
   // A federated-identity build at the public portal, as vite.config.ts
   // derives it from an `apiBasePath` of /buzz/api/goose/.
-  "https://builderlab.colmenis.com/buzz",
+  "https://builderlab.colmenis.ai/buzz",
 ])("%s is the public Builderlab", (build) => {
   expect(atPublicBuilderlab(build)).toBe(true);
 });
@@ -72,7 +72,7 @@ it.each([
   "",
   "not a url",
   "http://app.builderlab.xyz",
-  "https://builderlab.colmenis.com:8443",
+  "https://builderlab.colmenis.ai:8443",
   "https://staging.app.builderlab.xyz",
   "https://builderlab.example",
 ])("%s is not the public Builderlab", (build) => {

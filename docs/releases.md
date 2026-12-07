@@ -183,7 +183,7 @@ A repository admin does these before the first release:
   `main` allowed to deploy; `desktop-release-tag`, also `main` only, holding the
   `BUZZ_RELEASE_TAGGER_CLIENT_ID` variable and `BUZZ_RELEASE_TAGGER_PRIVATE_KEY`
   secret.
-- **Sign-in servers:** builds sign in to `https://builderlab.colmenis.com`. A
+- **Sign-in servers:** builds sign in to `https://builderlab.colmenis.ai`. A
   nonempty `BUZZ_BUILD_FEDERATED_IDENTITY_CONFIG` Actions variable adds more
   (see [configuration](configuration.md#federated-identity-build-input)).
 

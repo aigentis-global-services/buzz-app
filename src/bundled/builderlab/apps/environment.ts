@@ -25,8 +25,8 @@ export function controlPlane(
 
 /** DNS labels are 1–63 alphanumeric characters, with interior hyphens allowed. */
 const DNS_LABEL = "[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?";
-/** App subdomains under apps.colmenis.com (aiGentis: one corporate suffix, no tenants). */
-const APP_DOMAINS = new RegExp(`^(?:${DNS_LABEL}\\.)+apps\\.colmenis\\.com$`);
+/** App subdomains under apps.colmenis.ai (aiGentis: one corporate suffix, no tenants). */
+const APP_DOMAINS = new RegExp(`^(?:${DNS_LABEL}\\.)+apps\\.colmenis\\.ai$`);
 
 /** An app's name from its host, `<name>--<workspace>.<apps domain>`. */
 export function appName(target: string) {
@@ -64,8 +64,8 @@ export function viewerAppDomain(
 ): string {
   if (configured !== undefined) return configured;
   try {
-    return new URL(origin).origin === "https://builderlab.colmenis.com"
-      ? "apps.colmenis.com"
+    return new URL(origin).origin === "https://builderlab.colmenis.ai"
+      ? "apps.colmenis.ai"
       : "";
   } catch {
     return "";

@@ -2079,7 +2079,7 @@ const publicServers = async (): Promise<SessionSnapshot[]> => [
     status: "signed-out",
     authority: {
       id: "bb-public",
-      identityOrigin: "https://builderlab.colmenis.com",
+      identityOrigin: "https://builderlab.colmenis.ai",
       apiBasePath: "/api/goose/",
       signIn: "on-demand",
       organization: null,
@@ -3059,7 +3059,7 @@ const creatingWith =
 /** Setup through Create my key at `build`'s Builderlab, resting on Connect to a community. */
 async function connectPage(
   account: NonNullable<ComponentProps<typeof Welcome>["account"]>,
-  build = "https://builderlab.colmenis.com",
+  build = "https://builderlab.colmenis.ai",
 ) {
   vi.stubEnv("VITE_BUZZ_BUILDERLAB_URL", build);
   const relayCalls: unknown[] = [];
@@ -3179,7 +3179,7 @@ it("Cancel on Finding community after a create returns to Connect to a community
 });
 
 it("a created community is joined once found, without Join Community, and continues to the profile step", async () => {
-  vi.stubEnv("VITE_BUZZ_BUILDERLAB_URL", "https://builderlab.colmenis.com");
+  vi.stubEnv("VITE_BUZZ_BUILDERLAB_URL", "https://builderlab.colmenis.ai");
   const member = keypair();
   const relay = nativeRelay(member);
   const gate = deferred<void>();
@@ -3236,7 +3236,7 @@ it("a created community is joined once found, without Join Community, and contin
 });
 
 it("after a created community's automatic join fails, Back looks it up again through Join Community, whose Cancel keeps the address", async () => {
-  vi.stubEnv("VITE_BUZZ_BUILDERLAB_URL", "https://builderlab.colmenis.com");
+  vi.stubEnv("VITE_BUZZ_BUILDERLAB_URL", "https://builderlab.colmenis.ai");
   const member = keypair();
   const relay = nativeRelay(member);
   const identity = createIdentity();
@@ -6803,7 +6803,7 @@ it("a linked account's owned communities are offered on Connect to a community, 
 });
 
 it("a linked account at the public Builderlab is offered Create a community from the one list read that finds its communities", async () => {
-  vi.stubEnv("VITE_BUZZ_BUILDERLAB_URL", "https://builderlab.colmenis.com");
+  vi.stubEnv("VITE_BUZZ_BUILDERLAB_URL", "https://builderlab.colmenis.ai");
   landingRelay();
   const linkedKey = vi.fn(() => Promise.resolve(owned.pubkey));
   const communityList = vi.fn(() =>
@@ -8050,7 +8050,7 @@ const acmeServers = async (): Promise<SessionSnapshot[]> =>
   }));
 
 function lookupWelcome() {
-  vi.stubEnv("VITE_BUZZ_BUILDERLAB_URL", "https://builderlab.colmenis.com");
+  vi.stubEnv("VITE_BUZZ_BUILDERLAB_URL", "https://builderlab.colmenis.ai");
   landingRelay().info.resolve();
   const answers: ReturnType<typeof deferred<SessionSnapshot[]>>[] = [];
   const servers = () => {
@@ -8148,7 +8148,7 @@ function awaitingConsent(command: string) {
 }
 
 it("first-run onboarding never asks about backup, even while the uploader waits for consent", async () => {
-  vi.stubEnv("VITE_BUZZ_BUILDERLAB_URL", "https://builderlab.colmenis.com");
+  vi.stubEnv("VITE_BUZZ_BUILDERLAB_URL", "https://builderlab.colmenis.ai");
   const backUp = vi.fn(async () => {
     throw new BackupError("unavailable");
   });
@@ -8186,7 +8186,7 @@ it("first-run onboarding never asks about backup, even while the uploader waits 
 });
 
 it("once the app opens, a key with no backup choice and only independent communities is asked about over it", async () => {
-  vi.stubEnv("VITE_BUZZ_BUILDERLAB_URL", "https://builderlab.colmenis.com");
+  vi.stubEnv("VITE_BUZZ_BUILDERLAB_URL", "https://builderlab.colmenis.ai");
   vi.mocked(invoke).mockImplementation(async (command) => {
     if (command === "identity_restore") return viewer;
     if (command === "nsec_backup_set_choice")
@@ -9280,7 +9280,7 @@ it("the sign-in after Replace's restart to the account it replaced the key for r
 });
 
 it("a backup prompt closed while the account's key is read stays closed once the mismatch prompt that follows is dismissed", async () => {
-  vi.stubEnv("VITE_BUZZ_BUILDERLAB_URL", "https://builderlab.colmenis.com");
+  vi.stubEnv("VITE_BUZZ_BUILDERLAB_URL", "https://builderlab.colmenis.ai");
   vi.mocked(invoke).mockImplementation(async (command) => {
     if (command === "identity_restore") return viewer;
     if (command === "nsec_backup_confirmed") return false;

@@ -15,17 +15,17 @@ const json = (body: unknown): HostResponse => ({
   headers: {},
   body: JSON.stringify(body),
 });
-const APP = "https://demo--bpsites.apps.colmenis.com/";
+const APP = "https://demo--bpsites.apps.colmenis.ai/";
 
 async function setup(
-  url = "https://builderlab.colmenis.com",
+  url = "https://builderlab.colmenis.ai",
   canUseRemoteAgents = true,
 ) {
   vi.stubEnv("VITE_BUZZ_BUILDERLAB_URL", url);
   // aiGentis: no default control plane; the Colmenis origin is configured.
   vi.stubEnv(
     "VITE_BUZZ_BUILDERLAB_APPS_CONTROL_PLANE",
-    url === "https://builderlab.colmenis.com" ? "https://control.example" : "",
+    url === "https://builderlab.colmenis.ai" ? "https://control.example" : "",
   );
   const session = createTestSession(async () => ({
     revision: "session",
@@ -279,7 +279,7 @@ it("uses the tenant readiness deadline instead of giving up after 90 seconds", a
 
 it("returns a complete fetch-js artifact shape for a Public pilot", async () => {
   const { call, responses } = await setup(
-    "https://builderlab.colmenis.com",
+    "https://builderlab.colmenis.ai",
     false,
   );
   responses.push(
@@ -311,7 +311,7 @@ it("returns a complete fetch-js artifact shape for a Public pilot", async () => 
 });
 
 it("keeps Public workspace authorization failures visible and performs no mutation", async () => {
-  const { call, respond } = await setup("https://builderlab.colmenis.com");
+  const { call, respond } = await setup("https://builderlab.colmenis.ai");
   respond.mockResolvedValueOnce({
     status: 403,
     headers: {},
@@ -330,8 +330,8 @@ it("keeps Public workspace authorization failures visible and performs no mutati
 
 it.each([
   APP,
-  "https://tiny-counter--bpsites.apps.colmenis.com/",
-  "https://demo--workspace.apps.colmenis.com/",
+  "https://tiny-counter--bpsites.apps.colmenis.ai/",
+  "https://demo--workspace.apps.colmenis.ai/",
 ])("opens %s beside the conversation the agent works in", async (url) => {
   const { call, ctx } = await setup();
   const panel = ctx.panels.register.mock.calls[0]?.[0];

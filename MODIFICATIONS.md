@@ -12,7 +12,7 @@ configuration and branding so upstream merges stay cheap:
   and keychain entries move with it; no installed base exists to migrate.
 - The built-in sign-in server (`src/features/federated-identity/built-in-server.json`)
   and every default that mirrors it point to the Colmenis hosts
-  (`builderlab.colmenis.com`, `*.relay.colmenis.com`, `apps.colmenis.com`)
+  (`builderlab.colmenis.ai`, `*.relay.colmenis.ai`, `apps.colmenis.ai`)
   instead of Block's Builderlab hosts.
 - The hosted community suffix is a build input (`BUZZ_COMMUNITY_HOST_SUFFIX`).
 - No default Apps control plane (`BUZZ_BUILDERLAB_APPS_CONTROL_PLANE`).

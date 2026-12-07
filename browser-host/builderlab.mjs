@@ -10,9 +10,9 @@ import { homedir } from "node:os";
 import { sep } from "node:path";
 import { finalizeEvent } from "nostr-tools";
 
-const API = "https://builderlab.colmenis.com/api/goose";
+const API = "https://builderlab.colmenis.ai/api/goose";
 // Builderlab checks Origin on identity binding; it also seeds the challenge origin.
-export const BUILDERLAB_ORIGIN = "https://builderlab.colmenis.com";
+export const BUILDERLAB_ORIGIN = "https://builderlab.colmenis.ai";
 const LOGIN_TIMEOUT_MS = 10 * 60 * 1000;
 const MAX_RESPONSE_BYTES = 64 * 1024;
 const RESPONSE_STATUS = Symbol("builderlabResponseStatus");

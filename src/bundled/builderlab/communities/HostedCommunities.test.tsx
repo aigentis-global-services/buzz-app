@@ -316,7 +316,7 @@ it.each(["move focus", "cancel"])(
 it("checks availability after a pause and creates a valid community", async () => {
   routes["/api/builderlab/availability"] = () => ({ available: true });
   routes["/api/builderlab/create"] = () => ({
-    community: { id: "c1", normalized_host: "north.relay.colmenis.com" },
+    community: { id: "c1", normalized_host: "north.relay.colmenis.ai" },
   });
   const writeText = vi.fn(async () => {});
   vi.stubGlobal("navigator", { clipboard: { writeText } });
@@ -329,10 +329,10 @@ it("checks availability after a pause and creates a valid community", async () =
   vi.useFakeTimers();
   fireEvent.change(input, { target: { value: "North" } });
   expect(input).toHaveValue("north");
-  expect(input).toHaveAccessibleDescription(".relay.colmenis.com");
+  expect(input).toHaveAccessibleDescription(".relay.colmenis.ai");
   fireEvent.change(input, { target: { value: "-north" } });
   expect(input).toHaveAccessibleDescription(
-    ".relay.colmenis.com Use lowercase letters, numbers, and single hyphens.",
+    ".relay.colmenis.ai Use lowercase letters, numbers, and single hyphens.",
   );
   fireEvent.change(input, { target: { value: "North" } });
   expect(calls.map(([url]) => url)).not.toContain(
@@ -345,7 +345,7 @@ it("checks availability after a pause and creates a valid community", async () =
   ).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Create community" }));
   await waitFor(() =>
-    expect(writeText).toHaveBeenCalledWith("wss://north.relay.colmenis.com"),
+    expect(writeText).toHaveBeenCalledWith("wss://north.relay.colmenis.ai"),
   );
   expect(calls).toContainEqual(["/api/builderlab/create", { name: "north" }]);
   expect(await screen.findByText(/Join a community/)).toBeInTheDocument();
@@ -356,7 +356,7 @@ it("rejects invalid names and blocks create at the community limit", async () =>
     communities: Array.from({ length: 5 }, (_, index) => ({
       id: `c${index}`,
       name: `c${index}`,
-      normalized_host: `c${index}.relay.colmenis.com`,
+      normalized_host: `c${index}.relay.colmenis.ai`,
     })),
     quota_used: 5,
     quota_limit: 5,
@@ -394,7 +394,7 @@ it("archives and transfers after confirmation, surfacing friendly errors", async
       {
         id: "c1",
         name: "north",
-        normalized_host: "north.relay.colmenis.com",
+        normalized_host: "north.relay.colmenis.ai",
       },
     ],
   });
@@ -526,7 +526,7 @@ it("retries a failed shared-session account check in place", async () => {
       {
         id: "c1",
         name: "north",
-        normalized_host: "north.relay.colmenis.com",
+        normalized_host: "north.relay.colmenis.ai",
       },
     ],
   });
@@ -576,7 +576,7 @@ it("keeps create and copy paused until this device's key is read and matches", a
       {
         id: "c1",
         name: "north",
-        normalized_host: "north.relay.colmenis.com",
+        normalized_host: "north.relay.colmenis.ai",
       },
     ],
   });
@@ -748,7 +748,7 @@ it("shows an availability failure and retries the same name", async () => {
 it("opens the join for a created community instead of handing off its address", async () => {
   routes["/api/builderlab/availability"] = () => ({ available: true });
   routes["/api/builderlab/create"] = () => ({
-    community: { id: "c1", normalized_host: "north.relay.colmenis.com" },
+    community: { id: "c1", normalized_host: "north.relay.colmenis.ai" },
   });
   const writeText = vi.fn(async () => {});
   vi.stubGlobal("navigator", { clipboard: { writeText } });
@@ -762,7 +762,7 @@ it("opens the join for a created community instead of handing off its address", 
   await screen.findByText("That address is available.", {}, { timeout: 2000 });
   fireEvent.click(screen.getByRole("button", { name: "Create community" }));
   await waitFor(() =>
-    expect(join).toHaveBeenCalledWith("wss://north.relay.colmenis.com"),
+    expect(join).toHaveBeenCalledWith("wss://north.relay.colmenis.ai"),
   );
   expect(join).toHaveBeenCalledOnce();
   await waitFor(() =>
@@ -777,7 +777,7 @@ it("opens the join for a created community instead of handing off its address", 
 it("hands off the address when the app cannot open the join", async () => {
   routes["/api/builderlab/availability"] = () => ({ available: true });
   routes["/api/builderlab/create"] = () => ({
-    community: { id: "c1", normalized_host: "north.relay.colmenis.com" },
+    community: { id: "c1", normalized_host: "north.relay.colmenis.ai" },
   });
   const writeText = vi.fn(async () => {});
   vi.stubGlobal("navigator", { clipboard: { writeText } });
@@ -787,7 +787,7 @@ it("hands off the address when the app cannot open the join", async () => {
   await screen.findByText("That address is available.", {}, { timeout: 2000 });
   fireEvent.click(screen.getByRole("button", { name: "Create community" }));
   await waitFor(() =>
-    expect(writeText).toHaveBeenCalledWith("wss://north.relay.colmenis.com"),
+    expect(writeText).toHaveBeenCalledWith("wss://north.relay.colmenis.ai"),
   );
   expect(join).toHaveBeenCalledOnce();
   expect(await screen.findByText(/Address copied/)).toBeInTheDocument();
@@ -796,7 +796,7 @@ it("hands off the address when the app cannot open the join", async () => {
 it("keeps the address visible when the clipboard rejects", async () => {
   routes["/api/builderlab/availability"] = () => ({ available: true });
   routes["/api/builderlab/create"] = () => ({
-    community: { id: "c1", normalized_host: "north.relay.colmenis.com" },
+    community: { id: "c1", normalized_host: "north.relay.colmenis.ai" },
   });
   const writeText = vi.fn(async (_: string): Promise<void> => {
     throw new Error("denied");
@@ -810,7 +810,7 @@ it("keeps the address visible when the clipboard rejects", async () => {
     "Couldn’t copy the address.",
   );
   expect(
-    screen.getByText("wss://north.relay.colmenis.com", {
+    screen.getByText("wss://north.relay.colmenis.ai", {
       selector: ".select-all",
     }),
   ).toBeInTheDocument();
@@ -847,7 +847,7 @@ it.each([
 
 const listed = {
   communities: [
-    { id: "c1", name: "north", normalized_host: "north.relay.colmenis.com" },
+    { id: "c1", name: "north", normalized_host: "north.relay.colmenis.ai" },
   ],
   quota_used: 1,
   quota_limit: 5,
@@ -898,7 +898,7 @@ it("does not write to the clipboard when create finishes after the card retires"
   live = false;
   await act(async () =>
     create.release({
-      community: { id: "c1", normalized_host: "north.relay.colmenis.com" },
+      community: { id: "c1", normalized_host: "north.relay.colmenis.ai" },
     }),
   );
   expect(writeText).not.toHaveBeenCalled();
@@ -928,7 +928,7 @@ for (const ending of ["retires", "unmounts"] as const)
     else unmount();
     await act(async () =>
       create.release({
-        community: { id: "c1", normalized_host: "north.relay.colmenis.com" },
+        community: { id: "c1", normalized_host: "north.relay.colmenis.ai" },
       }),
     );
     expect(join).not.toHaveBeenCalled();
@@ -937,7 +937,7 @@ for (const ending of ["retires", "unmounts"] as const)
 it("keeps a created community's address when the following refresh fails", async () => {
   routes["/api/builderlab/availability"] = () => ({ available: true });
   routes["/api/builderlab/create"] = () => ({
-    community: { id: "c1", normalized_host: "north.relay.colmenis.com" },
+    community: { id: "c1", normalized_host: "north.relay.colmenis.ai" },
   });
   vi.stubGlobal("navigator", {
     clipboard: {
@@ -957,7 +957,7 @@ it("keeps a created community's address when the following refresh fails", async
     await screen.findByText(/The change was saved, but the list could not/),
   ).toBeInTheDocument();
   expect(
-    screen.getByText("wss://north.relay.colmenis.com", {
+    screen.getByText("wss://north.relay.colmenis.ai", {
       selector: ".select-all",
     }),
   ).toBeInTheDocument();
@@ -1124,7 +1124,7 @@ it.each([
     );
     expect(screen.queryByText(/Address copied/)).not.toBeInTheDocument();
     expect(
-      screen.queryByText("wss://north.relay.colmenis.com", {
+      screen.queryByText("wss://north.relay.colmenis.ai", {
         selector: ".select-all",
       }),
     ).not.toBeInTheDocument();
@@ -1176,7 +1176,7 @@ it("keeps a failed copy hint across a same-identity background refresh", async (
     ).not.toHaveAttribute("aria-busy", "true"),
   );
   expect(
-    screen.getByText("wss://north.relay.colmenis.com", {
+    screen.getByText("wss://north.relay.colmenis.ai", {
       selector: ".select-all",
     }),
   ).toBeInTheDocument();
@@ -1226,7 +1226,7 @@ it.each([
     );
     expect(screen.queryByText(/Address copied/)).not.toBeInTheDocument();
     expect(
-      screen.queryByText("wss://north.relay.colmenis.com", {
+      screen.queryByText("wss://north.relay.colmenis.ai", {
         selector: ".select-all",
       }),
     ).not.toBeInTheDocument();
@@ -1308,7 +1308,7 @@ it("keeps a failed hosted collection read separate from an empty result", async 
 const archived = {
   id: "11111111-1111-4111-8111-111111111111",
   name: "north",
-  normalized_host: "North.relay.colmenis.com",
+  normalized_host: "North.relay.colmenis.ai",
   archived_at: "2026-09-24",
 };
 const accepted = (request: Record<string, string | number>) => ({
@@ -1638,7 +1638,7 @@ it.each([
       communities: Array.from({ length: 5 }, (_, index) => ({
         id: `c${index}`,
         name: `c${index}`,
-        normalized_host: `c${index}.relay.colmenis.com`,
+        normalized_host: `c${index}.relay.colmenis.ai`,
       })),
       ...projection,
     });
@@ -1929,7 +1929,7 @@ it("retains another owner's recovery envelope without showing or dispatching it"
       backend_origin: window.location.origin,
       request: {
         community_id: archived.id,
-        host: "Private.relay.colmenis.com",
+        host: "Private.relay.colmenis.ai",
         request_id: "33333333-3333-4333-8333-333333333333",
         acknowledgement_version: 1,
       },
@@ -1961,7 +1961,7 @@ it("retains another owner's recovery envelope without showing or dispatching it"
     screen.queryByText("33333333-3333-4333-8333-333333333333"),
   ).not.toBeInTheDocument();
   expect(
-    screen.queryByText("Private.relay.colmenis.com"),
+    screen.queryByText("Private.relay.colmenis.ai"),
   ).not.toBeInTheDocument();
 });
 
@@ -2344,7 +2344,7 @@ it("disables deletion for every row when a pending slot exists in another mounte
     ...archived,
     id: "22222222-2222-4222-8222-222222222222",
     name: "south",
-    normalized_host: "South.relay.colmenis.com",
+    normalized_host: "South.relay.colmenis.ai",
   };
   routes["/api/builderlab/list"] = () => ({ communities: [archived] });
   routes["/api/builderlab/delete"] = () =>
@@ -2542,9 +2542,7 @@ it("keeps an accepted row hidden if a stale list returns after an omission", asy
       calls.filter(([url]) => url === "/api/builderlab/list").length,
     ).toBeGreaterThan(listCalls),
   );
-  expect(
-    screen.queryByText("North.relay.colmenis.com"),
-  ).not.toBeInTheDocument();
+  expect(screen.queryByText("North.relay.colmenis.ai")).not.toBeInTheDocument();
   const original = deletionPosts()[0]?.[1];
   expect(deletionPosts()).toEqual([
     ["/api/builderlab/delete", original],
@@ -2628,7 +2626,7 @@ it("stops accepted-row replay when the card retires mid-Refresh", async () => {
     ...archived,
     id: "22222222-2222-4222-8222-222222222222",
     name: "south",
-    normalized_host: "South.relay.colmenis.com",
+    normalized_host: "South.relay.colmenis.ai",
   };
   routes["/api/builderlab/list"] = () => ({ communities: [archived] });
   routes["/api/builderlab/delete"] = (body) =>
@@ -2799,7 +2797,7 @@ it("filters communities by state and searches names and hosts without changing q
         ...archived,
         id: "south",
         name: "South",
-        normalized_host: "south.relay.colmenis.com",
+        normalized_host: "south.relay.colmenis.ai",
       },
     ],
     quota_used: 2,

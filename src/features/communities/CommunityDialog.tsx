@@ -589,7 +589,7 @@ export function CommunityDialog({
                     autoComplete="url"
                     autoCapitalize="none"
                     spellCheck={false}
-                    placeholder="wss://relay.colmenis.com"
+                    placeholder="wss://relay.colmenis.ai"
                     maxLength={2048}
                     disabled={busy}
                     value={url}

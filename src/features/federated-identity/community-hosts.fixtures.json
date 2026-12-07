@@ -1,87 +1,87 @@
 {
   "communities": [
     {
-      "hosts": ["*.relay.colmenis.com", "relay.colmenis.com"],
-      "relay": "wss://team.relay.colmenis.com",
+      "hosts": ["*.relay.colmenis.ai", "relay.colmenis.ai"],
+      "relay": "wss://team.relay.colmenis.ai",
       "covered": true
     },
     {
-      "hosts": ["*.relay.colmenis.com", "relay.colmenis.com"],
-      "relay": "https://Team.relay.colmenis.com",
+      "hosts": ["*.relay.colmenis.ai", "relay.colmenis.ai"],
+      "relay": "https://Team.relay.colmenis.ai",
       "covered": true
     },
     {
-      "hosts": ["*.relay.colmenis.com", "relay.colmenis.com"],
-      "relay": "wss://team.relay.colmenis.com:443",
+      "hosts": ["*.relay.colmenis.ai", "relay.colmenis.ai"],
+      "relay": "wss://team.relay.colmenis.ai:443",
       "covered": true
     },
     {
-      "hosts": ["*.relay.colmenis.com", "relay.colmenis.com"],
-      "relay": "wss://relay.colmenis.com",
+      "hosts": ["*.relay.colmenis.ai", "relay.colmenis.ai"],
+      "relay": "wss://relay.colmenis.ai",
       "covered": true
     },
     {
-      "hosts": ["*.relay.colmenis.com"],
-      "relay": "wss://relay.colmenis.com",
+      "hosts": ["*.relay.colmenis.ai"],
+      "relay": "wss://relay.colmenis.ai",
       "covered": false
     },
     {
-      "hosts": ["*.relay.colmenis.com", "relay.colmenis.com"],
-      "relay": "wss://a.b.relay.colmenis.com",
+      "hosts": ["*.relay.colmenis.ai", "relay.colmenis.ai"],
+      "relay": "wss://a.b.relay.colmenis.ai",
       "covered": false
     },
     {
-      "hosts": ["*.relay.colmenis.com", "relay.colmenis.com"],
-      "relay": "wss://notrelay.colmenis.com",
+      "hosts": ["*.relay.colmenis.ai", "relay.colmenis.ai"],
+      "relay": "wss://notrelay.colmenis.ai",
       "covered": false
     },
     {
-      "hosts": ["*.relay.colmenis.com", "relay.colmenis.com"],
-      "relay": "wss://relay.colmenis.com.evil.com",
+      "hosts": ["*.relay.colmenis.ai", "relay.colmenis.ai"],
+      "relay": "wss://relay.colmenis.ai.evil.com",
       "covered": false
     },
     {
-      "hosts": ["*.relay.colmenis.com", "relay.colmenis.com"],
-      "relay": "wss://team.relay.colmenis.com:8443",
+      "hosts": ["*.relay.colmenis.ai", "relay.colmenis.ai"],
+      "relay": "wss://team.relay.colmenis.ai:8443",
       "covered": false
     },
     {
-      "hosts": ["*.relay.colmenis.com", "relay.colmenis.com"],
-      "relay": "wss://relay.colmenis.com:80",
+      "hosts": ["*.relay.colmenis.ai", "relay.colmenis.ai"],
+      "relay": "wss://relay.colmenis.ai:80",
       "covered": false
     },
     {
-      "hosts": ["*.relay.colmenis.com", "relay.colmenis.com"],
-      "relay": "wss://team.relay.colmenis.com/?",
+      "hosts": ["*.relay.colmenis.ai", "relay.colmenis.ai"],
+      "relay": "wss://team.relay.colmenis.ai/?",
       "covered": false
     },
     {
-      "hosts": ["*.relay.colmenis.com", "relay.colmenis.com"],
-      "relay": "wss://team.relay.colmenis.com/#",
+      "hosts": ["*.relay.colmenis.ai", "relay.colmenis.ai"],
+      "relay": "wss://team.relay.colmenis.ai/#",
       "covered": false
     },
     {
-      "hosts": ["*.relay.colmenis.com", "relay.colmenis.com"],
-      "relay": "wss://team.relay.colmenis.com/path",
+      "hosts": ["*.relay.colmenis.ai", "relay.colmenis.ai"],
+      "relay": "wss://team.relay.colmenis.ai/path",
       "covered": false
     },
     {
-      "hosts": ["*.relay.colmenis.com", "relay.colmenis.com"],
-      "relay": "wss://team.relay.colmenis.com.",
+      "hosts": ["*.relay.colmenis.ai", "relay.colmenis.ai"],
+      "relay": "wss://team.relay.colmenis.ai.",
       "covered": false
     },
     {
-      "hosts": ["*.relay.colmenis.com", "relay.colmenis.com"],
-      "relay": "ws://team.relay.colmenis.com",
+      "hosts": ["*.relay.colmenis.ai", "relay.colmenis.ai"],
+      "relay": "ws://team.relay.colmenis.ai",
       "covered": false
     },
     {
-      "hosts": ["*.relay.colmenis.com", "relay.colmenis.com"],
-      "relay": "wss://user@team.relay.colmenis.com",
+      "hosts": ["*.relay.colmenis.ai", "relay.colmenis.ai"],
+      "relay": "wss://user@team.relay.colmenis.ai",
       "covered": false
     },
     {
-      "hosts": ["*.relay.colmenis.com", "relay.colmenis.com"],
+      "hosts": ["*.relay.colmenis.ai", "relay.colmenis.ai"],
       "relay": "wss://buzz.acme.builderlab.xyz",
       "covered": false
     },
@@ -102,15 +102,15 @@
     }
   ],
   "builtInBuilderlab": [
-    { "url": "https://builderlab.colmenis.com", "builtIn": true },
-    { "url": "https://builderlab.colmenis.com/", "builtIn": true },
-    { "url": "https://BUILDERLAB.colmenis.com", "builtIn": true },
-    { "url": "https://builderlab.colmenis.com:443", "builtIn": true },
-    { "url": "https://builderlab.colmenis.com/?", "builtIn": false },
-    { "url": "https://builderlab.colmenis.com/#", "builtIn": false },
-    { "url": "https://builderlab.colmenis.com/?team=1", "builtIn": false },
-    { "url": "https://builderlab.colmenis.com/staging", "builtIn": false },
-    { "url": "http://builderlab.colmenis.com", "builtIn": false },
+    { "url": "https://builderlab.colmenis.ai", "builtIn": true },
+    { "url": "https://builderlab.colmenis.ai/", "builtIn": true },
+    { "url": "https://BUILDERLAB.colmenis.ai", "builtIn": true },
+    { "url": "https://builderlab.colmenis.ai:443", "builtIn": true },
+    { "url": "https://builderlab.colmenis.ai/?", "builtIn": false },
+    { "url": "https://builderlab.colmenis.ai/#", "builtIn": false },
+    { "url": "https://builderlab.colmenis.ai/?team=1", "builtIn": false },
+    { "url": "https://builderlab.colmenis.ai/staging", "builtIn": false },
+    { "url": "http://builderlab.colmenis.ai", "builtIn": false },
     { "url": "https://acme.builderlab.xyz", "builtIn": false },
     { "url": "not a url", "builtIn": false }
   ]

@@ -42,5 +42,9 @@ configuration and branding so upstream merges stay cheap:
 - Brand color tokens: `--brand-navy` `#0A2431`, `--brand-honey` `#DDA04A`,
   `--brand-white` `#FFFFFF`; the onboarding surface uses honey.
 - Manual `Desktop dev build` workflow (`.github/workflows/desktop-dev-build.yml`):
-  an unpublished, ad-hoc signed Apple Silicon build of the dev profile with
-  automatic key backup to the dev BuilderLab and organization-managed consent.
+  builds of the dev profile for the internal pilot (macOS Apple Silicon and
+  Intel, ad-hoc signed; Windows x64 NSIS, unsigned, only on request), with
+  automatic key backup to the dev BuilderLab and organization-managed consent
+  and no updater. From main it publishes a GitHub pre-release
+  `colmenis-pilot-v<version>` (never marked latest) with the installers, one
+  `SHA256SUMS` and the Spanish tester guide `docs/pilot-install-guide.es.md`.

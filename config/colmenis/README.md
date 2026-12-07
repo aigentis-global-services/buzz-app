@@ -28,7 +28,12 @@ cp config/colmenis/dev.conf .env.local     # or prod.conf / local.conf
 Backup inputs are read from the build's process environment only, never from
 `.env.local`, so the profiles above do not carry them. The manual
 `Desktop dev build` workflow (`.github/workflows/desktop-dev-build.yml`) builds
-the dev profile with them set:
+the dev profile with them set, for macOS (Apple Silicon and Intel, and Windows
+x64 when its `windows` input is on), without the updater. Run from `main`, it
+publishes the pilot pre-release `colmenis-pilot-v<version>` (never latest) with
+every installer, one `SHA256SUMS` and the tester guide
+[`docs/pilot-install-guide.es.md`](../../docs/pilot-install-guide.es.md) as its
+notes.
 
 | Input | Dev value |
 | --- | --- |

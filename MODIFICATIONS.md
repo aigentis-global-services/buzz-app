@@ -34,6 +34,9 @@ configuration and branding so upstream merges stay cheap:
   shader) and the agent share card mark.
 - Brand color tokens: `--brand-navy` `#0A2431`, `--brand-honey` `#DDA04A`,
   `--brand-white` `#FFFFFF`; the onboarding surface uses honey.
+- Manual `Desktop dev build` workflow (`.github/workflows/desktop-dev-build.yml`):
+  an unpublished, ad-hoc signed Apple Silicon build of the dev profile with
+  automatic key backup to the dev BuilderLab and organization-managed consent.
 - Desktop release pipeline (REQ-004): release workflows run only in
   `aigentis-global-services/buzz-app`, from protected `colmenis-v*` tags, and
   publish `Colmenis_*` artifacts. macOS apps are ad-hoc signed (no Developer ID

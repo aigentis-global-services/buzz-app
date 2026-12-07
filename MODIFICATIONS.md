@@ -66,3 +66,8 @@ configuration and branding so upstream merges stay cheap:
   records and backups and the shared instance lock (`src-tauri/src/sign_out.rs`).
   The debug-only `dev-credential-helper` allow-list keeps the default names, so
   it refuses a debug build with an override.
+- Native builds read the sign-in descriptor from the process environment only,
+  so the dev pilot workflow exports `config/colmenis/dev.conf` to the build
+  environment (`scripts/build-profile-env.sh`) and fails a build whose binary
+  lacks the dev descriptor (`"id":"colmenis-dev"`, `relay.dev.colmenis.ai`).
+  `colmenis-pilot-v0.1.0` was built without it and signed in to production.

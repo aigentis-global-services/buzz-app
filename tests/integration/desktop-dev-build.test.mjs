@@ -268,3 +268,22 @@ test("tells testers in the release which platforms are missing", () => {
   assert.match(script, /missing=\$\(scripts\/pilot-release-assets\.sh/);
   assert.match(script, /if \[\[ -n "\$missing" \]\]/);
 });
+
+// The native build reads the sign-in descriptor only from the process
+// environment: copying the profile to .env.local alone built 0.1.0 against
+// the production SSO.
+test("exports the dev profile to the build environment and proves it in each binary", () => {
+  for (const job of Object.values(builds)) {
+    const script = runs(job);
+    assert.match(
+      script,
+      /scripts\/build-profile-env\.sh config\/colmenis\/dev\.conf >> "\$GITHUB_ENV"/,
+    );
+    assert.match(script, /"id":"colmenis-dev"/);
+    assert.match(script, /relay\.dev\.colmenis\.ai/);
+  }
+  assert.match(
+    runs(builds.macos),
+    /::error::The \$arch app does not embed the dev sign-in descriptor/,
+  );
+});

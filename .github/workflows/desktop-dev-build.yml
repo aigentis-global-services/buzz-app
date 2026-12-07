@@ -76,6 +76,9 @@ jobs:
           test -z "${BUZZ_UPDATER_PUBLIC_KEY:-}${BUZZ_UPDATER_ENDPOINT:-}" ||
             { echo '::error::Pilot builds must not configure the updater'; exit 1; }
           cp config/colmenis/dev.conf .env.local
+          # The native build reads the sign-in descriptor from the process
+          # environment only, never from .env.local (0.1.0 signed in to production).
+          scripts/build-profile-env.sh config/colmenis/dev.conf >> "$GITHUB_ENV"
 
       - name: Build, check, ad-hoc sign and package each architecture
         id: build
@@ -107,6 +110,10 @@ jobs:
               { echo "::error::The $arch app is not $lipo"; return 1; }
             grep -aqF "$BUZZ_NSEC_BACKUP_SERVICE_URL" "$app/Contents/MacOS/$binary" ||
               { echo "::error::The $arch app does not embed the dev backup service"; return 1; }
+            if ! grep -aqF '"id":"colmenis-dev"' "$app/Contents/MacOS/$binary" ||
+              ! grep -aqF 'relay.dev.colmenis.ai' "$app/Contents/MacOS/$binary"; then
+              echo "::error::The $arch app does not embed the dev sign-in descriptor"; return 1
+            fi
             codesign --force --deep --sign - "$app" && codesign --verify --deep --strict "$app" || return 1
             # Packaged only after every check passed: a failed architecture leaves no zip.
             ditto -c -k --keepParent "$app" "dev-build/Colmenis-dev_${VERSION}_macos-${arch}.app.zip"
@@ -200,6 +207,9 @@ jobs:
           test -z "${BUZZ_UPDATER_PUBLIC_KEY:-}${BUZZ_UPDATER_ENDPOINT:-}" ||
             { echo '::error::Pilot builds must not configure the updater'; exit 1; }
           cp config/colmenis/dev.conf .env.local
+          # The native build reads the sign-in descriptor from the process
+          # environment only, never from .env.local (0.1.0 signed in to production).
+          scripts/build-profile-env.sh config/colmenis/dev.conf >> "$GITHUB_ENV"
           # A Windows checkout may convert the profile to CRLF; its loaders expect LF.
           sed -i 's/\r$//' .env.local
 
@@ -225,6 +235,7 @@ jobs:
           }
           $binary = [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes($apps[0].FullName))
           if (!$binary.Contains($env:BUZZ_NSEC_BACKUP_SERVICE_URL)) { throw 'The app does not embed the dev backup service' }
+          if (!$binary.Contains('"id":"colmenis-dev"') -or !$binary.Contains('relay.dev.colmenis.ai')) { throw 'The app does not embed the dev sign-in descriptor' }
 
       - name: Check the Keychain names in every installed executable
         run: |

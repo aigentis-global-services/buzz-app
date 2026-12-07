@@ -137,7 +137,7 @@ async fn install_with_path(path: &OsStr, require_version8: bool, os: &str) -> Re
             if e.kind() == std::io::ErrorKind::NotFound {
                 missing
             } else {
-                "Buzz could not start the package manager."
+                "Colmenis could not start the package manager."
             }
         })?;
         let installed = encoder(path, minimum).await;

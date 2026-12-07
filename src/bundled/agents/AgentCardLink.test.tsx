@@ -178,7 +178,7 @@ function setup(read: (id: string) => Promise<AgentCardDraft>) {
   return { registry, session, reads };
 }
 
-it("shows the card's name and picture, and its hover card opens Add to Buzz", async () => {
+it("shows the card's name and picture, and its hover card opens Add to Colmenis", async () => {
   const user = userEvent.setup();
   const { registry, session } = setup(async () => laggo);
   const onOpenLink = vi.fn(() => true);
@@ -204,14 +204,14 @@ it("shows the card's name and picture, and its hover card opens Add to Buzz", as
   });
   expect(card).toHaveTextContent("Laggo");
   expect(card).not.toHaveAttribute("href");
-  await user.click(screen.getByRole("button", { name: "Add to Buzz" }));
+  await user.click(screen.getByRole("button", { name: "Add to Colmenis" }));
   expect(onOpenLink).toHaveBeenCalledExactlyOnceWith(
     "buzz://agent/new?card=av_Q430oIuy2pHC345U08CVjg",
   );
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 });
 
-it("says so when the host can't open Add to Buzz", async () => {
+it("says so when the host can't open Add to Colmenis", async () => {
   const user = userEvent.setup();
   const { registry, session } = setup(async () => laggo);
   const onOpenLink = vi.fn(() => false);
@@ -228,13 +228,13 @@ it("says so when the host can't open Add to Buzz", async () => {
   await user.click(
     within(
       await screen.findByRole("dialog", { name: "Laggo agent card" }),
-    ).getByRole("button", { name: "Add to Buzz" }),
+    ).getByRole("button", { name: "Add to Colmenis" }),
   );
   expect(onOpenLink).toHaveBeenCalledExactlyOnceWith(
     "buzz://agent/new?card=av_Q430oIuy2pHC345U08CVjg",
   );
   expect(screen.getByRole("status")).toHaveTextContent(
-    "This Buzz link couldn’t be opened here.",
+    "This Colmenis link couldn’t be opened here.",
   );
 });
 
@@ -259,7 +259,7 @@ it("opens the card for a link still focused when its read finishes", async () =>
   act(() => finish(laggo));
   expect(
     await screen.findByRole("dialog", { name: "Laggo agent card" }),
-  ).toHaveTextContent("Add to Buzz");
+  ).toHaveTextContent("Add to Colmenis");
   expect(link).toHaveAccessibleName("Laggo");
   expect(link).toHaveFocus();
 });

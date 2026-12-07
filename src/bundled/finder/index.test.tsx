@@ -160,7 +160,7 @@ test("counts each visit to a conversation once", async () => {
   expect(topInterest(scope, 5)).toEqual(["quiet", "busy"]);
 });
 
-test("⌘P searches the open conversation, else all of Buzz; ⌘⇧P switches inside Finder but leaves other text fields alone; closing returns focus there", async () => {
+test("⌘P searches the open conversation, else all of Colmenis; ⌘⇧P switches inside Finder but leaves other text fields alone; closing returns focus there", async () => {
   const { visit, leave, show } = await mount();
   // Off Apple platforms, ⌘ is Ctrl.
   const press = (target: Element, shift = false) =>
@@ -190,7 +190,7 @@ test("⌘P searches the open conversation, else all of Buzz; ⌘⇧P switches in
   const field = screen.getByRole("combobox");
   field.focus();
   press(field, true);
-  expect(await selectedTab()).toBe("All of Buzz");
+  expect(await selectedTab()).toBe("All of Colmenis");
   press(field);
   expect(await selectedTab()).toBe("This channel");
   fireEvent.keyDown(field, { key: "Escape" });
@@ -206,7 +206,7 @@ test("⌘P searches the open conversation, else all of Buzz; ⌘⇧P switches in
   leave();
   composer.blur();
   press(document.body);
-  expect(await selectedTab()).toBe("All of Buzz");
+  expect(await selectedTab()).toBe("All of Colmenis");
   fireEvent.keyDown(screen.getByRole("combobox"), { key: "Escape" });
   // The dialog is gone once its focus return has run.
   await vi.waitFor(() =>
@@ -225,7 +225,7 @@ test("This channel follows the conversation on screen, keeping the text", async 
   expect(await selectedTab()).toBe("This channel");
   type("ap");
   act(() => leave());
-  expect(await selectedTab()).toBe("All of Buzz");
+  expect(await selectedTab()).toBe("All of Colmenis");
   expect(screen.getByRole("tab", { name: "This channel" })).toHaveAttribute(
     "aria-disabled",
     "true",

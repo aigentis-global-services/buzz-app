@@ -129,13 +129,13 @@ const KEYS = new Map<AgentKey, string>();
 export const CHANGED =
   "This agent's gateway access changed as the turn started, so it didn't run. Try again.";
 export const UNAVAILABLE =
-  "Buzz couldn't start forwarding to the agent gateway on this device, so the turn didn't run.";
+  "Colmenis couldn't start forwarding to the agent gateway on this device, so the turn didn't run.";
 /** Native's answer when its local proxy can't listen: the only open or push
  * failure (`host_forward.rs`) worth trying again. Every other is decided
  * before native makes a generation, and fails the same way each time. */
 const UNREACHABLE = "Could not start forwarding";
 export const NO_PROXY_UNREADABLE =
-  "Buzz couldn't read this device's proxy exceptions to keep this agent's requests off a proxy, so the turn didn't run.";
+  "Colmenis couldn't read this device's proxy exceptions to keep this agent's requests off a proxy, so the turn didn't run.";
 /** Before the harness's own error, for a forwarded turn that failed with no
  * model request admitted: not necessarily a routing failure. */
 export const UNREACHED = "No model request reached the agent gateway.";

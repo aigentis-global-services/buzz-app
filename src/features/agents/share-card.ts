@@ -15,10 +15,15 @@ const EDGE = 70;
 export const CARD_PICTURE = { x: 110, y: 170, size: 600, radius: 48 };
 const INK = "#121214";
 const MUTED = "#6e6e76";
-/** `public/buzz-mark.svg`, traced here since an SVG image may not draw on a
- * canvas everywhere. */
-const MARK =
-  "M18 9a8 8 0 0 1 8-8h12a8 8 0 0 1 8 8v3h4a12 12 0 1 1 0 24h-4v3a8 8 0 0 1-8 8H26a8 8 0 0 1-8-8v-3h-4a12 12 0 1 1 0-24h4V9Z";
+/** The Colmenis A1 symbol (`public/colmenis-mark-color.svg`), traced here
+ * since an SVG image may not draw on a canvas everywhere. */
+const MARK = {
+  height: 234,
+  hive: "M190.2 167 103.6 217 17 167V67l86.6-50 86.6 50",
+  drop: "M103.6 80.5c10.5 19.5 30 36 30 52.5a30 30 0 0 1-60 0c0-16.5 19.5-33 30-52.5Z",
+  navy: "#0A2431",
+  honey: "#DDA04A",
+};
 const FONT = `"Inter Variable", Inter, ui-sans-serif, system-ui, -apple-system, sans-serif`;
 
 const word = (text: string) => (text[0]?.toUpperCase() ?? "") + text.slice(1);
@@ -211,19 +216,17 @@ function picture(
 }
 
 function mark(context: CanvasRenderingContext2D) {
-  const shape = new Path2D(MARK);
-  // Its eyes and mouth, cut out by the even-odd fill.
-  for (const x of [25, 39]) {
-    shape.moveTo(x + 4, 14);
-    shape.arc(x, 14, 4, 0, Math.PI * 2);
-  }
-  shape.rect(23, 24, 18, 5);
-  shape.rect(23, 35, 18, 5);
+  const scale = 52 / MARK.height;
   context.save();
   context.translate(EDGE, EDGE);
-  context.scale(52 / 64, 52 / 64);
-  context.fillStyle = INK;
-  context.fill(shape, "evenodd");
+  context.scale(scale, scale);
+  context.strokeStyle = MARK.navy;
+  context.lineWidth = 34;
+  context.lineJoin = "round";
+  context.lineCap = "round";
+  context.stroke(new Path2D(MARK.hive));
+  context.fillStyle = MARK.honey;
+  context.fill(new Path2D(MARK.drop));
   context.restore();
 }
 

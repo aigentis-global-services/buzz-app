@@ -12,7 +12,7 @@ test("profile snapshot and same-socket renewal coexist with real chat while opti
   await expect.poll(() => app.relay.hasRoute("primary", "beta")).toBe(true);
   await expect(
     page.getByRole("dialog", {
-      name: "Buzz is having trouble connecting",
+      name: "Colmenis is having trouble connecting",
       exact: true,
     }),
   ).toHaveCount(0);

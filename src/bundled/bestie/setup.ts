@@ -142,7 +142,8 @@ export function createRemoteBestie(
       if (!current) {
         publish({
           status: "unavailable",
-          message: "Sign in to Buzz and choose a community to set up Bestie.",
+          message:
+            "Sign in to Colmenis and choose a community to set up Bestie.",
         });
         return;
       }
@@ -556,7 +557,7 @@ export function createRemoteBestie(
     if (!record.welcomeId) {
       record.welcomeId = session.messages.send(
         record.channelId,
-        "🤖 Sent by Bestie setup: @Bestie, introduce yourself and help me get started with Buzz.",
+        "🤖 Sent by Bestie setup: @Bestie, introduce yourself and help me get started with Colmenis.",
         [pubkey],
         [],
         { key: `bestie-welcome:${record.channelId}`, value: pubkey },

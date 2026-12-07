@@ -341,10 +341,13 @@ describe("a forwarded goose turn", () => {
     await expect(
       run({
         open: async () => {
-          throw new Error("Buzz couldn't start forwarding");
+          throw new Error("Colmenis couldn't start forwarding");
         },
       }),
-    ).resolves.toEqual({ ok: false, error: "Buzz couldn't start forwarding" });
+    ).resolves.toEqual({
+      ok: false,
+      error: "Colmenis couldn't start forwarding",
+    });
     controller.abort();
     await expect(
       run({

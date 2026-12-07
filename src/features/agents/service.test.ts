@@ -680,7 +680,7 @@ it("binds a dedicated native agent and preserves its target when a provider chan
   native.claim.mockResolvedValueOnce(false);
   await expect(
     adapter.agents.bindExecution(agent.key, binding),
-  ).rejects.toThrow("Another copy of Buzz is running this agent");
+  ).rejects.toThrow("Another copy of Colmenis is running this agent");
   expect(service.executionBinding(agent.key)).toBeUndefined();
   let finishRetirement = () => {};
   const retiring = new Promise<void>((resolve) => {
@@ -1063,7 +1063,7 @@ it("recreates a deleted imported team when it is imported again", async () => {
   ]);
 });
 
-it("saves the team as old Buzz has it at import, not as the list showed it", async () => {
+it("saves the team as old Colmenis has it at import, not as the list showed it", async () => {
   const { service, native } = await setup();
   listsTeam(
     native,
@@ -1107,7 +1107,7 @@ it("imports members one at a time, in order, then saves the team once", async ()
   ]);
 });
 
-it("names a member old Buzz no longer lists, and never imports it", async () => {
+it("names a member old Colmenis no longer lists, and never imports it", async () => {
   const { service, native } = await setup();
   listsTeam(native, nightShift([alder, birch]));
   const found = await native.portable();
@@ -1117,7 +1117,7 @@ it("names a member old Buzz no longer lists, and never imports it", async () => 
   });
   const result = await importTeam(service);
   expect(result.failed).toEqual([
-    { name: "Birch", error: "No longer available in old Buzz" },
+    { name: "Birch", error: "No longer available in old Colmenis" },
   ]);
   expect(portedKeys(native)).toEqual([alder]);
   expect(result.team).toEqual(savedShift([alder]));
@@ -1194,7 +1194,7 @@ it("keeps an agent of the import's owner on the team when another owner signs in
   expect(result.foreign).toEqual([]);
 });
 
-it("imports nothing when the community changes while old Buzz is read", async () => {
+it("imports nothing when the community changes while old Colmenis is read", async () => {
   const { service, native, second, select } = await setup();
   listsTeam(native, nightShift([alder]));
   const listed = native.portable.getMockImplementation() as NonNullable<
@@ -5063,7 +5063,7 @@ describe("an agent on Automatic and the recommended harness", () => {
     expect(f.native.setType).not.toHaveBeenCalled();
   });
 
-  it("leaves it to the copy of Buzz that runs it", async () => {
+  it("leaves it to the copy of Colmenis that runs it", async () => {
     const f = await harnesses();
     f.native.claim.mockResolvedValue(false);
     await f.service.create({
@@ -8326,7 +8326,7 @@ it("changes an agent's type between turns, carrying what the new type adopts", a
   native.setType.mockClear();
   native.claim.mockResolvedValueOnce(false);
   await expect(service.retype(bot, "other/relay")).rejects.toThrow(
-    "Another copy of Buzz is running this agent",
+    "Another copy of Colmenis is running this agent",
   );
   expect(native.setType).not.toHaveBeenCalled();
   native.claim.mockRejectedValueOnce(new Error("claim unavailable"));
@@ -8670,7 +8670,7 @@ it("reports a Bestie account cleanup failure after the agent is deleted", async 
     new Error("account offline"),
   );
   await expect(service.remove(bot)).rejects.toThrow(
-    "Echo was deleted, but Buzz couldn't clear it as your Bestie",
+    "Echo was deleted, but Colmenis couldn't clear it as your Bestie",
   );
   expect(service.find(bot)).toBeUndefined();
   expect(forgetDefaultAgent).toHaveBeenCalledWith(bot);
@@ -10912,7 +10912,7 @@ it("a copy of the app that does not hold the agent sends nothing to the classifi
   expect(run).not.toHaveBeenCalled();
 });
 
-it("gives the classifier Buzz's thread parent: the marked reply, in any case; a lone root is no reply", async () => {
+it("gives the classifier Colmenis's thread parent: the marked reply, in any case; a lone root is no reply", async () => {
   const jev = fakeJev();
   const { native, emit } = await classifiedAgent(jev);
   const parent = "A".repeat(64);
@@ -15997,7 +15997,7 @@ it("says a hosted agent wasn't archived when its community advertises no archive
   archives.unavailable = true;
   remote.remove.mockRejectedValueOnce(new Error("provider down"));
   await expect(service.remove(hostedKey)).rejects.toThrow(
-    "Sky wasn't deleted: its provider couldn't remove it: provider down. It may still be running. This community advertises no archive authority, so it wasn't archived. Delete it again, or remove it from Buzz anyway.",
+    "Sky wasn't deleted: its provider couldn't remove it: provider down. It may still be running. This community advertises no archive authority, so it wasn't archived. Delete it again, or remove it from Colmenis anyway.",
   );
   expect(archives.request).not.toHaveBeenCalled();
   expect(service.find(hostedKey)?.place).toBe("hosted");
@@ -16040,7 +16040,7 @@ it("deletes an unfinished setup with no profile without archiving it, but not on
   remote.remove.mockRejectedValueOnce(new Error("provider down"));
   await expect(service.remove(hostedKey)).rejects.toThrow(
     new Error(
-      "Sky wasn't deleted: its provider couldn't remove it: provider down. Delete it again, or remove it from Buzz anyway.",
+      "Sky wasn't deleted: its provider couldn't remove it: provider down. Delete it again, or remove it from Colmenis anyway.",
     ),
   );
   steps.length = 0;
@@ -16070,7 +16070,7 @@ it("deletes a hosted agent from its provider, then from its community", async ()
   // An archive not confirmed stops it before its provider removes anything.
   archives.request.mockRejectedValueOnce(new Error("refused"));
   await expect(service.remove(hostedKey)).rejects.toThrow(
-    "Sky wasn't deleted: Buzz couldn't archive it in this community. Delete it again.",
+    "Sky wasn't deleted: Colmenis couldn't archive it in this community. Delete it again.",
   );
   expect(remote.remove).not.toHaveBeenCalled();
   expect(service.find(hostedKey)?.place).toBe("hosted");
@@ -16078,7 +16078,7 @@ it("deletes a hosted agent from its provider, then from its community", async ()
   steps.length = 0;
   remote.remove.mockRejectedValueOnce(new Error("provider down"));
   await expect(service.remove(hostedKey)).rejects.toThrow(
-    "Sky is archived and hidden, but its provider couldn't remove it: provider down. It may still be running. Delete it again, or remove it from Buzz anyway.",
+    "Sky is archived and hidden, but its provider couldn't remove it: provider down. It may still be running. Delete it again, or remove it from Colmenis anyway.",
   );
   expect(steps).toEqual(["archive"]);
   expect(archives.request).toHaveBeenLastCalledWith(
@@ -16132,7 +16132,7 @@ it("deletes an unfinished hosted agent from its community too, as its profile ma
   expect(service.find(hostedKey)).toBeUndefined();
 });
 
-it("removes a hosted agent from Buzz anyway once its provider can't, with the provider's error shown", async () => {
+it("removes a hosted agent from Colmenis anyway once its provider can't, with the provider's error shown", async () => {
   const { service, plugin } = await setup();
   const { type, remote } = cloud();
   plugin.agents.register(type);
@@ -16145,13 +16145,13 @@ it("removes a hosted agent from Buzz anyway once its provider can't, with the pr
     new Error("Agent not found in this Builderlab account."),
   );
   const failure =
-    "Sky is archived and hidden, but its provider couldn't remove it: Agent not found in this Builderlab account. It may still be running. Delete it again, or remove it from Buzz anyway.";
+    "Sky is archived and hidden, but its provider couldn't remove it: Agent not found in this Builderlab account. It may still be running. Delete it again, or remove it from Colmenis anyway.";
   await expect(service.remove(hostedKey)).rejects.toThrow(failure);
   expect(service.find(hostedKey)?.strandedError).toBe(failure);
   // A step that fails keeps it listed, to try again.
   records.unshare.mockRejectedValueOnce(new Error("still listed"));
   await expect(service.removeFromBuzz(hostedKey)).rejects.toThrow(
-    "Sky wasn't removed from Buzz: still listed. Try again.",
+    "Sky wasn't removed from Colmenis: still listed. Try again.",
   );
   expect(service.find(hostedKey)?.strandedError).toBe(failure);
   steps.length = 0;
@@ -16163,7 +16163,7 @@ it("removes a hosted agent from Buzz anyway once its provider can't, with the pr
   expect(service.find(hostedKey)).toBeUndefined();
 });
 
-it("clears a hosted agent removed from Buzz anyway as Bestie, and says so when that fails", async () => {
+it("clears a hosted agent removed from Colmenis anyway as Bestie, and says so when that fails", async () => {
   const { service, plugin } = await setup();
   const { type, remote } = cloud();
   plugin.agents.register(type);
@@ -16179,7 +16179,7 @@ it("clears a hosted agent removed from Buzz anyway as Bestie, and says so when t
     const removed = service.removeFromBuzz(hostedKey);
     if (failing)
       await expect(removed).rejects.toThrow(
-        "Sky was deleted, but Buzz couldn't clear it as your Bestie",
+        "Sky was deleted, but Colmenis couldn't clear it as your Bestie",
       );
     else await removed;
     expect(forgetDefaultAgent).toHaveBeenCalledWith(hostedKey);
@@ -16187,7 +16187,7 @@ it("clears a hosted agent removed from Buzz anyway as Bestie, and says so when t
   }
 });
 
-it("offers no Remove from Buzz anyway when its community disconnects while its provider removes it", async () => {
+it("offers no Remove from Colmenis anyway when its community disconnects while its provider removes it", async () => {
   const { service, plugin, connect } = await setup();
   const { type, remote } = cloud();
   plugin.agents.register(type);
@@ -16218,7 +16218,7 @@ it("offers no Remove from Buzz anyway when its community disconnects while its p
   );
 });
 
-it("offers no Remove from Buzz anyway once a setup whose Delete failed is finished", async () => {
+it("offers no Remove from Colmenis anyway once a setup whose Delete failed is finished", async () => {
   const { service, plugin } = await setup();
   const { type, remote } = cloud();
   plugin.agents.register(type);
@@ -16228,7 +16228,7 @@ it("offers no Remove from Buzz anyway once a setup whose Delete failed is finish
   ).rejects.toThrow();
   remote.remove.mockRejectedValueOnce(new Error("provider down"));
   await expect(service.remove(hostedKey)).rejects.toThrow(
-    "remove it from Buzz anyway",
+    "remove it from Colmenis anyway",
   );
   expect(service.find(hostedKey)?.strandedError).toBeDefined();
   // Live at its provider once activated, even when its record then fails.
@@ -16247,7 +16247,7 @@ it("offers no Remove from Buzz anyway once a setup whose Delete failed is finish
   );
 });
 
-it("offers no Remove from Buzz anyway when a hosted agent's archive fails", async () => {
+it("offers no Remove from Colmenis anyway when a hosted agent's archive fails", async () => {
   const { service, plugin, archives } = await setup();
   const { type, remote } = cloud();
   plugin.agents.register(type);
@@ -16258,7 +16258,7 @@ it("offers no Remove from Buzz anyway when a hosted agent's archive fails", asyn
   archives.refresh.mockRejectedValueOnce(new Error("offline"));
   archives.request.mockRejectedValueOnce(new Error("refused"));
   await expect(service.remove(hostedKey)).rejects.toThrow(
-    "Sky wasn't deleted: Buzz couldn't archive it in this community. Delete it again.",
+    "Sky wasn't deleted: Colmenis couldn't archive it in this community. Delete it again.",
   );
   expect(service.find(hostedKey)?.strandedError).toBeUndefined();
   await expect(service.removeFromBuzz(hostedKey)).rejects.toThrow(
@@ -16266,7 +16266,7 @@ it("offers no Remove from Buzz anyway when a hosted agent's archive fails", asyn
   );
 });
 
-it("removes an unfinished setup whose provider isn't installed from Buzz, without saying it may be running", async () => {
+it("removes an unfinished setup whose provider isn't installed from Colmenis, without saying it may be running", async () => {
   const storage = memoryStorage();
   {
     const { service, plugin } = await setup({ storage });
@@ -16283,7 +16283,7 @@ it("removes an unfinished setup whose provider isn't installed from Buzz, withou
     unfinished: true,
   });
   await expect(service.remove(hostedKey)).rejects.toThrow(
-    "Sky is archived and hidden, but its provider couldn't remove it: it isn't installed in this app. Delete it again, or remove it from Buzz anyway.",
+    "Sky is archived and hidden, but its provider couldn't remove it: it isn't installed in this app. Delete it again, or remove it from Colmenis anyway.",
   );
   await service.removeFromBuzz(hostedKey);
   expect(service.find(hostedKey)).toBeUndefined();
@@ -23108,7 +23108,7 @@ it.each([
   },
 );
 
-it("registers Buzz-owned command sources with saved provider keys", async () => {
+it("registers Colmenis-owned command sources with saved provider keys", async () => {
   const { service, plugin } = await setup();
   const core = plugin.extend({
     pluginOwner: { id: "buzz.agents", revision: "bundled" },
@@ -23133,7 +23133,7 @@ it("registers Buzz-owned command sources with saved provider keys", async () => 
     pluginOwner: { id: "attention", revision: "old" },
   });
   expect(() => registerAttention({ agents: external.agents })).toThrow(
-    /built into Buzz/,
+    /built into Colmenis/,
   );
 });
 
@@ -23989,7 +23989,7 @@ describe("synced teams", () => {
     expect(f.saveTeam.mock.calls[1]?.[0]).not.toHaveProperty("base");
   });
 
-  it("imports an old Buzz team synced, reporting members it couldn't add", async () => {
+  it("imports an old Colmenis team synced, reporting members it couldn't add", async () => {
     const f = await ready([
       here(alder),
       here(birch, "wss://other.example.test"),
@@ -25142,7 +25142,7 @@ it("gives a run this device's plugins as the agent, and refuses a request its re
   }
 });
 
-describe("Buzz settings", () => {
+describe("Colmenis settings", () => {
   const root = "e".repeat(64);
   function catalog() {
     let value: SettingValue = "calm";
@@ -25573,7 +25573,7 @@ describe("gateway routing", () => {
 
 describe("agent gateway gate", () => {
   const GATEWAY_BLOCKED =
-    "Buzz couldn't reach the agent gateway. Check your network connection, then try again.";
+    "Colmenis couldn't reach the agent gateway. Check your network connection, then try again.";
   const eligible: EligibleRoute = Object.freeze({
     kind: "eligible",
     revision: 3,
@@ -25653,7 +25653,7 @@ describe("agent gateway gate", () => {
     return { ...f, run, models };
   }
   const NOTICE =
-    "Ran without the agent gateway: Buzz couldn't reach the gateway.";
+    "Ran without the agent gateway: Colmenis couldn't reach the gateway.";
 
   it("runs a blocked membership's harness with its own configuration and notes that on the turn", async () => {
     ready.mockResolvedValue(blockedRoute);
@@ -25735,7 +25735,7 @@ describe("agent gateway gate", () => {
     "The agent gateway didn't accept your sign-in or denied this agent. Sign in again, then retry.";
 
   const PENDING =
-    "Buzz is still checking this agent's gateway access. Try again in a moment.";
+    "Colmenis is still checking this agent's gateway access. Try again in a moment.";
 
   /** `liveRoutes` with this launch's plugin selection pending until the
    * test settles it, the runner reading the selection from these routes. */
@@ -25873,7 +25873,7 @@ describe("agent gateway gate", () => {
   });
 
   const SELECTION_PENDING =
-    "Ran without gateway attribution: Buzz was still deciding which agents use the gateway.";
+    "Ran without gateway attribution: Colmenis was still deciding which agents use the gateway.";
   /** Mentions the attribution-only agent again, as `id`. */
   const mentionAgain = (f: Awaited<ReturnType<typeof mentioned>>, id: string) =>
     f.emit({
@@ -26117,7 +26117,7 @@ describe("agent gateway gate", () => {
       expect(first?.gatewayFallback).toEqual({
         reason: "readiness_pending",
         notice:
-          "Ran without gateway attribution: Buzz was still checking this agent's gateway access.",
+          "Ran without gateway attribution: Colmenis was still checking this agent's gateway access.",
       });
       answer(200, '{"harnesses":["relay"]}');
       await vi.waitFor(() =>
@@ -26157,7 +26157,7 @@ describe("agent gateway gate", () => {
     expect(f.run.mock.calls[0]?.[0]?.gatewayFallback).toEqual({
       reason: "network",
       notice:
-        "Ran without gateway attribution: Buzz couldn't reach the gateway.",
+        "Ran without gateway attribution: Colmenis couldn't reach the gateway.",
     });
   });
 

@@ -227,14 +227,14 @@ it("preserves memory link focus and notice across fresh parent link props", asyn
     expect(open).toHaveBeenCalledExactlyOnceWith(buzzUrl);
     expect(link).toHaveFocus();
     expect(screen.getByRole("status")).toHaveTextContent(
-      "This Buzz link couldn’t be opened here.",
+      "This Colmenis link couldn’t be opened here.",
     );
 
     view.rerender(parent(open));
     expect(screen.getByRole("link", { name: "Read evidence" })).toBe(link);
     expect(link).toHaveFocus();
     expect(screen.getByRole("status")).toHaveTextContent(
-      "This Buzz link couldn’t be opened here.",
+      "This Colmenis link couldn’t be opened here.",
     );
 
     // A stable component must still read the latest navigation callback.
@@ -309,7 +309,7 @@ it("dismisses a hovered memory preview before closing its containing detail", as
   }
 });
 
-it("links bare and labelled Buzz URLs in prose without changing code or nesting links", async () => {
+it("links bare and labelled Colmenis URLs in prose without changing code or nesting links", async () => {
   const { container } = setup(async () => ({
     entries: [
       entry(
@@ -348,7 +348,7 @@ it("links bare and labelled Buzz URLs in prose without changing code or nesting 
   expect(screen.getByText("Invalid").closest("a")).toBeNull();
   fireEvent.click(within(screen.getByText(/^Evidence:/)).getByRole("link"));
   expect(
-    screen.getByText("This Buzz link couldn’t be opened here.", {
+    screen.getByText("This Colmenis link couldn’t be opened here.", {
       selector: '[role="status"]',
     }),
   ).toBeVisible();

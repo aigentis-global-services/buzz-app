@@ -70,7 +70,7 @@ it("a failed read is no longer pending and is retried on the next launch", async
   const { storage, root, communities } = setup();
   const confirm = vi.fn(async () => true);
   const read = vi.fn(async () => {
-    throw new Error("Old Buzz's storage is locked");
+    throw new Error("Old Colmenis's storage is locked");
   });
   const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
   const dispose = importLegacyCommunities(communities, confirm, read);

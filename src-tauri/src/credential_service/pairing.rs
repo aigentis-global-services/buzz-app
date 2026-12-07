@@ -13,7 +13,7 @@ use tokio::time::Instant;
 /// How long a request waits for the human.
 pub(crate) const APPROVAL: Duration = Duration::from_secs(120);
 /// Why a paired tool waits while the sign-in it was approved under lapsed.
-pub(crate) const SIGN_IN_AGAIN: &str = "Your Builderlab sign-in expired; sign in again in Buzz";
+pub(crate) const SIGN_IN_AGAIN: &str = "Your Builderlab sign-in expired; sign in again in Colmenis";
 /// A paired token unused this long is revoked.
 pub(crate) const DISUSE: u64 = 30 * 24 * 60 * 60;
 /// `last_used` reaches the keychain at most this often.
@@ -196,7 +196,7 @@ impl Pairings {
             .ok_or_else(|| {
                 Failure::new(
                     "unavailable",
-                    "Buzz has no community open; open one in Buzz, or pass --relay",
+                    "Colmenis has no community open; open one in Colmenis, or pass --relay",
                 )
             })
     }
@@ -209,7 +209,7 @@ impl Pairings {
             .unwrap_or_else(PoisonError::into_inner);
         let communities = communities
             .as_ref()
-            .ok_or_else(|| Failure::new("unavailable", "Buzz is starting; try again"))?;
+            .ok_or_else(|| Failure::new("unavailable", "Colmenis is starting; try again"))?;
         Ok(is_saved(communities, relay))
     }
     fn state(&self) -> MutexGuard<'_, State> {
@@ -414,12 +414,12 @@ impl Pairings {
         if !self.saved(relay)? {
             return Err(Failure::new(
                 "denied",
-                &format!("{relay} isn't a community in Buzz; add it first"),
+                &format!("{relay} isn't a community in Colmenis; add it first"),
             ));
         }
         let approver = match human().await {
             Human::Ready(approver) => approver,
-            Human::Absent => return Err(Failure::new("denied", "Set up Buzz first")),
+            Human::Absent => return Err(Failure::new("denied", "Set up Colmenis first")),
             Human::Pending(message) => return Err(Failure::new("unavailable", message)),
         };
         self.settled().await.map_err(Failure::unavailable)?;
@@ -430,7 +430,7 @@ impl Pairings {
         let unsaved = || {
             Failure::new(
                 "denied",
-                &format!("{relay} isn't a community in Buzz; add it first"),
+                &format!("{relay} isn't a community in Colmenis; add it first"),
             )
         };
         let answer = {
@@ -451,7 +451,7 @@ impl Pairings {
             if state.prompts == 0 {
                 return Err(Failure::new(
                     "unavailable",
-                    "Buzz can't ask you yet; finish signing in or setting up in Buzz, then pair again",
+                    "Colmenis can't ask you yet; finish signing in or setting up in Colmenis, then pair again",
                 ));
             }
             let now = Instant::now();
@@ -512,17 +512,17 @@ impl Pairings {
         match tokio::time::timeout(APPROVAL, answer).await {
             Ok(Ok(true)) => {}
             Ok(_) if !self.saved(relay)? => return Err(unsaved()),
-            Ok(_) => return Err(Failure::new("denied", "Pairing was declined in Buzz")),
+            Ok(_) => return Err(Failure::new("denied", "Pairing was declined in Colmenis")),
             Err(_) => {
                 return Err(Failure::new(
                     "approval_required",
-                    "Nobody approved the pairing in Buzz in time",
+                    "Nobody approved the pairing in Colmenis in time",
                 ))
             }
         }
         match human().await {
             Human::Ready(now) if now == approver => {}
-            _ => return Err(Failure::new("denied", "Your Buzz account changed")),
+            _ => return Err(Failure::new("denied", "Your Colmenis account changed")),
         }
         let token =
             super::new_token().map_err(|_| Failure::new("unavailable", "Could not pair"))?;
@@ -536,7 +536,7 @@ impl Pairings {
             last_used: now,
             approved_by: approver.clone(),
         };
-        let account_changed = || Failure::new("denied", "Your Buzz account changed");
+        let account_changed = || Failure::new("denied", "Your Colmenis account changed");
         // Saved only under the generation it was approved in, and returned
         // only if no revoke-all began while it was saved: that one removes it.
         // A community removed while it was saved is seen before the write

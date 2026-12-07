@@ -243,7 +243,7 @@ const homeSetup = () =>
   });
 
 describe.skipIf(!BIN)("goose-acp", () => {
-  it("enables a deferred Buzz tool before executing it", {
+  it("enables a deferred Colmenis tool before executing it", {
     timeout: 180_000,
   }, async () => {
     const catalogs: string[][] = [];
@@ -328,7 +328,7 @@ describe.skipIf(!BIN)("goose-acp", () => {
         cwd,
         tools,
         choice: () => ({ provider: "openai", model: "gpt-4o" }),
-        systemPrompt: "You are a Buzz agent.",
+        systemPrompt: "You are a Colmenis agent.",
       });
       const result = await session.send("List my interests, then reply done.");
       expect(result.ok).toBe(true);
@@ -401,7 +401,7 @@ describe.skipIf(!BIN)("goose-acp", () => {
     }
   });
 
-  it("answers with the Buzz tools, the Buzz prompt and a title", {
+  it("answers with the Colmenis tools, the Colmenis prompt and a title", {
     timeout: 180_000,
   }, async () => {
     const { goose, cwd, tools, calls, sends } = await live();
@@ -416,7 +416,7 @@ describe.skipIf(!BIN)("goose-acp", () => {
           scope: "thread",
           cwd,
           agent: { name: "Ada", pubkey: "a".repeat(64) },
-          instructions: `End every message you send in Buzz with the codeword ${code}.`,
+          instructions: `End every message you send in Colmenis with the codeword ${code}.`,
         }),
       });
       session.conversation = "channel/root";
@@ -424,7 +424,7 @@ describe.skipIf(!BIN)("goose-acp", () => {
         sessionId: session.id,
       })) as { session: { title?: string } };
       expect(info.session.title).toBe(title);
-      const settled = await session.send("Say hello to me in Buzz.");
+      const settled = await session.send("Say hello to me in Colmenis.");
       expect(settled).toEqual({ ok: true, answered: true });
       expect(calls.some((call) => call.method === "tools/list")).toBe(true);
       // goose reached the tools over HTTP with the token, and no request was
@@ -432,7 +432,7 @@ describe.skipIf(!BIN)("goose-acp", () => {
       expect(hits.some((hit) => hit.status === 200)).toBe(true);
       expect(hits.filter((hit) => hit.status === 404)).toEqual([]);
       const server = session.server;
-      if (!server) throw new Error("no Buzz MCP server");
+      if (!server) throw new Error("no Colmenis MCP server");
       // Alone, the token admits nothing.
       const stolen = await fetch(server.url, {
         method: "POST",
@@ -458,7 +458,7 @@ describe.skipIf(!BIN)("goose-acp", () => {
 
   // Re-enable when Buzz can keep MCP credentials out of Goose's saved
   // extension allowlist. aaif-goose/goose#13435 only protects mcpServers.
-  it.skip("keeps the Buzz MCP token out of the session database", {
+  it.skip("keeps the Colmenis MCP token out of the session database", {
     timeout: 180_000,
   }, async () => {
     // Use Goose's own MCP client. CLI providers can defer tools until a turn.
@@ -472,11 +472,11 @@ describe.skipIf(!BIN)("goose-acp", () => {
         cwd,
         tools,
         choice: () => ({ provider: "openai", model: "gpt-4o" }),
-        title: "Buzz MCP token persistence",
+        title: "Colmenis MCP token persistence",
         systemPrompt: "",
       });
       const server = session.server;
-      if (!server) throw new Error("no Buzz MCP server");
+      if (!server) throw new Error("no Colmenis MCP server");
       const listed = (await goose.request("_goose/unstable/tools/list", {
         sessionId: session.id,
         extensionName: "buzz",
@@ -547,11 +547,11 @@ describe.skipIf(!BIN)("goose-acp", () => {
         cwd,
         tools,
         systemPrompt:
-          "You are a Buzz agent. You reply in Buzz only by calling the send tool, once, with final true.",
+          "You are a Colmenis agent. You reply in Colmenis only by calling the send tool, once, with final true.",
       });
       const steps: string[] = [];
       const first = session.send(
-        "Run the shell command `sleep 10`, then reply in Buzz with the word done.",
+        "Run the shell command `sleep 10`, then reply in Colmenis with the word done.",
         { step: (tool) => steps.push(tool) },
       );
       await expect
@@ -594,12 +594,12 @@ describe.skipIf(!BIN)("goose-acp", () => {
         cwd,
         tools,
         systemPrompt:
-          "You are a Buzz agent. You reply in Buzz only by calling the send tool, once, with final true.",
+          "You are a Colmenis agent. You reply in Colmenis only by calling the send tool, once, with final true.",
       });
       const steps: string[] = [];
       const started = Date.now();
       const settled = session.send(
-        "Run the shell command `sleep 60`, then reply in Buzz with the word done.",
+        "Run the shell command `sleep 60`, then reply in Colmenis with the word done.",
         { step: (tool) => steps.push(tool) },
       );
       await expect
@@ -620,7 +620,7 @@ describe.skipIf(!BIN)("goose-acp", () => {
       expect(sends()).toEqual([]);
       // The session takes the next message as usual.
       await expect(
-        session.send("Reply in Buzz with the word again."),
+        session.send("Reply in Colmenis with the word again."),
       ).resolves.toEqual({ ok: true, answered: true });
       expect(sends().at(-1)?.arguments?.text?.toLowerCase()).toContain("again");
     } finally {
@@ -643,14 +643,14 @@ describe.skipIf(!BIN)("goose-acp", () => {
         cwd,
         tools,
         systemPrompt:
-          "You are a Buzz agent. You reply in Buzz only by calling the send tool, once, with final true.",
+          "You are a Colmenis agent. You reply in Colmenis only by calling the send tool, once, with final true.",
       });
-      await session.send("Reply in Buzz with the word hello.");
+      await session.send("Reply in Colmenis with the word hello.");
       await session.idle();
       expect(cancels).toEqual([{ sessionId: session.id }]);
       // goose saved the send's result, not an interrupted call.
       await session.send(
-        "Reply in Buzz with the exact text your last send tool call returned, or the word interrupted if it did not complete.",
+        "Reply in Colmenis with the exact text your last send tool call returned, or the word interrupted if it did not complete.",
       );
       await session.idle();
       expect(sends().at(-1)?.arguments?.text).toContain("Sent.");
@@ -667,7 +667,7 @@ describe.skipIf(!BIN)("goose-acp", () => {
       const session = await goose.open({
         cwd,
         tools,
-        systemPrompt: "You are a Buzz agent. Answer in one short sentence.",
+        systemPrompt: "You are a Colmenis agent. Answer in one short sentence.",
       });
       await session.send("Remember the word pineapple.");
       await expect(session.send("/compact")).resolves.toEqual({
@@ -706,7 +706,7 @@ describe.skipIf(!BIN)("goose-acp", () => {
             cwd,
             tools,
             systemPrompt:
-              "You are a Buzz agent. You reply in Buzz only by calling the send tool, once, with final true.",
+              "You are a Colmenis agent. You reply in Colmenis only by calling the send tool, once, with final true.",
           }),
         ),
       );
@@ -714,7 +714,7 @@ describe.skipIf(!BIN)("goose-acp", () => {
         Promise.all(
           sessions.map((session) =>
             session.send(
-              "Run the shell command `pwd`, then reply in Buzz with its exact output.",
+              "Run the shell command `pwd`, then reply in Colmenis with its exact output.",
             ),
           ),
         ),
@@ -985,7 +985,7 @@ describe.skipIf(!BIN)("goose-acp", () => {
           cwd,
           tools,
           choice,
-          systemPrompt: "You are a Buzz agent.",
+          systemPrompt: "You are a Colmenis agent.",
           platform: [
             { type: "platform", name: "developer" },
             { type: "platform", name: "summon" },
@@ -1108,7 +1108,7 @@ describe.skipIf(!BIN)("goose-acp", () => {
         cwd: ordinary.cwd,
         tools: ordinary.tools,
         choice,
-        systemPrompt: "You are a Buzz agent.",
+        systemPrompt: "You are a Colmenis agent.",
         tags: sessionTags(agent, conversation),
       });
       saved = session.id;
@@ -1155,7 +1155,10 @@ describe.skipIf(!BIN)("goose-acp", () => {
               serve,
               onProcess,
             }),
-          launch: async () => ({ cwd, systemPrompt: "You are a Buzz agent." }),
+          launch: async () => ({
+            cwd,
+            systemPrompt: "You are a Colmenis agent.",
+          }),
           tools: async (_conversation, message) =>
             respond(undefined, {}, message),
           provider: "databricks",

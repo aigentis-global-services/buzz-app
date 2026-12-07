@@ -73,15 +73,15 @@ export type Settings = Readonly<{
 
 const NOTICE = "Not attributed in the agent gateway";
 export const UNREADABLE = `${NOTICE}: Claude didn't report its settings.`;
-export const UNAPPLIED = `${NOTICE}: Claude didn't confirm Buzz's header change, so it may send either the earlier or the new headers.`;
-export const STALE = `${NOTICE}: Claude didn't report its settings, so it may still send Buzz's earlier headers.`;
-export const MASKED = `${NOTICE}: Buzz removed its headers, but until the next turn Claude keeps its current custom headers even if its settings change.`;
-export const SHARED = `${NOTICE}: another flag setting now shares Claude's env with Buzz's headers, so Buzz left them rather than erase it.`;
+export const UNAPPLIED = `${NOTICE}: Claude didn't confirm Colmenis's header change, so it may send either the earlier or the new headers.`;
+export const STALE = `${NOTICE}: Claude didn't report its settings, so it may still send Colmenis's earlier headers.`;
+export const MASKED = `${NOTICE}: Colmenis removed its headers, but until the next turn Claude keeps its current custom headers even if its settings change.`;
+export const SHARED = `${NOTICE}: another flag setting now shares Claude's env with Colmenis's headers, so Colmenis left them rather than erase it.`;
 export const PROVIDER = `${NOTICE}: Claude is set to use another provider.`;
 export const ELSEWHERE = `${NOTICE}: Claude's own endpoint isn't the agent gateway.`;
 export const POLICY_HEADERS = `${NOTICE}: a managed Claude policy sets its custom headers.`;
-export const FOREIGN = `${NOTICE}: something other than Buzz set Claude's flag settings env, which Buzz's headers would replace.`;
-export const INHERITED = `${NOTICE}: Claude's custom headers come from the app's environment, which Buzz can't read to keep them.`;
+export const FOREIGN = `${NOTICE}: something other than Colmenis set Claude's flag settings env, which Colmenis's headers would replace.`;
+export const INHERITED = `${NOTICE}: Claude's custom headers come from the app's environment, which Colmenis can't read to keep them.`;
 export const PROTECTED = `${NOTICE}: protected Claude agents keep their own pinned launch.`;
 /** A shared-contract refusal (binding or context) as this turn's notice. */
 export const refused = (message: string) => `${NOTICE}: ${message}`;

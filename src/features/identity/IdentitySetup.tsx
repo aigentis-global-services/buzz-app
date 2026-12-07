@@ -88,7 +88,7 @@ export function IdentitySetup({
                 disabled={state.busy}
                 onClick={() => void identity.importLegacy()}
               >
-                Continue with your Buzz identity
+                Continue with your Colmenis identity
               </Button>
             )}
             <Button
@@ -146,7 +146,9 @@ export function IdentitySetup({
       >
         <div className={importing ? styles.importContent : styles.setupContent}>
           <h1 id="identity-setup-title" className="text-heading">
-            {importing ? "Use your existing identity" : "Your Buzz identity"}
+            {importing
+              ? "Use your existing identity"
+              : "Your Colmenis identity"}
           </h1>
           {state.status === "loading" ? (
             <p role="status">Opening your saved identity…</p>
@@ -185,7 +187,7 @@ export function IdentitySetup({
                   <Field
                     label="Private key (nsec)"
                     controlId="import-nsec"
-                    description="Copy this from Identity details in your old Buzz app. Never share it with anyone."
+                    description="Copy this from Identity details in your old Colmenis app. Never share it with anyone."
                   >
                     <Input
                       autoFocus

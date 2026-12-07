@@ -648,7 +648,7 @@ mod tests {
         fs::write(&path, r#"{"version": 2}"#).unwrap();
         assert_eq!(
             load(root.path(), None).describe(None, home.path()).unwrap(),
-            format!("File: {} (unusable: Unsupported version; this Buzz reads version 1)\nRules, in the order they are tried:\n{built_in_line}\n", path.display())
+            format!("File: {} (unusable: Unsupported version; this Colmenis reads version 1)\nRules, in the order they are tried:\n{built_in_line}\n", path.display())
         );
         assert_eq!(
             load(root.path(), Some("relative.json".into())).describe(None, home.path()).unwrap(),

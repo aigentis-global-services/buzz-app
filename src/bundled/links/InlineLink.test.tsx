@@ -21,7 +21,7 @@ function textOf(markup: string) {
 const docHref =
   "buzz://plugin?id=com.squareup.docs&page=docs&route.view=doc&route.community=https%3A%2F%2Fexample.com&route.channel=11111111-1111-4111-8111-111111111111&route.id=22222222-2222-4222-8222-222222222222";
 
-it("claims recognised services and Buzz entities by default and unknown websites as a catch-all", () => {
+it("claims recognised services and Colmenis entities by default and unknown websites as a catch-all", () => {
   let renderer: LinkRenderer | undefined;
   apply({
     conversation: { registerLink: (value: LinkRenderer) => (renderer = value) },
@@ -35,7 +35,7 @@ it("claims recognised services and Buzz entities by default and unknown websites
   expect(order("https://example.com/")).toBe(100);
 });
 
-it("identifies exact GitHub hosts, ordinary websites, and Buzz entity links", () => {
+it("identifies exact GitHub hosts, ordinary websites, and Colmenis entity links", () => {
   expect(linkKind("https://github.com/block/buzz")).toBe("github");
   expect(linkKind("https://github.com.example.com/block/buzz")).toBe("web");
   expect(linkKind("https://example.com/github.com")).toBe("web");
@@ -66,11 +66,11 @@ it.each([
   [
     "buzz://plugin?id=com.example.catalog&page=detail",
     "buzz",
-    "Buzz",
+    "Colmenis",
     "message-circle",
   ],
 ])(
-  "renders semantic Buzz labels and icons for %s",
+  "renders semantic Colmenis labels and icons for %s",
   (href, kind, label, icon) => {
     const html = renderToStaticMarkup(<InlineLink href={href} />);
     expect(html).toContain(`data-link-kind="${kind}"`);

@@ -19,7 +19,7 @@ const history = (page) =>
   page.getByRole("region", { name: "Channel message history" });
 const notice = (page) =>
   page.getByRole("dialog", {
-    name: "Buzz is having trouble connecting",
+    name: "Colmenis is having trouble connecting",
     exact: true,
   });
 const heads = (app, channel) =>

@@ -82,7 +82,7 @@ export function UsesLine({
         <>
           {" "}
           <span className="mt-1 block text-body-sm">
-            {`Buzz’s usual pick, ${skipped}, isn’t set up on this computer, so this agent uses ${candidate.label}.`}
+            {`Colmenis’s usual pick, ${skipped}, isn’t set up on this computer, so this agent uses ${candidate.label}.`}
           </span>
         </>
       )}

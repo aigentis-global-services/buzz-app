@@ -469,7 +469,7 @@ it("edits the device list when no agent is named", async () => {
   ).toBeInTheDocument();
 });
 
-it("restarting every agent asks first, then reloads Buzz", async () => {
+it("restarting every agent asks first, then reloads Colmenis", async () => {
   const user = userEvent.setup();
   const reload = vi.fn();
   vi.stubGlobal("location", { ...window.location, reload });

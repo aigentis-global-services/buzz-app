@@ -9,9 +9,11 @@ test("selected author remains a removable chip through typing and date completio
   app,
 }) => {
   await page.goto(app.origin);
-  await page.getByRole("button", { name: "Search Buzz", exact: true }).click();
-  const dialog = page.getByRole("dialog", { name: "Search Buzz" });
-  const input = dialog.getByRole("combobox", { name: "Search Buzz" });
+  await page
+    .getByRole("button", { name: "Search Colmenis", exact: true })
+    .click();
+  const dialog = page.getByRole("dialog", { name: "Search Colmenis" });
+  const input = dialog.getByRole("combobox", { name: "Search Colmenis" });
   await input.fill("from:@fixture");
   await dialog
     .getByRole("group", { name: "People" })
@@ -97,9 +99,11 @@ test("replacing a standalone author chip leaves no hidden operand", async ({
   app,
 }) => {
   await page.goto(app.origin);
-  await page.getByRole("button", { name: "Search Buzz", exact: true }).click();
-  const dialog = page.getByRole("dialog", { name: "Search Buzz" });
-  const input = dialog.getByRole("combobox", { name: "Search Buzz" });
+  await page
+    .getByRole("button", { name: "Search Colmenis", exact: true })
+    .click();
+  const dialog = page.getByRole("dialog", { name: "Search Colmenis" });
+  const input = dialog.getByRole("combobox", { name: "Search Colmenis" });
   const person = dialog
     .getByRole("group", { name: "People" })
     .getByRole("option", { name: /Fixture Reader/ });

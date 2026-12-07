@@ -974,10 +974,10 @@ pub(crate) async fn relay_agent_library(
     let viewer = host.with_key(|_, viewer| Ok(viewer.to_owned())).await?;
     let agents = state
         .agents()
-        .map_err(|_| "Current Buzz library unavailable")?;
+        .map_err(|_| "Current Colmenis library unavailable")?;
     tauri::async_runtime::spawn_blocking(move || read_agent_library(&agents, &community, &viewer))
         .await
-        .map_err(|_| "Current Buzz library unavailable".to_owned())?
+        .map_err(|_| "Current Colmenis library unavailable".to_owned())?
 }
 
 /// Public display metadata for the identities Agents saved, read through their
@@ -999,14 +999,14 @@ fn read_agent_library(agents: &AppAgents, community: &str, viewer: &str) -> Resu
     let destination = destination.as_str().trim_end_matches('/');
     let rows = agents
         .list()
-        .map_err(|_| "Current Buzz library unavailable")?;
+        .map_err(|_| "Current Colmenis library unavailable")?;
     let mut identities = Vec::new();
     let mut keys = HashSet::new();
     for agent in rows.into_iter().filter(|agent| {
         !agent.deleted && !agent.joining && agent.owner == viewer && agent.relay == destination
     }) {
         if !key(&agent.pubkey) || agent.name.encode_utf16().count() > 256 {
-            return Err("Current Buzz library unavailable".into());
+            return Err("Current Colmenis library unavailable".into());
         }
         let avatar = agent.picture.as_deref().and_then(|source| {
             let source = source.trim();

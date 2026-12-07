@@ -45,7 +45,7 @@ it("says an unreadable saved sign-in is not a permissions problem, and that sign
   );
   const alert = screen.getByRole("alert");
   expect(alert).toHaveTextContent(
-    "Buzz can’t read its saved sign-in for this server, and signing in again may not replace it. If this keeps happening, contact support.",
+    "Colmenis can’t read its saved sign-in for this server, and signing in again may not replace it. If this keeps happening, contact support.",
   );
   expect(alert).not.toHaveTextContent("credential permissions");
   expect(alert).not.toHaveTextContent("storage-corrupt");
@@ -355,7 +355,7 @@ it.each([
       />,
     );
     expect(screen.getByRole("alert")).toHaveTextContent(
-      "Buzz couldn’t confirm your organization sign-in for this community.",
+      "Colmenis couldn’t confirm your organization sign-in for this community.",
     );
     expect(screen.getByText(new RegExp(hint))).toHaveTextContent(
       "Check your date and time settings.",

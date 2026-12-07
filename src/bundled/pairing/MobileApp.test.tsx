@@ -116,7 +116,7 @@ function pairing() {
   };
 }
 
-const GET_THE_APP = { name: "Get Buzz on your phone" };
+const GET_THE_APP = { name: "Get Colmenis on your phone" };
 const PAIR = { name: "Pair mobile" };
 
 function renderCard(
@@ -151,7 +151,7 @@ it("when this key is the account's backed-up key, says to get the app and sign i
   expect(check).toHaveBeenCalledExactlyOnceWith(viewer);
   expect(
     screen.getByText(
-      "Install Buzz on your phone, then sign in with Builderlab as you@example.com.",
+      "Install Colmenis on your phone, then sign in with Builderlab as you@example.com.",
     ),
   ).toBeTruthy();
   expect(
@@ -165,14 +165,14 @@ it("when this key is the account's backed-up key, says to get the app and sign i
       .getAttribute("href"),
   ).toBe("https://apps.example.com/android");
   const ios = await screen.findByAltText(
-    "Scan with your phone to get Buzz from the App Store",
+    "Scan with your phone to get Colmenis from the App Store",
   );
   expect(decodeURIComponent(ios.getAttribute("src") ?? "")).toContain(
     'data-value="https://apps.example.com/ios"',
   );
   expect(
     await screen.findByAltText(
-      "Scan with your phone to get Buzz from Google Play",
+      "Scan with your phone to get Colmenis from Google Play",
     ),
   ).toBeTruthy();
   expect(screen.queryByText(/pair/i)).toBeNull();
@@ -266,7 +266,7 @@ it("without store links, gives the same instructions without links", async () =>
   renderCard(session("signed-in"), []);
   expect(
     await screen.findByText(
-      "Install Buzz on your phone from its app store, then sign in with Builderlab as you@example.com.",
+      "Install Colmenis on your phone from its app store, then sign in with Builderlab as you@example.com.",
     ),
   ).toBeTruthy();
   expect(screen.queryByRole("link")).toBeNull();
@@ -325,7 +325,7 @@ it("draws store codes in the color mode's variant and redraws them when it chang
   document.documentElement.dataset.colorMode = "dark";
   try {
     renderCard(session("signed-in"), stores.slice(0, 1));
-    const alt = "Scan with your phone to get Buzz from the App Store";
+    const alt = "Scan with your phone to get Colmenis from the App Store";
     const variant = () =>
       decodeURIComponent(screen.getByAltText(alt).getAttribute("src") ?? "");
     await screen.findByAltText(alt);

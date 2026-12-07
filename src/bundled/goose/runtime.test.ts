@@ -72,7 +72,7 @@ describe("sessionTitle", () => {
     expect(sessionTitle("Ada", "#general", "0123456789abcdef")).toBe(
       "Ada · #general · 01234567",
     );
-    expect(sessionTitle(undefined, "DM")).toBe("Buzz agent · DM");
+    expect(sessionTitle(undefined, "DM")).toBe("Colmenis agent · DM");
   });
 
   it("keeps the root when a long name is cut", () => {
@@ -433,7 +433,7 @@ it("reads a protected Goose file under containment and reviews the captured text
   }
 });
 
-it("leaves a protected Buzz tool call to Goose's own tool review", async () => {
+it("leaves a protected Colmenis tool call to Goose's own tool review", async () => {
   const check = vi.fn<AgentProtection["check"]>().mockResolvedValue();
   const protection: AgentProtection = {
     key: "policy",
@@ -1270,7 +1270,7 @@ describe("GooseRuntime", () => {
     expect(JSON.stringify(reply)).toContain("turn has ended");
   });
 
-  it("answers a watch's or timer's Buzz calls while it runs, and none once it is stopped", async () => {
+  it("answers a watch's or timer's Colmenis calls while it runs, and none once it is stopped", async () => {
     let release: (() => void) | undefined;
     let entered!: () => void;
     const reading = new Promise<void>((resolve) => {
@@ -1850,7 +1850,7 @@ describe("GooseRuntime", () => {
       expect(published).toEqual([]);
     });
 
-    it("reads a file a tool names from the folder, also while Buzz reconnects", async () => {
+    it("reads a file a tool names from the folder, also while Colmenis reconnects", async () => {
       const { agentStore, deliver, goose, readFile, offline } = setup({
         hold: true,
       });
@@ -1873,7 +1873,7 @@ describe("GooseRuntime", () => {
       ]);
     });
 
-    it("starts a turn while Buzz reconnects in its folder, and routes one that comes then once it is back", async () => {
+    it("starts a turn while Colmenis reconnects in its folder, and routes one that comes then once it is back", async () => {
       const {
         agentStore,
         core,
@@ -1919,7 +1919,7 @@ describe("GooseRuntime", () => {
       expect(published).toEqual([]);
     });
 
-    it("answers a Solo chat that writes while Buzz reconnects in its own conversation", async () => {
+    it("answers a Solo chat that writes while Colmenis reconnects in its own conversation", async () => {
       const { agentStore, deliver, goose, listening, offline, online } = setup({
         resolveDirectory: folders(),
         solo: new Set([channel]),
@@ -2067,7 +2067,7 @@ describe("GooseRuntime", () => {
     await team.deliver(message("1", "@Gander hi"), { named: vi.fn() });
     await flush(100);
     expect(team.goose()?.opened[0]?._meta).toMatchObject({
-      sessionTitle: "Buzz agent · #general · 11111111",
+      sessionTitle: "Colmenis agent · #general · 11111111",
       // goose finds the conversation's sessions by these.
       tags: {
         "buzz.agent": self,
@@ -5413,7 +5413,7 @@ describe("goose turns through the agent gateway", () => {
   const root = message("1", "Howzit");
   const key = `${channel}/${root.id}`;
 
-  it("answers a forwarded turn's Buzz tool calls while it runs, and not after", async () => {
+  it("answers a forwarded turn's Colmenis tool calls while it runs, and not after", async () => {
     const write = vi.fn();
     const tool: AddedTool = {
       name: "fixture_save",
@@ -5446,7 +5446,7 @@ describe("goose turns through the agent gateway", () => {
       goose.turns[0]?.finish();
       await vi.waitFor(() => expect(g.calls).toContain("close 1"));
       // Its goose and Buzz tools' server are gone with it.
-      await expect(call()).rejects.toThrow("No Buzz MCP server");
+      await expect(call()).rejects.toThrow("No Colmenis MCP server");
       expect(write).toHaveBeenCalledTimes(1);
     } finally {
       f.runtime.dispose();
@@ -5545,7 +5545,7 @@ describe("goose turns through the agent gateway", () => {
 
   it("refuses a turn it can't forward, visibly and before anything spawns", async () => {
     const refusals: [Parameters<typeof setup>[0], string][] = [
-      [{ provider: "databricks" }, "Buzz couldn't start forwarding"],
+      [{ provider: "databricks" }, "Colmenis couldn't start forwarding"],
     ];
     for (const [options, error] of refusals) {
       const f = setup(options);
@@ -6017,7 +6017,7 @@ describe("goose turns through the agent gateway", () => {
         await expect(
           f.runtime.session(agent, place, "compact"),
         ).rejects.toThrow(
-          "Couldn't compact through the agent gateway: Buzz couldn't reach the gateway.",
+          "Couldn't compact through the agent gateway: Colmenis couldn't reach the gateway.",
         );
         for (const reason of ["auth", "readiness_pending"] as const) {
           route = { ...blocked, reason, message: `Gateway ${reason}` };
@@ -6430,7 +6430,7 @@ describe("goose turns through the agent gateway", () => {
     }
   });
 
-  it("holds a server in the shared pool for a forwarded turn's Buzz tools until it closes", async () => {
+  it("holds a server in the shared pool for a forwarded turn's Colmenis tools until it closes", async () => {
     const g = gateway();
     const f = setup({ forwarding: g.forwarding, hold: true });
     const before = SHARED_POOL.size;

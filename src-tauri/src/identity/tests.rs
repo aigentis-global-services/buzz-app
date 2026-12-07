@@ -52,7 +52,7 @@ impl Store for Arc<Memory> {
             .clone()
             .map(Zeroizing::new)
             .ok_or_else(|| LegacyHumanError {
-                message: "No identity from the earlier Buzz app was found".into(),
+                message: "No identity from the earlier Colmenis app was found".into(),
                 transient: false,
             })
     }

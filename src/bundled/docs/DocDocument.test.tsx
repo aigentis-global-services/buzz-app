@@ -688,7 +688,7 @@ it("shows the retained title to a reader and keeps the body in revision history"
   ).toBeNull();
 });
 
-it("keeps formatted Buzz conversation links and Page navigation through the shared Markdown owner", async () => {
+it("keeps formatted Colmenis conversation links and Page navigation through the shared Markdown owner", async () => {
   const f = await workspaceFixture();
   const doc = f.seed("Target", "Body");
   const openPage = vi.fn();

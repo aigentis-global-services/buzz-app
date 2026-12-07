@@ -99,7 +99,7 @@ function saved(identity: Identity) {
 function vacant(identity: Identity) {
   if (identity.snapshot().status === "ready")
     throw new Error(
-      "This computer already has a different Buzz key. Sign out of Buzz on this computer first, or use a different account.",
+      "This computer already has a different Colmenis key. Sign out of Colmenis on this computer first, or use a different account.",
     );
 }
 

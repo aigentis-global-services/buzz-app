@@ -898,7 +898,7 @@ test("a pressed Copy link holds its toolbar open through a slow write and its ch
 
 // Browser-only: clipboard -> rendered Markdown -> cross-conversation navigation
 // must finish with the actual virtual row visible and focused.
-test("copied Buzz links and the desktop alias reveal their destination from a conversation", async ({
+test("copied Colmenis links and the desktop alias reveal their destination from a conversation", async ({
   page,
   app,
 }) => {

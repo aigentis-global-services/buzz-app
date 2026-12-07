@@ -62,7 +62,7 @@ it("sent keeps own accepted messages, newest first, and finds each thread's root
   ).toHaveLength(100);
 });
 
-it("follows Buzz's thread-reference rule: last marked root and reply win, and a lone root is top-level", () => {
+it("follows Colmenis's thread-reference rule: last marked root and reply win, and a lone root is top-level", () => {
   const parent = "f".repeat(64);
   const other = "9".repeat(64);
   const sent = sentEntries(
@@ -116,7 +116,7 @@ it("follows Buzz's thread-reference rule: last marked root and reply win, and a 
   expect(index.byThread.get(root)).toBeUndefined();
 });
 
-it("shows sent messages as they read now: latest edit, deletions dropped, in Buzz's millisecond order", () => {
+it("shows sent messages as they read now: latest edit, deletions dropped, in Colmenis's millisecond order", () => {
   const at = 5000;
   const a = "1".repeat(64);
   const b = "2".repeat(64);

@@ -163,7 +163,7 @@ it("rejects saturation instead of admitting unchecked native actions", async () 
   await f.bridge.close();
 });
 
-it("keeps an explained model-input denial for Buzz, never for the runtime", async () => {
+it("keeps an explained model-input denial for Colmenis, never for the runtime", async () => {
   const check = vi.fn<AgentProtection["check"]>();
   const f = await fixture(check);
   const ask = (kind: string, session = "native-session") =>

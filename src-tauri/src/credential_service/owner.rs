@@ -8,7 +8,7 @@ use buzz_agent_controller::{bounded, framed, CANVAS_MAX_EVENT_BYTES};
 use serde_json::json;
 use std::net::SocketAddr;
 
-const STARTING: &str = "Buzz is still starting; retry shortly";
+const STARTING: &str = "Colmenis is still starting; retry shortly";
 
 impl CredentialService {
     /// The human paired tools act as, once the key and NIP-FI are settled.

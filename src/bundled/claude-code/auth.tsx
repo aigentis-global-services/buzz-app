@@ -23,7 +23,7 @@ const NO_KEY =
   "Claude needs an Anthropic API key. Add one in Settings → Claude.";
 /** What setup says while Claude has no working setup: either way works. */
 export const CONNECT =
-  "Buzz can help you configure your Claude setup with an API key, or use the Claude CLI to configure your own connection and refresh Buzz.";
+  "Colmenis can help you configure your Claude setup with an API key, or use the Claude CLI to configure your own connection and refresh Colmenis.";
 /** What setup says first: the key is one for all of Claude, not per agent. */
 export const KEY_ONCE = `${CONNECT} Create a key at console.anthropic.com and paste it below.`;
 const REJECTED_KEY =
@@ -574,7 +574,7 @@ function KeyForm({
       label={replace ? "Replace API key" : "Anthropic API key"}
       description={
         replace
-          ? "Create a key at console.anthropic.com. Buzz keeps it securely on this computer and gives it only to Claude, so commands your Claude agents run can read it."
+          ? "Create a key at console.anthropic.com. Colmenis keeps it securely on this computer and gives it only to Claude, so commands your Claude agents run can read it."
           : "Your key will be stored securely on this computer."
       }
       value={key}

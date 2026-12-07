@@ -201,7 +201,7 @@ export class FederatedIdentityService
   };
   private async operation(command: string, args?: InvokeArgs) {
     if (!nativeIdentityEnabled() || this.shared.closed)
-      throw new Error("Federated identity requires Buzz desktop");
+      throw new Error("Federated identity requires Colmenis desktop");
     const epoch = this.shared.epoch;
     try {
       const snapshot = await (args
@@ -226,7 +226,7 @@ export class FederatedIdentityService
   }
   async cancelSignIn() {
     if (!nativeIdentityEnabled() || this.shared.closed)
-      throw new Error("Federated identity requires Buzz desktop");
+      throw new Error("Federated identity requires Colmenis desktop");
     await invoke("federated_identity_cancel_sign_in");
     await this.operation("federated_identity_snapshot");
   }
@@ -354,7 +354,7 @@ export async function askAgain(relay: string) {
 
 async function communityRequiresSignIn(relay: string) {
   if (!nativeIdentityEnabled())
-    throw new Error("Federated identity requires Buzz desktop");
+    throw new Error("Federated identity requires Colmenis desktop");
   try {
     return await invoke<boolean>("federated_identity_requires", { relay });
   } catch (error) {
@@ -422,7 +422,7 @@ class CommunitySession implements FederatedIdentity {
   };
   private async operation(command: string, args?: { revision?: string }) {
     if (!nativeIdentityEnabled())
-      throw new Error("Federated identity requires Buzz desktop");
+      throw new Error("Federated identity requires Colmenis desktop");
     const epoch = this.epoch;
     try {
       const snapshot = await invoke<SessionSnapshot>(command, {

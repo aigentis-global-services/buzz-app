@@ -24,7 +24,7 @@ export type ExternalScope = "read" | "post" | "create" | "agent";
 export const fullAgentAccess = (scopes: readonly ExternalScope[]) =>
   scopes.length === 1 && scopes[0] === "agent";
 export const legacyRequest =
-  "This app asks for limited access, which Buzz no longer grants. Update the app, then start setup again.";
+  "This app asks for limited access, which Colmenis no longer grants. Update the app, then start setup again.";
 export type ExternalAuthorization = McpAuthorization &
   Readonly<{
     version: 1 | 2;
@@ -452,7 +452,7 @@ export function createExternalApps() {
           update({ ...state, grant: { ...grant, phase: "ended" } });
         });
         if (!result.authorize)
-          throw new Error("This Buzz host cannot authorize external apps.");
+          throw new Error("This Colmenis host cannot authorize external apps.");
         try {
           await result.authorize(nativeRequest(pending.request));
         } finally {

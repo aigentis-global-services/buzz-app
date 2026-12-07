@@ -72,7 +72,7 @@ it("offers first-agent creation without automatically opening its dialog", async
   ).toBeVisible();
   expect(
     screen.getByText(
-      "Buzz is better with your agents. Create one to get started.",
+      "Colmenis is better with your agents. Create one to get started.",
     ),
   ).toBeVisible();
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();

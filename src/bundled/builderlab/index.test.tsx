@@ -576,7 +576,7 @@ it.each([true, false])(
         ).toBeEnabled(),
       );
       expect(
-        screen.getByRole("img", { name: "Buzz identity connected" }),
+        screen.getByRole("img", { name: "Colmenis identity connected" }),
       ).toBeVisible();
       expect(
         screen.getAllByRole("button", {
@@ -1839,7 +1839,7 @@ it("uses one development-server login for the Settings account, hosting and remo
     expect(await screen.findByText("0 of 1 communities used")).toBeVisible();
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(
-      screen.getByRole("img", { name: "Buzz identity connected" }),
+      screen.getByRole("img", { name: "Colmenis identity connected" }),
     ).toBeVisible();
     await userEvent.click(
       screen.getByRole("button", { name: "Back to Builderlab" }),

@@ -57,7 +57,7 @@ export function ChangesetPanel({
   if (!link || !found)
     return (
       <p className={panelHeading ? "m-0 px-4" : undefined} role="alert">
-        This changeset was recorded in another Buzz.
+        This changeset was recorded in another Colmenis.
       </p>
     );
   const pending = listed.error === undefined && !files;

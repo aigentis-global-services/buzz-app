@@ -276,7 +276,7 @@ test("settings share a centered, bounded column and keep controls contained acro
     exact: true,
   });
   const copyId = identity.getByRole("button", {
-    name: "Copy Buzz ID",
+    name: "Copy Colmenis ID",
     exact: true,
   });
   await expect(copyId).toBeVisible();
@@ -293,7 +293,7 @@ test("settings share a centered, bounded column and keep controls contained acro
   await copyId.click();
   await expect(page.getByText(/Select it and copy manually/)).toBeVisible();
   // The card abbreviates the ID; clipboard failure exposes the full value below it.
-  const publicKey = identity.getByText(/^Full Buzz ID:/).locator("code");
+  const publicKey = identity.getByText(/^Full Colmenis ID:/).locator("code");
   const key = npubEncode(app.viewer);
   await expect(publicKey).toHaveText(key);
   await publicKey.click();

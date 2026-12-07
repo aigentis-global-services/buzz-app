@@ -138,7 +138,7 @@ mod platform {
                 "Keychain access was denied. Allow access and retry"
             }
             Error::Denied => "Secure storage access was denied. Allow access and retry",
-            Error::Busy => "Another Buzz app is using secure storage. Retry shortly",
+            Error::Busy => "Another Colmenis app is using secure storage. Retry shortly",
             Error::Corrupt | Error::Ambiguous => "The saved key is damaged",
             _ if cfg!(target_os = "macos") => "The Keychain is unavailable",
             _ => "Secure storage is unavailable. Unlock it and retry",

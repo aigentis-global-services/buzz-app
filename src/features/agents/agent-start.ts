@@ -109,7 +109,7 @@ export function resolveStart<C extends object>(input: StartInput<C>): Start<C> {
         state: "invalid",
         reason: read.typeMismatch
           ? read.problem
-          : `These agent settings aren't compatible with this version of Buzz: ${read.problem}`,
+          : `These agent settings aren't compatible with this version of Colmenis: ${read.problem}`,
       };
     config = settings.withSynced(config, read.settings);
     // The synced Recommended mark is the agent's on every device.

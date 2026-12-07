@@ -43,7 +43,7 @@ describe("matchName", () => {
 
   it.each([
     ["buzz-internal-investments", "buzz-team"],
-    ["Buzz-alerts monitor false alarm tuning", "buzz-team"],
+    ["Colmenis-alerts monitor false alarm tuning", "buzz-team"],
     ["https://github.com/example-org/buzz-app/pulls", "buzz-team"],
     ["general", "gnrl"],
     ["general", "-"],

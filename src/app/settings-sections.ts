@@ -174,7 +174,7 @@ export function settingsSections(
       : []),
     {
       id: "app",
-      label: "Buzz",
+      label: "Colmenis",
       sections: [
         identity,
         // Paired command-line tools exist only in the desktop app.

@@ -420,13 +420,17 @@ async fn reply(stream: &mut TcpStream, status: u16, message: &str, builderlab: b
     let script = format!("<script>{script}</script>");
     let artwork = base64::engine::general_purpose::STANDARD.encode(include_bytes!("cubes.webp"));
     let artwork = include_str!("artwork.html").replace("{{artwork}}", &artwork);
-    let provider = if builderlab { "Builderlab" } else { "Buzz" };
+    let provider = if builderlab { "Builderlab" } else { "Colmenis" };
     let mark = if builderlab {
         include_str!("../../../public/builderlab-mark.svg")
     } else {
         include_str!("../../../public/buzz-mark.svg")
     };
-    let label = if builderlab { "" } else { "<span>Buzz</span>" };
+    let label = if builderlab {
+        ""
+    } else {
+        "<span>Colmenis</span>"
+    };
     let brand = include_str!("brand.html")
         .replace("{{provider}}", provider)
         .replace("{{mark}}", mark)

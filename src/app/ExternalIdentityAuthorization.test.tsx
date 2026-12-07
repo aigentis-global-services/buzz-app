@@ -142,7 +142,7 @@ it("refuses an ownership proof from a different signed-in owner", async () => {
   );
   await approve(user);
   expect(await screen.findByRole("alert")).toHaveTextContent(
-    "Your Buzz identity changed",
+    "Your Colmenis identity changed",
   );
   expect(screen.queryByLabelText("Ownership proof")).not.toBeInTheDocument();
 });
@@ -189,7 +189,7 @@ it("shows the exact identity and agent-control permission before signing, and ca
   await user.type(screen.getByLabelText("Application public key (hex)"), agent);
   await user.click(screen.getByRole("button", { name: "Authorize identity" }));
   expect(screen.getByRole("alertdialog")).toHaveAccessibleDescription(
-    /directing your Buzz coding agents to run commands as you/,
+    /directing your Colmenis coding agents to run commands as you/,
   );
   expect(screen.getByLabelText("Application identity (npub)")).toHaveValue(
     npubEncode(agent),

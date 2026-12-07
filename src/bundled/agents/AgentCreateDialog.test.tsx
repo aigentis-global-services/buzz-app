@@ -2182,7 +2182,7 @@ describe("Recommended setup", () => {
     expect(await within(automatic).findByText("Model B · High")).toBeVisible();
     expect(
       await screen.findByText(
-        "Buzz’s usual pick, Codex, isn’t set up on this computer, so this agent uses Model B.",
+        "Colmenis’s usual pick, Codex, isn’t set up on this computer, so this agent uses Model B.",
       ),
     ).toBeInTheDocument();
     await user.keyboard("{Escape}");

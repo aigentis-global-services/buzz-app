@@ -403,7 +403,7 @@ it("starts a session at the conversation's first entry", () => {
 
 it("shows a noted request's notice once, beside its turn's own outcome", () => {
   const NOTICE =
-    "Ran without the agent gateway: Buzz couldn't reach the gateway.";
+    "Ran without the agent gateway: Colmenis couldn't reach the gateway.";
   const noted = (entry: PiEntry): PiEntry => ({ ...entry, notice: NOTICE });
   const steer = steerPrompt(event("and this"));
   const turns = piTurns(
@@ -447,7 +447,7 @@ it("shows a noted request's notice once, beside its turn's own outcome", () => {
 
 it("shows a noted turn that failed before Pi had its prompt, with its notice and failure", () => {
   const NOTICE =
-    "Ran without the agent gateway: Buzz couldn't reach the gateway.";
+    "Ran without the agent gateway: Colmenis couldn't reach the gateway.";
   const turns = piTurns(
     [
       user(1, event("earlier")),
@@ -474,7 +474,7 @@ it("shows a noted turn that failed before Pi had its prompt, with its notice and
 
 it("keeps a run's answers, tools and steers on its own turn when a noted wake fails beside it", () => {
   const NOTICE =
-    "Ran without the agent gateway: Buzz couldn't reach the gateway.";
+    "Ran without the agent gateway: Colmenis couldn't reach the gateway.";
   const ERROR = "This agent has no model.";
   const turns = piTurns(
     [

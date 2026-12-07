@@ -60,7 +60,9 @@ it("offers tools and custom, disclosing each tool’s access before creation", (
   ).toBeEnabled();
   expect(screen.queryByText("Emoji maker")).not.toBeInTheDocument();
   expect(
-    screen.getAllByText(/shell and files on this machine, plus Buzz access/),
+    screen.getAllByText(
+      /shell and files on this machine, plus Colmenis access/,
+    ),
   ).toHaveLength(2);
   expect(screen.getAllByText(/Chat: no tools/)).toHaveLength(2);
   expect(screen.getByRole("region", { name: "Tools" })).toBeInTheDocument();

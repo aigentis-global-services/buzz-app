@@ -173,7 +173,7 @@ it("counts agent replies and patches, and leaves out replies their author delete
   ).toEqual([agentReply.id, patch.id, kept.id]);
 });
 
-it("uses the author Buzz shows for relay-signed messages, and keeps the signer for deletions", () => {
+it("uses the author Colmenis shows for relay-signed messages, and keeps the signer for deletions", () => {
   const mine = first(sentEntries([event({ tags: inThread })], viewer));
   const yours = event({
     id: "1".repeat(64),

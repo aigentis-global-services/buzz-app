@@ -111,7 +111,7 @@ it("disables only the switch while Desktop alerts are off, so the row still open
     "aria-disabled",
     "true",
   );
-  const input = screen.getByRole("combobox", { name: "Search Buzz" });
+  const input = screen.getByRole("combobox", { name: "Search Colmenis" });
   expect(input).toHaveAttribute("aria-activedescendant", row.id);
   fireEvent.keyDown(input, { key: "Enter" });
   expect(open).toHaveBeenCalledWith({
@@ -125,7 +125,7 @@ it("disables only the switch while Desktop alerts are off, so the row still open
 it("retains inline matches and keyboard selection when conversation results arrive", () => {
   const { Palette, open } = fixture();
   const { rerender } = render(<Palette />);
-  const input = screen.getByRole("combobox", { name: "Search Buzz" });
+  const input = screen.getByRole("combobox", { name: "Search Colmenis" });
   const selected = input.getAttribute("aria-activedescendant");
   rerender(
     <Palette
@@ -251,7 +251,7 @@ it.each(["Enter", "shortcut", "title"])(
       );
     }
     render(<Palette />);
-    const input = screen.getByRole("combobox", { name: "Search Buzz" });
+    const input = screen.getByRole("combobox", { name: "Search Colmenis" });
     if (action === "title") fireEvent.click(screen.getByText("Example"));
     else
       fireEvent.keyDown(
@@ -291,7 +291,7 @@ it("announces selected rows and lets arrows leave inline switches", () => {
   ).toBe(true);
   const row = screen.getByRole("row", { name: "Sound — Notifications" });
   expect(row).toHaveAttribute("aria-selected", "true");
-  const input = screen.getByRole("combobox", { name: "Search Buzz" });
+  const input = screen.getByRole("combobox", { name: "Search Colmenis" });
   expect(input).toHaveAttribute("aria-activedescendant", row.id);
   const toggle = screen.getByRole("switch", { name: "Sound" });
   toggle.focus();
@@ -464,11 +464,11 @@ function sections({
 }
 
 it.each([
-  ["shortcuts", "Shortcuts", "Buzz", "shortcuts"],
-  ["identity", "Identity", "Buzz", "identity"],
+  ["shortcuts", "Shortcuts", "Colmenis", "shortcuts"],
+  ["identity", "Identity", "Colmenis", "identity"],
   ["profile", "Profile", "Community", "profile"],
-  ["agent setup", "Agent setup", "Buzz", "agents"],
-  ["software updates", "Software updates", "Buzz", "updates"],
+  ["agent setup", "Agent setup", "Colmenis", "agents"],
+  ["software updates", "Software updates", "Colmenis", "updates"],
 ])(
   "lists the %s section under Settings and opens it on Enter or click",
   (query, label, group, id) => {
@@ -478,7 +478,7 @@ it.each([
       screen.getByRole("group", { name: "Settings" }),
     ).getByRole("option");
     expect(row.textContent).toBe(label + group);
-    const input = screen.getByRole("combobox", { name: "Search Buzz" });
+    const input = screen.getByRole("combobox", { name: "Search Colmenis" });
     expect(input).toHaveAttribute("aria-activedescendant", row.id);
     fireEvent.keyDown(input, { key: "Enter" });
     expect(openSection).toHaveBeenCalledExactlyOnceWith(id);
@@ -528,14 +528,14 @@ it("leads plugin switches with Manage plugins and notification switches with the
   ).toEqual(["Settings", "Plugins"]);
   expect(rows("Settings")).toEqual(["Manage plugins — Plugins"]);
   expect(rows("Plugins")[0]).toBe("Profiles — Other");
-  fireEvent.keyDown(screen.getByRole("combobox", { name: "Search Buzz" }), {
+  fireEvent.keyDown(screen.getByRole("combobox", { name: "Search Colmenis" }), {
     key: "Enter",
   });
   expect(openSection).toHaveBeenCalledExactlyOnceWith("plugins");
   expect(change).not.toHaveBeenCalled();
   view.rerender(<Palette query="notifications" />);
   expect(rows("Settings")).toEqual([
-    "Notifications — Buzz",
+    "Notifications — Colmenis",
     "Sound — Notifications",
     "Notify while viewing — Notifications",
   ]);
@@ -575,7 +575,7 @@ it("lists only Personal space and app sections without a selected community", ()
   const personal = sections({ selected: null, cards: settingsCards });
   expect(rows(personal, "profile")).toEqual(["ProfilePersonal space"]);
   expect(rows(personal, "pair mobile")).toEqual(["Pair mobilePersonal space"]);
-  expect(rows(personal, "shortcuts")).toEqual(["ShortcutsBuzz"]);
+  expect(rows(personal, "shortcuts")).toEqual(["ShortcutsColmenis"]);
   for (const query of ["local settings", "custom emoji", "leave"])
     expect(rows(personal, query)).toEqual([]);
 });

@@ -456,7 +456,7 @@ it("offers a direct history link for incompatible synced settings", async () => 
       agent: {
         ...agent,
         configProblem:
-          'These agent settings aren\'t compatible with this version of Buzz: Setting "scope" has an unsupported value',
+          'These agent settings aren\'t compatible with this version of Colmenis: Setting "scope" has an unsupported value',
       },
       type,
       openVersionHistory,
@@ -467,10 +467,10 @@ it("offers a direct history link for incompatible synced settings", async () => 
   );
   const alert = screen.getByRole("alert");
   expect(alert).toHaveTextContent(
-    'These agent settings aren\'t compatible with this version of Buzz: Setting "scope" has an unsupported value',
+    'These agent settings aren\'t compatible with this version of Colmenis: Setting "scope" has an unsupported value',
   );
   expect(alert).toHaveTextContent(
-    "Use a Buzz version that supports them, or open Previous Versions to look for a compatible revision.",
+    "Use a Colmenis version that supports them, or open Previous Versions to look for a compatible revision.",
   );
   const historyLink = screen.getByRole("button", { name: "Previous Versions" });
   expect(historyLink.closest("p")).toBe(alert);

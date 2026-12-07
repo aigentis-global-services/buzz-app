@@ -944,13 +944,13 @@ fn sign_release_from_store<K: AsRef<[u8]>>(
 ) -> Result<String> {
     use buzz_credential_store::Error;
     let bytes = read().map_err(|error| match error {
-        Error::Absent => "Set up your Buzz human identity in the desktop app before signing",
+        Error::Absent => "Set up your Colmenis human identity in the desktop app before signing",
         Error::Denied => "Secure storage access was denied; unlock it and retry signing",
         Error::Busy => "Secure storage is busy; retry signing shortly",
         Error::Corrupt | Error::Ambiguous => {
-            "Saved Buzz human identity is malformed; nothing was changed"
+            "Saved Colmenis human identity is malformed; nothing was changed"
         }
-        _ => "Saved Buzz human identity could not be read from secure storage",
+        _ => "Saved Colmenis human identity could not be read from secure storage",
     })?;
     sign_release(directory, saved_human_secret(bytes.as_ref())?)
 }
@@ -963,12 +963,12 @@ fn saved_human_publisher() -> (Result<String>, bool) {
         Ok(bytes) => bytes,
         Err(error) => {
             let (reason, lasting) = match error {
-                Error::Absent => ("No Buzz human identity is set up", false),
+                Error::Absent => ("No Colmenis human identity is set up", false),
                 Error::Busy => ("Secure storage is busy", false),
                 Error::Denied => ("Secure storage access was denied", true),
-                Error::Corrupt => ("Saved Buzz human identity is malformed", true),
+                Error::Corrupt => ("Saved Colmenis human identity is malformed", true),
                 _ => (
-                    "Saved Buzz human identity could not be read from secure storage",
+                    "Saved Colmenis human identity could not be read from secure storage",
                     true,
                 ),
             };
@@ -984,14 +984,14 @@ fn saved_human_publisher() -> (Result<String>, bool) {
 fn saved_human_secret(bytes: &[u8]) -> Result<&str> {
     use bech32::{primitives::decode::CheckedHrpstring, Bech32};
     let text = std::str::from_utf8(bytes)
-        .map_err(|_| "Saved Buzz human identity is malformed; nothing was changed")?
+        .map_err(|_| "Saved Colmenis human identity is malformed; nothing was changed")?
         .trim();
     if text.len() != 63
         || !(text.starts_with("nsec1") || text.starts_with("NSEC1"))
         || CheckedHrpstring::new::<Bech32>(text).is_err()
         || SecretKey::parse(text).is_err()
     {
-        return Err("Saved Buzz human identity is malformed; nothing was changed".into());
+        return Err("Saved Colmenis human identity is malformed; nothing was changed".into());
     }
     Ok(text)
 }
@@ -1056,13 +1056,13 @@ fn default_home() -> Result<PathBuf> {
         (
             "com.colmenis.buzz.desktop.dev",
             &["com.colmenis.buzz.desktop", "dev.local.buzz.foundation"],
-            "Development Buzz has not copied the installed app's storage yet. Run `just desktop` once",
+            "Development Colmenis has not copied the installed app's storage yet. Run `just desktop` once",
         )
     } else {
         (
             "com.colmenis.buzz.desktop",
             &["dev.local.buzz.foundation"],
-            "Buzz has not moved its storage to its 1.0 folder yet. Open Buzz once",
+            "Colmenis has not moved its storage to its 1.0 folder yet. Open Colmenis once",
         )
     };
     let home = data.join(home);
@@ -1232,7 +1232,8 @@ impl Manager {
         };
         if r.version != 1 && r.version != 2 {
             return Err(
-                "Unsupported settings version; use a compatible Buzz or recover settings".into(),
+                "Unsupported settings version; use a compatible Colmenis or recover settings"
+                    .into(),
             );
         }
         // These shipped as installable plugins before being bundled. The bundled copy
@@ -2221,7 +2222,7 @@ mod tests {
         .unwrap();
         fs::write(source.join("plugin.js"), "export const saved = true;").unwrap();
         for (error, expected) in [
-            (Error::Absent, "Set up your Buzz human identity"),
+            (Error::Absent, "Set up your Colmenis human identity"),
             (Error::Denied, "access was denied"),
             (Error::Busy, "busy"),
             (Error::Corrupt, "malformed"),

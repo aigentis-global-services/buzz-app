@@ -23,7 +23,7 @@ const button = (page, name) => page.getByRole("button", { name, exact: true });
 const state = (page) =>
   page.evaluate(() => window.fixtureNavigation.snapshot());
 
-test("Buzz channel and message links render, reveal verified targets, and preserve navigation history", async ({
+test("Colmenis channel and message links render, reveal verified targets, and preserve navigation history", async ({
   page,
   app,
 }) => {
@@ -626,7 +626,7 @@ test("thread and detail tabs preserve drafts, scroll, focus and local-detail lif
   await expect(dock).toHaveCount(0);
 });
 
-test("a mixed-case Buzz scheme activates in-app instead of falling through to an external tab", async ({
+test("a mixed-case Colmenis scheme activates in-app instead of falling through to an external tab", async ({
   page,
   app,
 }) => {
@@ -828,7 +828,7 @@ test.describe("links to channels the reader hasn't joined", () => {
     }
     await expect(row).toBeVisible();
     await expect(
-      page.getByText("This Buzz link couldn’t be opened here."),
+      page.getByText("This Colmenis link couldn’t be opened here."),
     ).toHaveCount(0);
     await named.hover();
     const card = page.getByLabel("Channel preview", { exact: true });

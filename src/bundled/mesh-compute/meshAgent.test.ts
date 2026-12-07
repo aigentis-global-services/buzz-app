@@ -208,7 +208,7 @@ describe("Mesh agent runtime", () => {
       }
     },
   );
-  it("reports an empty model answer when no Buzz tool answered", async () => {
+  it("reports an empty model answer when no Colmenis tool answered", async () => {
     const { delivery, publish, inline, runtime } = setup();
     inline.run.mockResolvedValueOnce({ text: "" });
     await runtime.run(delivery());
@@ -492,7 +492,7 @@ describe("Mesh agent runtime", () => {
     expect(conversationKey("chan", reply, true, "thread")).toBe("chan");
   });
 
-  it("defaults to an agent with Buzz access, thread sessions and a ~/.buzz workspace", () => {
+  it("defaults to an agent with Colmenis access, thread sessions and a ~/.buzz workspace", () => {
     expect(meshAgentConfig({})).toMatchObject({
       mode: "agent",
       scope: "thread",
@@ -506,7 +506,7 @@ describe("Mesh agent runtime", () => {
     expect(meshAgentConfig({ preset: "nope" }).preset).toBeUndefined();
   });
 
-  it("gives Buzz access automatic response delivery guidance", () => {
+  it("gives Colmenis access automatic response delivery guidance", () => {
     const tools = instructions(meshAgentConfig({ prompt: "be brief" }));
     expect(tools).not.toContain("## Audience");
     expect(tools).toContain("final prose response is automatically delivered");
@@ -744,7 +744,7 @@ describe("Mesh agent runtime", () => {
     },
   );
 
-  it("refreshes core memory and ignores the retired Buzz-access flag", async () => {
+  it("refreshes core memory and ignores the retired Colmenis-access flag", async () => {
     const coreMemory = vi
       .fn()
       .mockResolvedValueOnce("first memory")

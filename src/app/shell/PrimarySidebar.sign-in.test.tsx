@@ -110,7 +110,7 @@ it.each(["adapter-refused", "grant-refused", "invalid-response"])(
   async (refusal) => {
     const h = await refusedLive(refusal);
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Buzz couldn’t confirm your organization sign-in for this community. Try again. If it keeps happening, contact your administrator.",
+      "Colmenis couldn’t confirm your organization sign-in for this community. Try again. If it keeps happening, contact your administrator.",
     );
     expect(
       screen.getByLabelText("Solo", { selector: "summary" }),

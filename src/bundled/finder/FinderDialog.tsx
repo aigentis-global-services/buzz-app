@@ -231,15 +231,15 @@ function AllResults(props: Contents & { session: RelaySession }) {
         ...(asked
           ? [
               {
-                label: "More from all of Buzz",
+                label: "More from all of Colmenis",
                 results: relay,
                 empty: search.onlyExclusions
-                  ? "Add a word to search the rest of Buzz."
+                  ? "Add a word to search the rest of Colmenis."
                   : search.ambiguousAuthor
                     ? "More than one person has that name. Try a different search."
                     : search.loading || error
                       ? ""
-                      : "Nothing more in Buzz.",
+                      : "Nothing more in Colmenis.",
               },
             ]
           : []),
@@ -249,7 +249,7 @@ function AllResults(props: Contents & { session: RelaySession }) {
         asked ? (
           <LoadingRegion
             pending={search.loading || search.loadingMore}
-            label="Searching Buzz…"
+            label="Searching Colmenis…"
             feedback={
               error ? (
                 <div
@@ -400,7 +400,7 @@ function Choices({
                 label: "This channel",
                 disabled: !currentChannelId,
               },
-              { value: "buzz", label: "All of Buzz" },
+              { value: "buzz", label: "All of Colmenis" },
             ]}
             onValueChange={(next) => {
               onScopeChange(next);

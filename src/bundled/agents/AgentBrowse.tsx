@@ -473,7 +473,7 @@ export function NoImportTypes({
     <p className="m-0 text-body-sm text-secondary">
       {snapshot.status === "unavailable" ? (
         // As the Agents page's own empty state words it.
-        "Agents runs in the desktop app. Open Buzz there to import one."
+        "Agents runs in the desktop app. Open Colmenis there to import one."
       ) : snapshot.status === "error" ? (
         `Agents could not load. ${snapshot.error ?? "Try again."}`
       ) : (

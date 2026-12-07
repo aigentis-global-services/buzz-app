@@ -217,7 +217,7 @@ export function CommunityLocalSettings({
         <SettingsGroup>
           <PreferenceRow
             title="Cached data"
-            subtitle={`Channels, messages and images this device saved from this community. Buzz loads them again as needed. Clearing also cancels uploads in progress.${usage === undefined ? "" : ` Uses ${size(usage)} on this device.`}`}
+            subtitle={`Channels, messages and images this device saved from this community. Colmenis loads them again as needed. Clearing also cancels uploads in progress.${usage === undefined ? "" : ` Uses ${size(usage)} on this device.`}`}
             trailing={
               <Button
                 type="button"

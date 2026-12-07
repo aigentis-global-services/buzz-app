@@ -413,7 +413,7 @@ export function verifyNativeStored(values: readonly unknown[]) {
 }
 
 export const NOT_A_COMMUNITY_ERROR =
-  "That URL didn't look like a Buzz community. Enter a community URL like wss://relay.colmenis.ai.";
+  "That URL didn't look like a Colmenis community. Enter a community URL like wss://relay.colmenis.ai.";
 
 export async function nativeRelayInfo(community: string, signal?: AbortSignal) {
   const response = await nativeRelayRequest(community, "/", undefined, signal);

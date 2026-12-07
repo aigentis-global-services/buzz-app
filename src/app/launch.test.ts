@@ -245,7 +245,7 @@ async function launchInit() {
 }
 const failurePage = () => document.getElementById("buzz-startup-failure");
 
-it("shows Buzz couldn’t open in place of the launch, with the error behind Details", async () => {
+it("shows Colmenis couldn’t open in place of the launch, with the error behind Details", async () => {
   const startup = await launchInit();
   const { showStartupFailure } = await import("./launch");
   const logged = vi.spyOn(console, "error").mockImplementation(() => {});
@@ -254,9 +254,9 @@ it("shows Buzz couldn’t open in place of the launch, with the error behind Det
   expect(launch.isConnected).toBe(false);
   expect(document.getElementById("root")).not.toBeVisible();
   const page = failurePage();
-  expect(page).toHaveAccessibleName("Buzz couldn’t open");
+  expect(page).toHaveAccessibleName("Colmenis couldn’t open");
   expect(page?.querySelector('[role="alert"]')).toHaveTextContent(
-    "Buzz couldn’t openSomething went wrong while starting. Your messages and settings are safe.",
+    "Colmenis couldn’t openSomething went wrong while starting. Your messages and settings are safe.",
   );
   const buttons = [...(page?.querySelectorAll("button") ?? [])];
   // Only the desktop app can restart itself.
@@ -273,16 +273,16 @@ it("shows Buzz couldn’t open in place of the launch, with the error behind Det
   expect(details).toHaveTextContent("Error: render failed");
 });
 
-it("says Buzz stopped working when React unmounts the app after its launch ended", async () => {
+it("says Colmenis stopped working when React unmounts the app after its launch ended", async () => {
   const startup = await launchInit();
   startup.started();
   // The launch faded out, so the user was using Buzz.
   launch.remove();
   startup.failed(new Error("render failed"), "\n    at Sidebar");
   const page = failurePage();
-  expect(page).toHaveAccessibleName("Buzz stopped working");
+  expect(page).toHaveAccessibleName("Colmenis stopped working");
   expect(page?.querySelector('[role="alert"]')).toHaveTextContent(
-    "Buzz stopped workingSomething went wrong. Your messages and settings are safe.",
+    "Colmenis stopped workingSomething went wrong. Your messages and settings are safe.",
   );
   expect(document.getElementById("root")).not.toBeVisible();
   const buttons = [...(page?.querySelectorAll("button") ?? [])];
@@ -291,21 +291,21 @@ it("says Buzz stopped working when React unmounts the app after its launch ended
   expect(page?.querySelector("details")).toHaveTextContent("at Sidebar");
 });
 
-it("still says Buzz couldn’t open when React unmounts the app before its launch ended", async () => {
+it("still says Colmenis couldn’t open when React unmounts the app before its launch ended", async () => {
   const startup = await launchInit();
   startup.started();
   startup.failed(new Error("render failed"));
   expect(launch.isConnected).toBe(false);
-  expect(failurePage()).toHaveAccessibleName("Buzz couldn’t open");
+  expect(failurePage()).toHaveAccessibleName("Colmenis couldn’t open");
 });
 
-it("offers Restart Buzz on the desktop, through its native restart", async () => {
+it("offers Restart Colmenis on the desktop, through its native restart", async () => {
   const invoke = vi.fn(async () => {});
   vi.stubGlobal("__TAURI_INTERNALS__", { invoke });
   const startup = await launchInit();
   startup.failed(new Error("storage unavailable"));
   const restart = [...(failurePage()?.querySelectorAll("button") ?? [])].find(
-    (button) => button.textContent === "Restart Buzz",
+    (button) => button.textContent === "Restart Colmenis",
   );
   restart?.click();
   expect(invoke).toHaveBeenCalledWith("update_restart");

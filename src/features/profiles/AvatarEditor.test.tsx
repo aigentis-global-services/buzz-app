@@ -325,7 +325,7 @@ it("opens the shared image flow from a text trigger and applies its URL", async 
   expect(onChange).toHaveBeenCalledWith(next);
 });
 
-it("keeps a Buzz mobile emoji avatar for a personal profile, never for an agent", async () => {
+it("keeps a Colmenis mobile emoji avatar for a personal profile, never for an agent", async () => {
   const emoji = `data:image/svg+xml,${encodeURIComponent(
     '<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512"><rect width="512" height="512" rx="256" fill="#FFB84D"/><text x="50%" y="56%" dominant-baseline="middle" text-anchor="middle" font-size="258">🛹</text></svg>',
   )}`;

@@ -138,7 +138,7 @@ impl PlatformCredentials {
             }
         }
         .ok_or_else(|| LegacyHumanError {
-            message: "No identity from the earlier Buzz app was found".into(),
+            message: "No identity from the earlier Colmenis app was found".into(),
             transient: false,
         })
     }

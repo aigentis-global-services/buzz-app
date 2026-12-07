@@ -78,7 +78,7 @@ test("launch opens Messages without exposing Home across responsive navigation, 
     const choices = await pageChoices(page, "Messages");
     await expect(pageChoice(choices, "Messages")).toBeVisible();
     await page
-      .getByRole("combobox", { name: "Search Buzz", exact: true })
+      .getByRole("combobox", { name: "Search Colmenis", exact: true })
       .fill("Home");
     await expect(pageChoice(choices, "Home")).toHaveCount(0);
     await page.keyboard.press("Escape");
@@ -96,17 +96,17 @@ test("launch opens Messages without exposing Home across responsive navigation, 
   ).toBeVisible();
   await page.keyboard.press("Escape");
   await page.screenshot({ path: testInfo.outputPath("launch-messages.png") });
-  await page.getByRole("button", { name: "Search Buzz" }).click();
-  const dialog = page.getByRole("dialog", { name: "Search Buzz" });
+  await page.getByRole("button", { name: "Search Colmenis" }).click();
+  const dialog = page.getByRole("dialog", { name: "Search Colmenis" });
   await expect(
     dialog.locator(".search-peek-keys").getByText("This conversation"),
   ).toBeVisible();
   await dialog
-    .getByRole("combobox", { name: "Search Buzz", exact: true })
+    .getByRole("combobox", { name: "Search Colmenis", exact: true })
     .fill("Messages");
   await expect(pageChoice(dialog, "Messages")).toBeVisible();
   await dialog
-    .getByRole("combobox", { name: "Search Buzz", exact: true })
+    .getByRole("combobox", { name: "Search Colmenis", exact: true })
     .fill("Home");
   await expect(pageChoice(dialog, "Home")).toHaveCount(0);
 
@@ -195,10 +195,10 @@ test("default navigation retries failed metadata and accepts a completed empty l
     page.getByRole("dialog", { name: "Manage members", exact: true }),
   ).toBeVisible();
   await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: "Search Buzz" }).click();
+  await page.getByRole("button", { name: "Search Colmenis" }).click();
   await expect(
     page
-      .getByRole("dialog", { name: "Search Buzz" })
+      .getByRole("dialog", { name: "Search Colmenis" })
       .locator(".search-peek-keys")
       .getByText("This conversation"),
   ).toBeVisible();
@@ -262,7 +262,7 @@ test("launch retains plugin-configuration recovery without Home", async ({
   );
   await page.goto(app.origin);
   await expect(
-    page.getByRole("heading", { name: "Couldn’t open Buzz", exact: true }),
+    page.getByRole("heading", { name: "Couldn’t open Colmenis", exact: true }),
   ).toBeVisible();
   const recoveryChoices = await pageChoices(page, "Home");
   await expect(pageChoice(recoveryChoices, "Home")).toHaveCount(0);

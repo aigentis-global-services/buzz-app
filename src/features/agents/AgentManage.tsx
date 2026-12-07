@@ -199,7 +199,7 @@ export function AgentDelete({
             {agent.strandedError && (
               <>
                 <p className="m-0 text-body-sm text-secondary">
-                  Remove from Buzz anyway takes it out of this community and
+                  Remove from Colmenis anyway takes it out of this community and
                   this app without its provider, which may still hold it.
                 </p>
                 <div>
@@ -210,7 +210,7 @@ export function AgentDelete({
                     disabled={removing}
                     onClick={() => void removeFromBuzz()}
                   >
-                    Remove from Buzz anyway
+                    Remove from Colmenis anyway
                   </Button>
                 </div>
               </>

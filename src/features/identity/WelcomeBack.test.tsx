@@ -68,5 +68,5 @@ it("shows the first and last ten public-key characters without inventing a profi
   expect(
     screen.getByRole("button", { name: `Saved key, ${label}` }),
   ).toBeEnabled();
-  expect(screen.queryByText("Buzz identity")).toBeNull();
+  expect(screen.queryByText("Colmenis identity")).toBeNull();
 });

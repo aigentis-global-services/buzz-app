@@ -127,7 +127,7 @@ it.each([
   `buzz:agent-activity?agent=${"a".repeat(64)}`,
   // Only the exact buzz scheme: no other case, prefix, suffix or padding.
   "BUZZ://channel/general",
-  `Buzz://message?channel=general&id=${message}`,
+  `Colmenis://message?channel=general&id=${message}`,
   "buzz-app://channel/general",
   "buzz-dev-3fa9c1://channel/general",
   "xbuzz://channel/general",
@@ -484,7 +484,7 @@ it.each([
   "buzz:///?x=1",
   "buzz://#top",
 ])(
-  "a bare warm link (%s) only brings Buzz forward: no notice, visit or failure",
+  "a bare warm link (%s) only brings Colmenis forward: no notice, visit or failure",
   async (url) => {
     const t = harness(ready);
     await settle();

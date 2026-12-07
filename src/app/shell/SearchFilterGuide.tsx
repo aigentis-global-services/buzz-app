@@ -60,7 +60,7 @@ export function guideFilters({
       key: "ask",
       label: `Ask ${agent ?? "your agent"}`,
       syntax: "ask:",
-      about: `${agent ?? "Your agent"} searches Buzz for you and answers in a new chat. Filters you’ve added stay in the question.`,
+      about: `${agent ?? "Your agent"} searches Colmenis for you and answers in a new chat. Filters you’ve added stay in the question.`,
       examples: [["ask: what did we ship?", "Ask a question"]],
       icon: RobotIcon,
     },

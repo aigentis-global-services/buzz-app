@@ -877,14 +877,14 @@ it("notes a finished local request that ran without its gateway, and nothing for
     act(() => {
       const work = begin();
       work.notice(
-        "Ran without the agent gateway: Buzz couldn't reach the gateway.",
+        "Ran without the agent gateway: Colmenis couldn't reach the gateway.",
       );
       work.started();
       work.finish({ ok: true });
     });
     expect(
       screen.getByText(
-        "Ran without the agent gateway: Buzz couldn't reach the gateway.",
+        "Ran without the agent gateway: Colmenis couldn't reach the gateway.",
       ),
     ).toBeInTheDocument();
   } finally {
@@ -898,7 +898,7 @@ it("keeps a fallback turn's notice when a later message supersedes it, without c
   const f = fixture(local);
   const view = render(<ActivityAccessory {...f.props} />);
   const NOTICE =
-    "Ran without the agent gateway: Buzz couldn't reach the gateway.";
+    "Ran without the agent gateway: Colmenis couldn't reach the gateway.";
   try {
     act(() => {
       const work = local.begin({
@@ -938,7 +938,7 @@ it("keeps a fallback turn's outcome beside its notice when it is stopped or fail
       agent: A,
     });
   const NOTICE =
-    "Ran without the agent gateway: Buzz couldn't reach the gateway.";
+    "Ran without the agent gateway: Colmenis couldn't reach the gateway.";
   try {
     act(() => {
       const work = begin();

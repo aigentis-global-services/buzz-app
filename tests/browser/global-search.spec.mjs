@@ -19,10 +19,10 @@ test("a focused result-group filter keeps its whole focus ring inside the worksp
   app,
 }) => {
   await page.goto(app.origin);
-  await button(page, "Search Buzz").click();
-  const dialog = page.getByRole("dialog", { name: "Search Buzz" });
+  await button(page, "Search Colmenis").click();
+  const dialog = page.getByRole("dialog", { name: "Search Colmenis" });
   await entered(dialog);
-  const input = dialog.getByRole("combobox", { name: "Search Buzz" });
+  const input = dialog.getByRole("combobox", { name: "Search Colmenis" });
   await input.fill("re");
   const filters = dialog
     .getByRole("group", { name: "Result groups" })
@@ -73,10 +73,10 @@ test("search arrows traverse the conversation action and recent activity, Enter 
   app,
 }) => {
   await page.goto(app.origin);
-  const trigger = button(page, "Search Buzz");
+  const trigger = button(page, "Search Colmenis");
   await trigger.click();
-  const dialog = page.getByRole("dialog", { name: "Search Buzz" });
-  const input = dialog.getByRole("combobox", { name: "Search Buzz" });
+  const dialog = page.getByRole("dialog", { name: "Search Colmenis" });
+  const input = dialog.getByRole("combobox", { name: "Search Colmenis" });
   await expect(input).toHaveAttribute("spellcheck", "false");
   await expect(input).toHaveAttribute("autocorrect", "off");
   await expect(input).toHaveAttribute("autocapitalize", "off");
@@ -142,9 +142,9 @@ test("changing search scope returns focus to the input without clearing the quer
 }) => {
   const query = "primary alpha message";
   await page.goto(app.origin);
-  await button(page, "Search Buzz").click();
+  await button(page, "Search Colmenis").click();
   const hint = page
-    .getByRole("dialog", { name: "Search Buzz" })
+    .getByRole("dialog", { name: "Search Colmenis" })
     .locator(".search-peek-keys")
     .getByText("This conversation");
   await expect(hint).toBeVisible();
@@ -166,8 +166,8 @@ test("changing search scope returns focus to the input without clearing the quer
   });
   await chip.focus();
   await chip.press("Enter");
-  const global = page.getByRole("dialog", { name: "Search Buzz" });
-  const input = global.getByRole("combobox", { name: "Search Buzz" });
+  const global = page.getByRole("dialog", { name: "Search Colmenis" });
+  const input = global.getByRole("combobox", { name: "Search Colmenis" });
   await expect(input).toBeFocused();
   await expect(input).toHaveValue(query);
   const result = global
@@ -194,8 +194,8 @@ test.describe("public search destination", () => {
     await expect(page.locator("[data-message-id]").first()).toBeVisible();
     let previewSurface;
     for (const mode of ["cold", "warm"]) {
-      await button(page, "Search Buzz").click();
-      const input = page.getByRole("combobox", { name: "Search Buzz" });
+      await button(page, "Search Colmenis").click();
+      const input = page.getByRole("combobox", { name: "Search Colmenis" });
       await input.fill("crew-search");
       await expect(input).toHaveValue("crew-search");
       const result = page.getByRole("option", {
@@ -295,8 +295,8 @@ test.describe("public search destination", () => {
     app,
   }) => {
     await page.goto(app.origin);
-    await button(page, "Search Buzz").click();
-    await page.getByRole("combobox", { name: "Search Buzz" }).fill("ope");
+    await button(page, "Search Colmenis").click();
+    await page.getByRole("combobox", { name: "Search Colmenis" }).fill("ope");
     const result = page
       .locator(
         '[role="group"][aria-label="Channels"], [role="rowgroup"][aria-label="Channels"]',
@@ -390,8 +390,8 @@ test.describe("public search destination", () => {
   }) => {
     const release = app.holdJoin();
     await page.goto(app.origin);
-    await button(page, "Search Buzz").click();
-    await page.getByRole("combobox", { name: "Search Buzz" }).fill("ope");
+    await button(page, "Search Colmenis").click();
+    await page.getByRole("combobox", { name: "Search Colmenis" }).fill("ope");
     await page
       .locator(
         '[role="group"][aria-label="Channels"], [role="rowgroup"][aria-label="Channels"]',
@@ -435,9 +435,9 @@ test.describe("public search destination", () => {
     await page.setViewportSize({ width: 1100, height: 360 });
     await page.goto(app.origin);
     await expect(page.locator("[data-message-id]").first()).toBeVisible();
-    await button(page, "Search Buzz").click();
+    await button(page, "Search Colmenis").click();
     await page
-      .getByRole("combobox", { name: "Search Buzz" })
+      .getByRole("combobox", { name: "Search Colmenis" })
       .fill("crew-search");
     await page
       .getByRole("option", { name: /crew-search exact public reply/ })
@@ -537,12 +537,12 @@ test("keyboard selection follows its page while matching conversations arrive", 
   try {
     await page.goto(app.origin);
     await expect(rail).toBeVisible();
-    await button(page, "Search Buzz").click();
+    await button(page, "Search Colmenis").click();
     const dialog = page.getByRole("dialog", {
-      name: "Search Buzz",
+      name: "Search Colmenis",
       exact: true,
     });
-    const input = dialog.getByRole("combobox", { name: "Search Buzz" });
+    const input = dialog.getByRole("combobox", { name: "Search Colmenis" });
     await expect(
       dialog.getByText("Connecting to this community…", { exact: true }),
     ).toHaveCount(0);
@@ -597,9 +597,9 @@ test("a resting pointer does not steal the typed selection when results move und
   app,
 }) => {
   await page.goto(app.origin);
-  await button(page, "Search Buzz").click();
-  const dialog = page.getByRole("dialog", { name: "Search Buzz" });
-  const input = dialog.getByRole("combobox", { name: "Search Buzz" });
+  await button(page, "Search Colmenis").click();
+  const dialog = page.getByRole("dialog", { name: "Search Colmenis" });
+  const input = dialog.getByRole("combobox", { name: "Search Colmenis" });
   // Measure where the row stays: after the entrance and recent activity load.
   const row = dialog
     .locator(
@@ -659,8 +659,8 @@ test.describe("message search operators", () => {
     // The same unproven ordering mitigation for the WebKit lost-fill failure
     // as the public search destination test above.
     await expect(page.locator("[data-message-id]").first()).toBeVisible();
-    await button(page, "Search Buzz").click();
-    const input = page.getByRole("combobox", { name: "Search Buzz" });
+    await button(page, "Search Colmenis").click();
+    const input = page.getByRole("combobox", { name: "Search Colmenis" });
     const query = `crew-search in:${app.openChannelId} from:${app.searchTarget.pubkey} after:2023-11-14 before:2023-11-15`;
     await input.fill(query);
     // Attribute a missing result to the typed query or to the search.
@@ -737,9 +737,9 @@ test("inline search exposes selected grid rows and hands focus to the destinatio
   app,
 }) => {
   await page.goto(app.origin);
-  await button(page, "Search Buzz").click();
-  const dialog = page.getByRole("dialog", { name: "Search Buzz" });
-  const input = dialog.getByRole("combobox", { name: "Search Buzz" });
+  await button(page, "Search Colmenis").click();
+  const dialog = page.getByRole("dialog", { name: "Search Colmenis" });
+  const input = dialog.getByRole("combobox", { name: "Search Colmenis" });
   await input.fill("color mode");
   const grid = dialog.getByRole("grid", { name: "Search results" });
   const row = grid.getByRole("row", {
@@ -806,11 +806,11 @@ test("search result keys follow a saved rebind alongside the arrows and update t
   }
   await closeSettings(page);
   await page.reload();
-  const trigger = button(page, "Search Buzz");
+  const trigger = button(page, "Search Colmenis");
   await trigger.click();
-  const dialog = page.getByRole("dialog", { name: "Search Buzz" });
+  const dialog = page.getByRole("dialog", { name: "Search Colmenis" });
   await entered(dialog);
-  const input = dialog.getByRole("combobox", { name: "Search Buzz" });
+  const input = dialog.getByRole("combobox", { name: "Search Colmenis" });
   await expect(input).toBeFocused();
   const hints = dialog.locator(".search-peek-keys kbd");
   await expect(hints.nth(0)).toHaveText(

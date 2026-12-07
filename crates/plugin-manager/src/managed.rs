@@ -411,7 +411,7 @@ pub fn parse(text: &str) -> Result<Policy> {
     };
     let version = match root.remove("version") {
         Some(Value::Number(version)) if matches!(version.as_u64(), Some(1 | 2)) => version.as_u64(),
-        Some(_) => return Err("Unsupported version; this Buzz reads versions 1 and 2".into()),
+        Some(_) => return Err("Unsupported version; this Colmenis reads versions 1 and 2".into()),
         None => return Err("Missing version".into()),
     };
     let automatic = version == Some(2);
@@ -473,7 +473,7 @@ fn entry_plugin(entry: Value, automatic: bool) -> Result<ManagedPlugin> {
     let id = text(&mut entry, "id")?;
     valid_id(&id)?;
     if is_reserved(&id) {
-        return Err(format!("{id:?} is included with Buzz"));
+        return Err(format!("{id:?} is included with Colmenis"));
     }
     let source = if entry.contains_key("url") {
         let url = plugin_url(&text(&mut entry, "url")?)?;
@@ -839,7 +839,7 @@ pub(crate) mod tests {
         assert_eq!(parsed.plugins[0].id, "acme.ok");
         assert_eq!(parsed.problems.len(), bad.len().min(MAX_PROBLEMS));
         assert!(parsed.problems[0].starts_with("Plugin 1: "));
-        assert!(parsed.problems[3].contains("included with Buzz"));
+        assert!(parsed.problems[3].contains("included with Colmenis"));
     }
 
     #[test]

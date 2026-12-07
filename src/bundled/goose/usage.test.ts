@@ -116,7 +116,7 @@ it("counts a watch's or timer's one-off session, which has no channel", () => {
   expect(session).not.toHaveProperty("channelId");
 });
 
-it("titles a session by its first prompt without Buzz's turn mark", () => {
+it("titles a session by its first prompt without Colmenis's turn mark", () => {
   const session = sessionUsage("s", [
     user(marked(ask(), "11111111-1111-4111-8111-111111111111")),
     reply(start + 1, tokens(1, 0, 0)),

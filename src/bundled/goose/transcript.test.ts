@@ -86,7 +86,7 @@ const conversation = () => [
 ];
 
 describe("gooseTurns", () => {
-  it("reads a Buzz turn's prompt, tools and sent reply", () => {
+  it("reads a Colmenis turn's prompt, tools and sent reply", () => {
     const [turn, ...rest] = gooseTurns(
       conversation(),
       { sessionId: "s1", channelId: CHANNEL, root: root.id },
@@ -238,7 +238,7 @@ describe("wake notices", () => {
       ),
     );
 
-  it("reads only Buzz's trailing mark, as a v4 id", () => {
+  it("reads only Colmenis's trailing mark, as a v4 id", () => {
     expect(unmarked(marked("wake", FIRST))).toEqual({
       text: "wake",
       turn: FIRST,

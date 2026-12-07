@@ -635,6 +635,34 @@ async fn an_unreachable_builderlab_reads_as_offline_not_retry() {
     );
 }
 
+#[test]
+fn the_restore_login_asks_for_a_recovery_step_up_sign_in() {
+    let login = restore_login_url("https://builderlab.example", "synthetic-challenge").unwrap();
+    assert_eq!(login.path(), "/v1/auth/login");
+    let pairs: std::collections::HashMap<_, _> = login.query_pairs().into_owned().collect();
+    assert_eq!(pairs["purpose"], "nsec_recovery");
+    assert_eq!(pairs["type"], "cli");
+    assert_eq!(pairs["product"], "buzz");
+    assert_eq!(pairs["code_challenge"], "synthetic-challenge");
+    assert_eq!(pairs["code_challenge_method"], "S256");
+}
+
+#[tokio::test]
+async fn a_stale_recovery_sign_in_asks_for_a_fresh_one_instead_of_reporting_not_offered() {
+    let service = Service::new().await;
+    let directory = tempfile::tempdir().unwrap();
+    let host = service.host(directory.path());
+    {
+        let mut state = service.state.lock().unwrap();
+        state.recovery_status = 403;
+        state.recovery = serde_json::json!({"error":"step_up_required"});
+    }
+    let result = recover_with(&service, &host).await;
+    assert_eq!(result.err().as_deref(), Some(STEP_UP));
+    assert_ne!(STEP_UP, REFUSED);
+    host.cancel("synthetic-attempt");
+}
+
 #[tokio::test]
 async fn native_recovery_preserves_empty_partial_all_failed_unavailable_and_refused_distinctions() {
     for (keys, failed, status) in [

@@ -73,8 +73,9 @@ Micrófono**.
 
 1. Abre la app y pulsa **Sign in with Colmenis**.
 2. Se abre tu navegador en la página de inicio de sesión de Colmenis (dev).
-   Entra con tu usuario de piloto (por ejemplo, `nombre.apellido`). La primera
-   vez te pide definir tu contraseña. No es tu cuenta de producción.
+   Entra con tu usuario (por ejemplo, `nombre.apellido`) y la contraseña
+   temporal que te dieron; la primera vez te pide cambiarla. No es tu cuenta de
+   producción.
 3. Cuando el navegador lo indique, vuelve a la app: ya tienes sesión.
 4. Únete a la comunidad del piloto con la invitación que te compartimos y entra
    a sus canales.

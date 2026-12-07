@@ -3,7 +3,7 @@ name = "buzz-pairing"
 version = "0.0.0"
 edition = "2021"
 license = "Apache-2.0"
-description = "Colmenis NIP-AB device pairing protocol"
+description = "Buzz NIP-AB device pairing protocol"
 
 [dependencies]
 nostr = { version = "=0.45.5", default-features = false, features = ["std", "nip44", "os-rng"] }

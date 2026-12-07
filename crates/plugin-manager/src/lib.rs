@@ -2647,7 +2647,7 @@ mod tests {
             "id": "example.page",
             "name": "Example",
             "apiVersion": 1,
-            "description": "Reconcile invoices without leaving Colmenis.",
+            "description": "Reconcile invoices without leaving Buzz.",
             "discovery": {
                 "category": "finance",
                 "tags": ["accounting", "invoices"],
@@ -2658,7 +2658,7 @@ mod tests {
         assert!(parsed.validate().is_ok());
         assert_eq!(
             parsed.description.as_deref(),
-            Some("Reconcile invoices without leaving Colmenis.")
+            Some("Reconcile invoices without leaving Buzz.")
         );
         assert_eq!(
             parsed.discovery.as_ref().unwrap().category.as_deref(),

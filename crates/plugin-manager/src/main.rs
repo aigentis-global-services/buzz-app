@@ -16,7 +16,7 @@ const HELP: &str = "buzzodz [--home ABSOLUTE_PATH] [--profile NAME] plugin COMMA
 Commands:
   init DIRECTORY ID NAME   Create a page-plugin source project
   build DIRECTORY          Run the project's pnpm build script
-  sign DIST_DIRECTORY       Sign with your saved Colmenis human identity
+  sign DIST_DIRECTORY       Sign with your saved Buzz human identity
   pack DIST_DIRECTORY FILE  Write the single-file artifact a URL source serves; prints its SHA-256
   sign-policy FILE         Sign a managed plugin policy with the key in
                            BUZZ_MANAGED_PLUGINS_SIGNING_KEY; writes FILE.sig
@@ -30,7 +30,7 @@ Commands:
   trust add PUBLISHER [NAME]  Trust a publisher key (npub or hex); the first one turns on
                            the trusted-publisher restriction
   trust remove PUBLISHER   Stop trusting a publisher key
-  trust self-developed on|off  Allow plugins signed with your saved Colmenis human identity
+  trust self-developed on|off  Allow plugins signed with your saved Buzz human identity
   enable ID | disable ID | remove ID | rollback ID
   recover                  Back up settings and reset to bundled defaults
 
@@ -328,7 +328,7 @@ fn print_trust(trust: &Trust) {
             println!(
                 "Self-developed: {}",
                 if policy.allow_self_developed {
-                    "allowed (plugins signed with your saved Colmenis human identity)"
+                    "allowed (plugins signed with your saved Buzz human identity)"
                 } else {
                     "not allowed"
                 }
@@ -469,7 +469,7 @@ export default defineConfig({
     enforce: 'pre',
     resolveId(id) {
       if (/^react(?:-dom)?(?:\/|$)/.test(id) || id === '@buzz/author' || id === '@deepseek-ai/cordis' || id.startsWith('@deepseek-ai/cordis/')) {
-        throw new Error('Host capabilities are supplied by Colmenis; use type-only imports');
+        throw new Error('Host capabilities are supplied by Buzz; use type-only imports');
       }
     },
     generateBundle(_options, bundle) {

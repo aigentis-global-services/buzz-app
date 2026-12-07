@@ -49,8 +49,7 @@
   width: min(100%, 23rem);
 }
 
-.wordmark img,
-.wordmark canvas {
+.wordmark img {
   display: block;
   width: 100%;
   height: auto;
@@ -103,12 +102,12 @@
   position: relative;
   display: block;
 }
-.logoLayers canvas {
-  position: absolute;
-  inset: 0;
+.logoLayers .logoDark,
+:root[data-color-mode="dark"] .logoLayers .logoLight {
+  display: none;
 }
-.logoLayers[data-animated="true"] img {
-  visibility: hidden;
+:root[data-color-mode="dark"] .logoLayers .logoDark {
+  display: block;
 }
 
 @media (forced-colors: active) {
@@ -119,7 +118,7 @@
   .logoLayers {
     forced-color-adjust: none;
     background: CanvasText;
-    mask: url("/buzz-wordmark.png") center / 100% 100% no-repeat;
+    mask: url("/colmenis-lockup-mono.svg") center / 100% 100% no-repeat;
   }
   .logoLayers img {
     visibility: hidden;
@@ -188,7 +187,7 @@
   mask: url("/welcome-bee.svg") center / contain no-repeat;
 }
 .bee:nth-child(2n) > span {
-  background: #dbfa52;
+  background: var(--brand-honey);
 }
 /* Builderlab/Auth0 card composition, using the same shared controls and Panel. */
 .step {

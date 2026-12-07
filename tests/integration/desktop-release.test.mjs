@@ -36,7 +36,10 @@ const assets = {
     `Colmenis_${version}_x64.app.tar.gz.sig`,
   ],
   windows: [`Colmenis_${version}_x64_unsigned.exe`],
-  linux: [`Colmenis_${version}_amd64.deb`, `Colmenis_${version}_x86_64.AppImage`],
+  linux: [
+    `Colmenis_${version}_amd64.deb`,
+    `Colmenis_${version}_x86_64.AppImage`,
+  ],
   signatures: [
     `Colmenis_${version}_x64_unsigned.exe.sig`,
     `Colmenis_${version}_amd64.deb.sig`,

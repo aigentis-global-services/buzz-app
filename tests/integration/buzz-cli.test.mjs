@@ -88,15 +88,18 @@ test("desktop builds stage buzz after the other helpers", () => {
 test("every release job checks that its packaged buzz exists and runs", () => {
   const release = read(".github/workflows/desktop-build.yml");
   for (const check of [
-    'cli="$app/Contents/Resources/bin/buzz"',
-    '"$cli" --help',
+    "for tool in goose-acp buzz-agent-command buzz; do",
+    'test -x "$bin" || { echo "::error::App is missing $tool"; exit 1; }',
+    '"$app/Contents/Resources/bin/buzz" --help',
     '"$destination\\bin\\buzz.exe" --help',
     '"$RUNNER_TEMP/deb/usr/lib/Colmenis/bin/buzz" --help',
     '"$RUNNER_TEMP/appimage/squashfs-root/usr/lib/Colmenis/bin/buzz"',
   ])
     assert.ok(release.includes(check), check);
+  // The ad-hoc signature is verified deeply, covering the bundled buzz, in
+  // the same step that runs it.
   assert.match(
     release,
-    /codesign --verify --strict --verbose=2 \\\n[^\n]*"\$cli"/,
+    /codesign --verify --deep --strict --verbose=2 "\$app"\n(?:[^\n]*\n)*?[^\n]*"\$app\/Contents\/Resources\/bin\/buzz" --help/,
   );
 });

@@ -129,23 +129,33 @@ const workflow = (name) =>
     ),
   );
 
-test("manifest publication follows stable feed promotion in the same approved job", () => {
+// The Colmenis feed promotion (S3 + CloudFront, colmenis-v releases) does not
+// publish this catalog: publish-desktop-downloads.mjs still describes Block's
+// v* releases on block/buzz-app and reads its GitHub-hosted stable-feed, so
+// running it from the Colmenis promotion would advertise the wrong installers.
+test("feed promotion runs in one approved job and never publishes the upstream website catalog", () => {
   const { jobs, concurrency } = workflow("desktop-stable-feed.yml");
   const steps = jobs.promote.steps;
-  const [promotion, publication] = [
-    "promote-updater-feed.sh stable-feed",
-    "publish-desktop-downloads.mjs",
-  ].map((command) => steps.findIndex((step) => step.run?.includes(command)));
-  assert.ok(promotion >= 0 && publication > promotion);
-  assert.equal(steps[publication].env.VERSION, steps[promotion].env.VERSION);
-  assert.equal(steps[publication].if, undefined);
-  assert.equal(jobs.promote.environment, "desktop-stable-feed");
-  assert.equal(jobs.promote.permissions.contents, "write");
+  const promotion = steps.findIndex((step) =>
+    step.run?.includes("scripts/promote-updater-feed.sh"),
+  );
+  assert.ok(promotion >= 0);
+  assert.equal(steps[promotion].env.VERSION, `\${{ inputs.version }}`);
+  assert.equal(steps[promotion].if, undefined);
+  assert.equal(jobs.promote.environment, "colmenis-desktop-feed");
+  // The feed is in S3; promotion never writes to the repository.
+  assert.equal(jobs.promote.permissions.contents, "read");
   assert.equal(concurrency["cancel-in-progress"], false);
-  // Previews never move the website catalog.
-  const previews = workflow("release.yml").jobs.promote_preview.steps;
+  // Neither the stable/beta feed promotion nor upstream previews move the
+  // block/buzz-app website catalog.
+  const promotions = [
+    ...steps,
+    ...workflow("release.yml").jobs.promote_preview.steps,
+  ];
   assert.ok(
-    previews.every((step) => !step.run?.includes("publish-desktop-downloads")),
+    promotions.every(
+      (step) => !step.run?.includes("publish-desktop-downloads"),
+    ),
   );
 });
 

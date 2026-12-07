@@ -21,65 +21,83 @@ const root = fileURLToPath(new URL("../../", import.meta.url));
 const { jobs } = parse(
   readFileSync(join(root, ".github/workflows/desktop-build.yml"), "utf8"),
 );
-const version = "1.0.2-preview.42";
+const version = "1.0.2";
 const sha = "a".repeat(40);
 const hash = (bytes) => createHash("sha256").update(bytes).digest("hex");
+// What each build job uploads; updater_signatures adds the five .sig files.
 const assets = {
   "macos-aarch64": [
     `Colmenis_${version}_aarch64.dmg`,
     `Colmenis_${version}_aarch64.app.tar.gz`,
-    `Colmenis_${version}_aarch64.app.tar.gz.sig`,
   ],
   "macos-x64": [
     `Colmenis_${version}_x64.dmg`,
     `Colmenis_${version}_x64.app.tar.gz`,
-    `Colmenis_${version}_x64.app.tar.gz.sig`,
   ],
   windows: [`Colmenis_${version}_x64_unsigned.exe`],
   linux: [
     `Colmenis_${version}_amd64.deb`,
     `Colmenis_${version}_x86_64.AppImage`,
   ],
-  signatures: [
-    `Colmenis_${version}_x64_unsigned.exe.sig`,
-    `Colmenis_${version}_amd64.deb.sig`,
-    `Colmenis_${version}_x86_64.AppImage.sig`,
-  ],
 };
-const assembly = jobs.publish.steps.find((step) =>
-  step.run?.includes("sha256sum --check"),
-).run;
+const signatures = [
+  "aarch64.app.tar.gz",
+  "x64.app.tar.gz",
+  "x64_unsigned.exe",
+  "amd64.deb",
+  "x86_64.AppImage",
+].map((suffix) => `Colmenis_${version}_${suffix}.sig`);
+const stepNamed = (job, name) => {
+  const step = job.steps.find((candidate) => candidate.name === name);
+  assert.ok(step, name);
+  return step;
+};
+const assembly = stepNamed(jobs.updater_signatures, "Assemble verified assets");
+const signing = stepNamed(
+  jobs.updater_signatures,
+  "Sign updater artifacts with the Colmenis key",
+);
+const verification = stepNamed(jobs.publish, "Verify release assets");
+const macosVerification =
+  "Verify DMG contents and record Gatekeeper assessment";
 
-test("Tauri and the release signer use microphone entitlements and verify the signed app", () => {
+test("Tauri signs the app with the microphone entitlements plist and the build verifies the ad-hoc signed app", () => {
   const config = JSON.parse(
     readFileSync(join(root, "src-tauri/tauri.conf.json"), "utf8"),
   );
-  const signing = jobs.build.steps.find((step) => step.id === "codesign");
+  // Tauri is the signer: it applies bundle.macOS.entitlements, and the ad-hoc
+  // override changes only the identity, never the entitlements.
   const path = `src-tauri/${config.bundle.macOS.entitlements}`;
-  assert.equal(signing.with["entitlements-plist-path"], path);
+  assert.equal(path, "src-tauri/entitlements.plist");
   assert.match(
     readFileSync(join(root, path), "utf8"),
     /<key>com\.apple\.security\.device\.audio-input<\/key>\s*<true\s*\/>/,
   );
-  const verify = jobs.build.steps.find(
-    (step) => step.name === "Verify release DMG",
+  const build = stepNamed(jobs.build, "Build ad-hoc signed app and DMG").run;
+  const override = build.match(
+    /echo '(\{.*\})' > "\$RUNNER_TEMP\/adhoc-signing\.json"/,
   );
+  assert.ok(override, "ad-hoc signing override");
+  assert.deepEqual(JSON.parse(override[1]), {
+    bundle: { macOS: { signingIdentity: "-" } },
+  });
+  assert.match(build, /--config "\$RUNNER_TEMP\/adhoc-signing\.json"/);
+  const verify = stepNamed(jobs.build, macosVerification);
+  for (const check of [
+    'codesign --verify --deep --strict --verbose=2 "$app"',
+    '[[ "$(codesign --display --verbose=2 "$app" 2>&1)" == *Signature=adhoc* ]]',
+    "Print :NSMicrophoneUsageDescription",
+    'spctl --assess --type execute --verbose=4 "$app"',
+  ])
+    assert.ok(verify.run.includes(check), check);
+  // The updater archive is re-verified after staging, and both come after the check.
+  const stage = stepNamed(jobs.build, "Stage DMG and unsigned updater archive");
   assert.ok(
-    verify.run.includes(
-      'codesign --display --entitlements :- "$app" > "$RUNNER_TEMP/signed-entitlements.plist"',
+    stage.run.includes(
+      'codesign --verify --deep --strict "$staged_app/$app_name"',
     ),
   );
-  assert.ok(
-    verify.run.includes(
-      `test "$(/usr/libexec/PlistBuddy -c 'Print :com.apple.security.device.audio-input' "$RUNNER_TEMP/signed-entitlements.plist")" = true ||`,
-    ),
-  );
-  assert.ok(
-    jobs.build.steps.indexOf(verify) <
-      jobs.build.steps.findIndex(
-        (step) => step.name === "Stage release assets and checksums",
-      ),
-  );
+  assert.ok(jobs.build.steps.indexOf(verify) < jobs.build.steps.indexOf(stage));
 });
 
 function temp(t) {
@@ -88,7 +106,7 @@ function temp(t) {
   return dir;
 }
 
-test("every platform takes its version from one generator: preview from the run's one derivation, release from the tag", (t) => {
+test("every platform takes its version from one generator: candidates from the run's one derivation, releases from the tag", (t) => {
   // macOS, Windows and Linux all run the same script, so they cannot disagree.
   for (const job of [jobs.build, jobs.windows, jobs.linux])
     assert.ok(
@@ -97,11 +115,11 @@ test("every platform takes its version from one generator: preview from the run'
       ),
     );
   assert.match(
-    jobs.build.steps.find((step) => step.name === "Build unsigned app and DMG")
-      .run,
+    stepNamed(jobs.build, "Build ad-hoc signed app and DMG").run,
     /--config "\$RUNNER_TEMP\/candidate\.json"/,
   );
-  const generate = (release, preview = version) => {
+  const candidate = "1.0.2-preview.42";
+  const generate = (release, preview = candidate) => {
     const dir = temp(t);
     const env = {
       ...process.env,
@@ -137,8 +155,9 @@ test("every platform takes its version from one generator: preview from the run'
     );
     return config.version;
   };
-  assert.equal(generate(""), version);
-  // Previews never fall back to tauri.conf.json.
+  // desktop-candidates.yml passes X.Y.Z-preview.N as preview_version.
+  assert.equal(generate(""), candidate);
+  // Candidates never fall back to tauri.conf.json.
   for (const invalid of [
     "",
     "1.0.2",
@@ -147,6 +166,7 @@ test("every platform takes its version from one generator: preview from the run'
     "1.0.2-beta.1",
   ])
     assert.equal(generate("", invalid), undefined, invalid);
+  // desktop-stable.yml passes the colmenis-v tag's X.Y.Z or X.Y.Z-beta.N.
   assert.equal(generate("1.0.0"), "1.0.0");
   assert.equal(generate("1.2.3-beta.4"), "1.2.3-beta.4");
   for (const invalid of [
@@ -156,65 +176,144 @@ test("every platform takes its version from one generator: preview from the run'
     "1.0.0-rc.1",
     "1.0.0-preview.1",
     "v1.0.0",
+    "colmenis-v1.0.0",
   ])
     assert.equal(generate(invalid), undefined, invalid);
 });
 
+// Lays out the four build artifacts as updater_signatures downloads them, then
+// runs the real steps: assemble, sign (fake aws and tauri), and the publish
+// job's verification of the signed bundle.
 function fixture(t) {
   const dir = temp(t);
   for (const [platform, files] of Object.entries(assets)) {
     const path = join(dir, "build-assets", platform);
     mkdirSync(path, { recursive: true });
     for (const file of files) writeFileSync(join(path, file), file);
-    if (platform === "signatures") continue;
     writeFileSync(join(path, "SOURCE_COMMIT"), `${sha}\n`);
     writeFileSync(
       join(path, "SHA256SUMS"),
-      files
-        .filter((file) => !file.endsWith(".sig"))
-        .map((file) => `${hash(file)}  ./${file}\n`)
-        .join(""),
+      files.map((file) => `${hash(file)}  ./${file}\n`).join(""),
     );
   }
+  mkdirSync(join(dir, "bin"));
+  writeFileSync(
+    join(dir, "bin", "aws"),
+    `#!/bin/bash
+[ "$1 $2 $3" = "secretsmanager get-secret-value --secret-id" ] || exit 64
+echo "secret-value-of-$4"
+`,
+    { mode: 0o755 },
+  );
+  // Signs only with both key values, and can be told to skip one artifact.
+  writeFileSync(
+    join(dir, "bin", "tauri"),
+    `#!/bin/bash
+[ "$1 $2" = "signer sign" ] || exit 64
+[ "$TAURI_SIGNING_PRIVATE_KEY" = secret-value-of-key-id ] || exit 65
+[ "$TAURI_SIGNING_PRIVATE_KEY_PASSWORD" = secret-value-of-password-id ] || exit 66
+[[ "$3" == *"$SKIP_SIGNATURE" && -n "$SKIP_SIGNATURE" ]] && exit 0
+echo "signature of $(basename "$3")" > "$3.sig"
+`,
+    { mode: 0o755 },
+  );
+  const step = (run, env) =>
+    spawnSync("bash", ["--noprofile", "--norc", "-eo", "pipefail", "-c", run], {
+      cwd: dir,
+      env: {
+        ...process.env,
+        PATH: `${join(dir, "bin")}:${process.env.PATH}`,
+        VERSION: version,
+        GITHUB_SHA: sha,
+        ...env,
+      },
+      encoding: "utf8",
+    });
   return {
     dir,
-    run: () =>
-      spawnSync("bash", ["-e", "-c", assembly], {
-        cwd: dir,
-        env: { ...process.env, VERSION: version, SOURCE_SHA: sha },
-        encoding: "utf8",
-      }),
+    run: ({ skipSignature = "" } = {}) => {
+      const steps = [
+        [assembly.run, {}],
+        [
+          signing.run,
+          {
+            KEY_SECRET_ID: "key-id",
+            PASSWORD_SECRET_ID: "password-id",
+            SKIP_SIGNATURE: skipSignature,
+          },
+        ],
+        [verification.run, { SOURCE_SHA: sha }],
+      ];
+      let output = "";
+      for (const [run, env] of steps) {
+        const result = step(run, env);
+        output += result.stdout + result.stderr;
+        if (result.status !== 0) return { status: result.status, output };
+      }
+      return { status: 0, output };
+    },
   };
 }
 
-test("actual assembly command collects all twelve assets and emits one complete checksum file", (t) => {
+test("actual assembly and signing collect all twelve assets and emit one complete checksum file the publisher verifies", (t) => {
   const { dir, run } = fixture(t);
   const result = run();
-  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.status, 0, result.output);
   const output = join(dir, "release-assets");
-  const files = Object.values(assets).flat();
+  const files = [...Object.values(assets).flat(), ...signatures];
+  assert.equal(files.length, 12);
   assert.deepEqual(
     readdirSync(output).sort(),
     [...files, "SHA256SUMS", "SOURCE_COMMIT"].sort(),
   );
-  for (const file of files)
+  for (const file of Object.values(assets).flat())
     assert.equal(readFileSync(join(output, file), "utf8"), file);
+  for (const file of signatures)
+    assert.equal(
+      readFileSync(join(output, file), "utf8"),
+      `signature of ${file.replace(/\.sig$/, "")}\n`,
+    );
   assert.equal(readFileSync(join(output, "SOURCE_COMMIT"), "utf8"), `${sha}\n`);
   const checksums = readFileSync(join(output, "SHA256SUMS"), "utf8")
     .trim()
     .split("\n");
   assert.deepEqual(
     checksums.sort(),
-    files.map((file) => `${hash(file)}  ./${file}`).sort(),
+    files
+      .map((file) => `${hash(readFileSync(join(output, file)))}  ./${file}`)
+      .sort(),
+  );
+  // The key never reaches the uploaded bundle.
+  for (const file of readdirSync(output))
+    assert.doesNotMatch(
+      readFileSync(join(output, file), "utf8"),
+      /secret-value-of/,
+    );
+  // Publication downloads exactly this signed bundle.
+  const downloads = jobs.publish.steps.filter((step) =>
+    step.uses?.startsWith("actions/download-artifact@"),
+  );
+  assert.deepEqual(
+    downloads.map((step) => step.with),
+    [
+      {
+        name: jobs.updater_signatures.steps.at(-1).with.name,
+        path: "release-assets",
+      },
+    ],
   );
 });
 
-for (const failure of [
-  "corrupt",
-  "mixed version",
-  "missing platform",
-  "missing Intel macOS",
-  "missing signature",
+for (const [failure, message] of [
+  ["corrupt", /FAILED/],
+  [
+    "mixed version",
+    /::error::Missing release-assets\/Colmenis_1\.0\.2_x64_unsigned\.exe/,
+  ],
+  ["another commit", /::error::windows was built from another commit/],
+  ["missing platform", /build-assets\/windows/],
+  ["missing Intel macOS", /build-assets\/macos-x64/],
+  ["missing signature", /::error::Updater signing failed for x86_64\.AppImage/],
 ]) {
   test(`actual assembly refuses ${failure} before publication`, (t) => {
     const { dir, run } = fixture(t);
@@ -222,25 +321,33 @@ for (const failure of [
     const file = assets.windows[0];
     if (failure === "corrupt") writeFileSync(join(windows, file), "corrupted");
     if (failure === "mixed version") {
-      const older = file.replace("preview.42", "preview.41");
+      const older = file.replace("1.0.2", "1.0.1");
       renameSync(join(windows, file), join(windows, older));
       writeFileSync(join(windows, "SHA256SUMS"), `${hash(file)}  ./${older}\n`);
     }
+    if (failure === "another commit")
+      writeFileSync(join(windows, "SOURCE_COMMIT"), `${"b".repeat(40)}\n`);
     if (failure === "missing platform") rmSync(windows, { recursive: true });
     if (failure === "missing Intel macOS")
       rmSync(join(dir, "build-assets/macos-x64"), { recursive: true });
-    if (failure === "missing signature")
-      rmSync(join(dir, "build-assets/signatures", assets.signatures[2]));
-    assert.notEqual(run().status, 0);
+    const result = run({
+      skipSignature: failure === "missing signature" ? "x86_64.AppImage" : "",
+    });
+    assert.notEqual(result.status, 0, failure);
+    assert.match(result.output, message);
+    // Nothing reached the bundle the publish job downloads.
+    let bundle = [];
+    try {
+      bundle = readdirSync(join(dir, "release-assets"));
+    } catch {}
+    assert.ok(!bundle.includes("SHA256SUMS"), failure);
   });
 }
 
 test("actual publication retries a failed create, deleting only a draft it left", (t) => {
   if (process.platform === "win32") return t.skip("POSIX shell fixture");
-  const publication = jobs.publish.steps.find(
-    (step) => step.name === "Publish desktop release",
-  ).run;
-  const tag = `v${version}`;
+  const publication = stepNamed(jobs.publish, "Publish desktop release").run;
+  const tag = `colmenis-v${version}`;
   // Fake gh fails `release create` until its SUCCEED_ON-th call and reports
   // LEFT ("true" for a draft, "false" for a published release, empty for
   // none) as the release's isDraft; the fakes log every call so the test sees
@@ -332,23 +439,18 @@ esac
   // A published release, as a publish-only re-run finds, stays in place.
   assert.deepEqual(publish(4, "false"), { status: 1, calls: [create, view] });
 
-  // Previews create their tag at the built commit, as a prerelease.
-  publish(1);
+  // Candidates are never published, so every publication is a colmenis-v tag.
+  assert.equal(jobs.publish.if, `\${{ !inputs.candidates }}`);
   const option = (name) => publish.args[publish.args.indexOf(name) + 1];
-  assert.equal(option("--target"), sha);
-  assert.ok(publish.args.includes("--prerelease"));
-  assert.ok(publish.args.includes("--latest=false"));
-  assert.ok(!publish.args.includes("--verify-tag"));
-  assert.equal(option("--title"), `Colmenis ${version} (desktop preview)`);
   // Stable releases are Latest; betas are prereleases. Both publish on their
-  // existing protected tag and never create or move one.
+  // existing protected colmenis-v tag and never create or move one.
   for (const [release, prerelease, title] of [
     ["1.0.0", false, "Colmenis 1.0.0"],
     ["1.0.0-beta.1", true, "Colmenis 1.0.0-beta.1 (beta)"],
   ]) {
     assert.deepEqual(publish(1, "", 0, release), {
       status: 0,
-      calls: [`create v${release}`],
+      calls: [`create colmenis-v${release}`],
     });
     assert.ok(publish.args.includes("--verify-tag"), release);
     assert.ok(!publish.args.includes("--target"), release);
@@ -359,6 +461,13 @@ esac
     );
     assert.equal(option("--title"), title);
     assert.ok(publish.args.includes("release-assets/SHA256SUMS"), release);
+    assert.match(option("--notes"), /ad-hoc signed, not notarized/);
+    assert.match(
+      option("--notes"),
+      new RegExp(
+        `promoted to the ${prerelease ? "preview" : "stable"} feed on updates\\.colmenis\\.ai`,
+      ),
+    );
   }
 });
 

@@ -36,11 +36,11 @@ const endpoint = `https://github.com/block/buzz-app/releases/download/${channel.
 const release = `v${version}`;
 // Linux entries are installer-specific: a deb install must never receive an AppImage.
 const assets = {
-  "darwin-aarch64": `Buzz_${version}_aarch64.app.tar.gz`,
-  "darwin-x86_64": `Buzz_${version}_x64.app.tar.gz`,
-  "windows-x86_64": `Buzz_${version}_x64_unsigned.exe`,
-  "linux-x86_64-deb": `Buzz_${version}_amd64.deb`,
-  "linux-x86_64-appimage": `Buzz_${version}_x86_64.AppImage`,
+  "darwin-aarch64": `Colmenis_${version}_aarch64.app.tar.gz`,
+  "darwin-x86_64": `Colmenis_${version}_x64.app.tar.gz`,
+  "windows-x86_64": `Colmenis_${version}_x64_unsigned.exe`,
+  "linux-x86_64-deb": `Colmenis_${version}_amd64.deb`,
+  "linux-x86_64-appimage": `Colmenis_${version}_x86_64.AppImage`,
 };
 const usage =
   "Usage: preview-feed.mjs generate|verify <version> <asset-dir> <manifest-file> <macos-app-binary-file> [current-manifest-file]";
@@ -191,7 +191,7 @@ if (command === "generate") {
     `${JSON.stringify(
       {
         version,
-        notes: `Buzz ${version} ${channel.notes}`,
+        notes: `Colmenis ${version} ${channel.notes}`,
         pub_date: new Date().toISOString(),
         platforms,
       },

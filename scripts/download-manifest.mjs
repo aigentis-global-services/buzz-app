@@ -19,7 +19,7 @@ export function installerUrls(version) {
   return Object.fromEntries(
     Object.entries(installerSuffixes).map(([id, suffix]) => [
       id,
-      `https://github.com/${downloadRepository}/releases/download/v${version}/Buzz_${version}_${suffix}`,
+      `https://github.com/${downloadRepository}/releases/download/v${version}/Colmenis_${version}_${suffix}`,
     ]),
   );
 }

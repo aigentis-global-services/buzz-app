@@ -51,11 +51,11 @@ function fixture(dir, version = "0.0.0-preview.22", embedded = endpoint) {
   const assetDir = join(dir, "assets");
   mkdirSync(assetDir);
   const installers = [
-    `Buzz_${version}_aarch64.app.tar.gz`,
-    `Buzz_${version}_x64.app.tar.gz`,
-    `Buzz_${version}_x64_unsigned.exe`,
-    `Buzz_${version}_amd64.deb`,
-    `Buzz_${version}_x86_64.AppImage`,
+    `Colmenis_${version}_aarch64.app.tar.gz`,
+    `Colmenis_${version}_x64.app.tar.gz`,
+    `Colmenis_${version}_x64_unsigned.exe`,
+    `Colmenis_${version}_amd64.deb`,
+    `Colmenis_${version}_x86_64.AppImage`,
   ].map((name) => join(assetDir, name));
   const [archive] = installers;
   const binary = join(dir, "buzz-foundation");
@@ -121,7 +121,7 @@ test("preview candidate requires verified archive and updater-enabled binary wit
   assert.equal(data.platforms["darwin-aarch64"].signature, validSignature);
   assert.equal(
     data.platforms["darwin-aarch64"].url,
-    "https://github.com/block/buzz-app/releases/download/v0.0.0-preview.22/Buzz_0.0.0-preview.22_aarch64.app.tar.gz",
+    "https://github.com/block/buzz-app/releases/download/v0.0.0-preview.22/Colmenis_0.0.0-preview.22_aarch64.app.tar.gz",
   );
   assert.equal(execute("verify").status, 0);
   const older = join(dir, "older.json");
@@ -292,10 +292,10 @@ test("stable releases get their own feed; betas and previews never reach it", (t
   assert.equal(execute("generate").status, 0, execute("generate").stderr);
   const data = JSON.parse(readFileSync(manifest, "utf8"));
   assert.equal(data.version, "1.0.0");
-  assert.equal(data.notes, "Buzz 1.0.0 desktop");
+  assert.equal(data.notes, "Colmenis 1.0.0 desktop");
   assert.equal(
     data.platforms["windows-x86_64"].url,
-    "https://github.com/block/buzz-app/releases/download/v1.0.0/Buzz_1.0.0_x64_unsigned.exe",
+    "https://github.com/block/buzz-app/releases/download/v1.0.0/Colmenis_1.0.0_x64_unsigned.exe",
   );
   assert.equal(execute("verify").status, 0);
   const current = join(dir, "current.json");

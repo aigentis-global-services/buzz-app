@@ -149,15 +149,15 @@ jobs:
           app_dir=$(mktemp -d "$RUNNER_TEMP/verify-release.XXXXXX")
           hdiutil attach "$SIGNED_DMG" -readonly -nobrowse -mountpoint "$app_dir" >/dev/null
           trap 'hdiutil detach "$app_dir" >/dev/null' EXIT
-          app="$app_dir/Buzz.app"
+          app="$app_dir/Colmenis.app"
           codesign --verify --deep --strict --verbose=2 \
             -R '=anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.6] exists and certificate leaf[field.1.2.840.113635.100.6.1.13] exists and certificate leaf[subject.OU] = EYF346PHUG' "$app"
           spctl --assess --type execute --verbose=4 "$app"
           xcrun stapler validate "$app"
-          test "$(lipo -archs "$app/Contents/MacOS/Buzz")" = "$LIPO_ARCH" || { echo "::error::Buzz is not $LIPO_ARCH"; exit 1; }
+          test "$(lipo -archs "$app/Contents/MacOS/Colmenis")" = "$LIPO_ARCH" || { echo "::error::Colmenis is not $LIPO_ARCH"; exit 1; }
           # Promotion inspects only the Apple Silicon executable, so check each leg here.
           for value in "$BUZZ_UPDATER_PUBLIC_KEY" "$BUZZ_UPDATER_ENDPOINT"; do
-            grep -aqF "$value" "$app/Contents/MacOS/Buzz" || { echo '::error::Buzz does not embed the updater configuration'; exit 1; }
+            grep -aqF "$value" "$app/Contents/MacOS/Colmenis" || { echo '::error::Colmenis does not embed the updater configuration'; exit 1; }
           done
           test -n "$(/usr/libexec/PlistBuddy -c 'Print :NSMicrophoneUsageDescription' "$app/Contents/Info.plist")"
           codesign --display --entitlements :- "$app" > "$RUNNER_TEMP/signed-entitlements.plist"
@@ -191,20 +191,20 @@ jobs:
         run: |
           set -euo pipefail
           mkdir release-assets
-          cp "$SIGNED_DMG" "release-assets/Buzz_${VERSION}_${ARCH}.dmg"
+          cp "$SIGNED_DMG" "release-assets/Colmenis_${VERSION}_${ARCH}.dmg"
 
           # Package the verified, Apple-signed and stapled app from the release DMG.
           app_dir=$(mktemp -d "$RUNNER_TEMP/updater-app.XXXXXX")
           hdiutil attach "$SIGNED_DMG" -readonly -nobrowse -mountpoint "$app_dir" >/dev/null
           trap 'hdiutil detach "$app_dir" >/dev/null' EXIT
-          app="$app_dir/Buzz.app"
+          app="$app_dir/Colmenis.app"
           test -d "$app" || { echo '::error::Signed DMG contains no app'; exit 1; }
-          archive="$PWD/release-assets/Buzz_${VERSION}_${ARCH}.app.tar.gz"
+          archive="$PWD/release-assets/Colmenis_${VERSION}_${ARCH}.app.tar.gz"
           # ditto copies the complete signed bundle (including symlinks and metadata).
           staged_app=$(mktemp -d "$RUNNER_TEMP/updater-staging.XXXXXX")
-          ditto "$app" "$staged_app/Buzz.app"
-          codesign --verify --deep --strict "$staged_app/Buzz.app"
-          (cd "$staged_app" && COPYFILE_DISABLE=1 tar -czf "$archive" 'Buzz.app')
+          ditto "$app" "$staged_app/Colmenis.app"
+          codesign --verify --deep --strict "$staged_app/Colmenis.app"
+          (cd "$staged_app" && COPYFILE_DISABLE=1 tar -czf "$archive" 'Colmenis.app')
           pnpm tauri signer sign "$archive"
           test -s "$archive" && test -s "$archive.sig" || { echo '::error::Updater signing failed'; exit 1; }
           (cd release-assets && shasum -a 256 ./*.dmg ./*.tar.gz > SHA256SUMS)
@@ -257,17 +257,17 @@ jobs:
           mkdir release-assets
           for arch in aarch64 x64; do
             for asset in dmg app.tar.gz app.tar.gz.sig; do
-              cp "build-assets/macos-$arch/Buzz_${VERSION}_$arch.$asset" release-assets/
+              cp "build-assets/macos-$arch/Colmenis_${VERSION}_$arch.$asset" release-assets/
             done
           done
-          cp "build-assets/windows/Buzz_${VERSION}_x64_unsigned.exe" release-assets/
-          cp "build-assets/linux/Buzz_${VERSION}_amd64.deb" release-assets/
-          cp "build-assets/linux/Buzz_${VERSION}_x86_64.AppImage" release-assets/
+          cp "build-assets/windows/Colmenis_${VERSION}_x64_unsigned.exe" release-assets/
+          cp "build-assets/linux/Colmenis_${VERSION}_amd64.deb" release-assets/
+          cp "build-assets/linux/Colmenis_${VERSION}_x86_64.AppImage" release-assets/
           for installer in x64_unsigned.exe amd64.deb x86_64.AppImage; do
-            cp "build-assets/signatures/Buzz_${VERSION}_${installer}.sig" release-assets/
+            cp "build-assets/signatures/Colmenis_${VERSION}_${installer}.sig" release-assets/
           done
           printf '%s\n' "$SOURCE_SHA" > release-assets/SOURCE_COMMIT
-          (cd release-assets && sha256sum ./Buzz_* > SHA256SUMS)
+          (cd release-assets && sha256sum ./Colmenis_* > SHA256SUMS)
       - name: Publish desktop release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -280,14 +280,14 @@ jobs:
           # releases publish on their existing protected tag and never create one.
           case "$VERSION" in
             *-preview.*)
-              options=(--target "$SOURCE_SHA" --prerelease --latest=false --title "Buzz $VERSION (desktop preview)")
+              options=(--target "$SOURCE_SHA" --prerelease --latest=false --title "Colmenis $VERSION (desktop preview)")
               notes="Desktop preview from commit $SOURCE_SHA, built by Actions run $GITHUB_RUN_ID. $platforms Windows/Linux still require desktop acceptance. Updater-enabled installs update from the preview feed." ;;
             *-beta.*)
-              options=(--verify-tag --prerelease --latest=false --title "Buzz $VERSION (beta)")
+              options=(--verify-tag --prerelease --latest=false --title "Colmenis $VERSION (beta)")
               notes="Desktop beta from commit $SOURCE_SHA, built by Actions run $GITHUB_RUN_ID. $platforms Betas are never served on the stable feed; installs update to the next promoted stable release." ;;
             *)
-              options=(--verify-tag --latest --title "Buzz $VERSION")
-              notes="Buzz desktop $VERSION from commit $SOURCE_SHA, built by Actions run $GITHUB_RUN_ID. $platforms Updater-enabled installs update from the stable feed once a release is promoted to it." ;;
+              options=(--verify-tag --latest --title "Colmenis $VERSION")
+              notes="Colmenis desktop $VERSION from commit $SOURCE_SHA, built by Actions run $GITHUB_RUN_ID. $platforms Updater-enabled installs update from the stable feed once a release is promoted to it." ;;
           esac
           # GitHub can fail one call of several (500 publishing the uploaded
           # draft). Delete a draft a failed try left, then try again. A
@@ -380,14 +380,14 @@ jobs:
           # NSIS /D must be last and unquoted, including paths containing spaces.
           $process = Start-Process $installers[0].FullName -ArgumentList "/S /D=$destination" -Wait -PassThru
           if ($process.ExitCode -ne 0) { throw "Installer failed: $($process.ExitCode)" }
-          if (!(Test-Path "$destination\Buzz.exe")) { throw 'App executable missing' }
+          if (!(Test-Path "$destination\Colmenis.exe")) { throw 'App executable missing' }
           if (!(Test-Path "$destination\bin\goose-acp.exe")) { throw 'goose-acp missing' }
           if (!(Test-Path "$destination\bin\buzz-agent-command.exe")) { throw 'buzz-agent-command missing' }
           if (!(Test-Path "$destination\bin\buzz.exe")) { throw 'buzz missing' }
           & "$destination\bin\buzz.exe" --help | Out-Null
           if ($LASTEXITCODE -ne 0) { throw 'buzz does not run' }
           if ($env:CANDIDATES -ne 'true') {
-            $binary = [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes("$destination\Buzz.exe"))
+            $binary = [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes("$destination\Colmenis.exe"))
             foreach ($value in @($env:BUZZ_UPDATER_PUBLIC_KEY, $env:BUZZ_UPDATER_ENDPOINT)) {
               if (!$value -or !$binary.Contains($value)) { throw 'App executable does not embed the updater configuration' }
             }
@@ -397,7 +397,7 @@ jobs:
           mkdir release-assets
           installers=(target/release/bundle/nsis/*.exe)
           test "${#installers[@]}" -eq 1
-          cp "${installers[0]}" "release-assets/Buzz_${VERSION}_x64_unsigned.exe"
+          cp "${installers[0]}" "release-assets/Colmenis_${VERSION}_x64_unsigned.exe"
           printf '%s\n' "$GITHUB_SHA" > release-assets/SOURCE_COMMIT
           cd release-assets
           sha256sum ./*.exe > SHA256SUMS
@@ -500,8 +500,8 @@ jobs:
             done
           fi
           mkdir release-assets
-          cp "${debs[0]}" "release-assets/Buzz_${VERSION}_amd64.deb"
-          cp "${images[0]}" "release-assets/Buzz_${VERSION}_x86_64.AppImage"
+          cp "${debs[0]}" "release-assets/Colmenis_${VERSION}_amd64.deb"
+          cp "${images[0]}" "release-assets/Colmenis_${VERSION}_x86_64.AppImage"
           printf '%s\n' "$GITHUB_SHA" > release-assets/SOURCE_COMMIT
           cd release-assets
           sha256sum ./*.deb ./*.AppImage > SHA256SUMS

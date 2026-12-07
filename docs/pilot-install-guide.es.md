@@ -77,8 +77,8 @@ Micrófono**.
    temporal que te dieron; la primera vez te pide cambiarla. No es tu cuenta de
    producción.
 3. Cuando el navegador lo indique, vuelve a la app: ya tienes sesión.
-4. Únete a la comunidad del piloto con la invitación que te compartimos y entra
-   a sus canales.
+4. Agrega la dirección de la comunidad que te mandaron (en la app,
+   **Join a community**) y entra a sus canales.
 
 **Respaldo de tu llave.** Al iniciar sesión, la app respalda automáticamente tu
 llave en Colmenis (dev); no tienes que hacer nada. Gracias a eso, si instalas la

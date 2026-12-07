@@ -1272,7 +1272,7 @@ it("labels nested tool children with childrenLabel or the default script heading
   expect(screen.getByText("Subagent activity", { exact: true })).toBeVisible();
 });
 
-it("titles a Buzz tool's row and leaves another server's tool as sent", async () => {
+it("titles a Colmenis tool's row and leaves another server's tool as sent", async () => {
   const at = Date.parse("2026-10-08T12:00:00Z");
   const call = (id: string, title: string) => ({
     id,

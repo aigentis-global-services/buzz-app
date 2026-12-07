@@ -227,10 +227,10 @@ test.describe("cold archived channel", () => {
     try {
       await openLifecycle(page, app);
       await page
-        .getByRole("button", { name: "Search Buzz", exact: true })
+        .getByRole("button", { name: "Search Colmenis", exact: true })
         .click();
       const search = page.getByRole("dialog", {
-        name: "Search Buzz",
+        name: "Search Colmenis",
         exact: true,
       });
       await search.getByRole("combobox").fill("Lifecycle channel");
@@ -642,11 +642,11 @@ test.describe("Solo chat lifecycle", () => {
     ).toBeVisible();
     await expect(page).not.toHaveURL(url);
     await page
-      .getByRole("button", { name: "Search Buzz", exact: true })
+      .getByRole("button", { name: "Search Colmenis", exact: true })
       .click();
-    const search = page.getByRole("dialog", { name: "Search Buzz" });
+    const search = page.getByRole("dialog", { name: "Search Colmenis" });
     await search
-      .getByRole("combobox", { name: "Search Buzz" })
+      .getByRole("combobox", { name: "Search Colmenis" })
       .fill("Lifecycle channel");
     const result = search
       .getByRole("group", { name: "Chats" })
@@ -768,7 +768,7 @@ test.describe("remote archive focus", () => {
         exact: true,
       });
       const elsewhere = page.getByRole("button", {
-        name: "Search Buzz",
+        name: "Search Colmenis",
         exact: true,
       });
       if (surface === "thread") {
@@ -911,14 +911,14 @@ test.describe("remote Solo unarchive", () => {
     await page.goto(app.origin);
     await openPage(page, "Messages");
     await page
-      .getByRole("button", { name: "Search Buzz", exact: true })
+      .getByRole("button", { name: "Search Colmenis", exact: true })
       .click();
     const search = page.getByRole("dialog", {
-      name: "Search Buzz",
+      name: "Search Colmenis",
       exact: true,
     });
     await search
-      .getByRole("combobox", { name: "Search Buzz" })
+      .getByRole("combobox", { name: "Search Colmenis" })
       .fill("Lifecycle channel");
     await search
       .getByRole("group", { name: "Chats" })
@@ -942,7 +942,7 @@ test.describe("remote Solo unarchive", () => {
       "settling",
     );
     const outside = page.getByRole("button", {
-      name: "Search Buzz",
+      name: "Search Colmenis",
       exact: true,
     });
     const editor = page.getByRole("textbox", {

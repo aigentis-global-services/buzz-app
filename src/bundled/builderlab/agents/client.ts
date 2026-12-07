@@ -146,9 +146,9 @@ export function isRetryableAgentRead(error: unknown): boolean {
 
 const LINK_ERRORS: Record<string, string> = {
   identity_already_bound:
-    "This Builderlab account is linked to a different Buzz identity.",
+    "This Builderlab account is linked to a different Colmenis identity.",
   pubkey_already_bound:
-    "This Buzz identity is linked to a different Builderlab account.",
+    "This Colmenis identity is linked to a different Builderlab account.",
 };
 
 // Sign-in and the activation guard can overlap, also through different clients
@@ -299,7 +299,7 @@ export function createAgentClient(
     if (typeof code === "string" && Object.hasOwn(LINK_ERRORS, code))
       throw new Error(LINK_ERRORS[code]);
     throw new Error(
-      `Could not link your Buzz identity to Builderlab (${
+      `Could not link your Colmenis identity to Builderlab (${
         typeof code === "string" ? code : `HTTP ${response.status}`
       }).`,
     );
@@ -328,7 +328,9 @@ export function createAgentClient(
     const key = await owner.key().catch(() => null);
     signal.throwIfAborted();
     if (typeof key !== "string" || !/^[0-9a-f]{64}$/.test(key))
-      throw new Error("Set up your Buzz identity before creating an agent.");
+      throw new Error(
+        "Set up your Colmenis identity before creating an agent.",
+      );
     const credential = session.credential();
     // The site this attempt links; a challenge for another is never signed.
     const expected = new URL(sessionTarget(session)).origin;
@@ -368,7 +370,9 @@ export function createAgentClient(
       signal,
     );
     if (boundKey(verified) !== key)
-      throw new Error("Builderlab did not confirm your Buzz identity link.");
+      throw new Error(
+        "Builderlab did not confirm your Colmenis identity link.",
+      );
     backupLinkedIdentity();
   }
   function backupLinkedIdentity() {

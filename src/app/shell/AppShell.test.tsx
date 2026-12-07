@@ -561,9 +561,9 @@ it("shows global pages in the side dock and keeps the conversation mounted acros
   expect(screen.getByRole("tabpanel", { name: "Messages" })).toContainElement(
     draft,
   );
-  expect(screen.getByRole("button", { name: "Search Buzz" })).toHaveTextContent(
-    "Search",
-  );
+  expect(
+    screen.getByRole("button", { name: "Search Colmenis" }),
+  ).toHaveTextContent("Search");
   tabs[1]?.focus();
   await user.keyboard("{ArrowDown}");
   expect(tabs[2]).toHaveFocus();

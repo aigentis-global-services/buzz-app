@@ -90,7 +90,7 @@ export function UpdateSettings({
     available: "Preparing update…",
     downloading: "Downloading update…",
     installing: "Installing update…",
-    ready: "Ready to install. Buzz will restart.",
+    ready: "Ready to install. Colmenis will restart.",
     error: "",
   };
   const label =
@@ -112,7 +112,7 @@ export function UpdateSettings({
               variant="preference"
               value={channel.selected}
               placeholder="Choose a channel"
-              description="Changing channel does not install an update. Buzz keeps this version until your channel has a newer one."
+              description="Changing channel does not install an update. Colmenis keeps this version until your channel has a newer one."
               error={channel.error}
               disabled={["available", "downloading", "installing"].includes(
                 status.state,

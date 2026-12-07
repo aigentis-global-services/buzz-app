@@ -13,8 +13,8 @@ export function UpdateAction({ updates }: { updates: Updates }) {
   if (state !== "ready" && state !== "installing") return null;
   const label =
     state === "ready"
-      ? "Update ready. Restart Buzz to install"
-      : "Updating Buzz";
+      ? "Update ready. Restart Colmenis to install"
+      : "Updating Colmenis";
   return (
     <Button
       type="button"

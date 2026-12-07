@@ -556,7 +556,7 @@ export function BaseInstructions({
       <InlineHeader
         id={`${noticeId}-title`}
         title="Base instructions"
-        subtitle="What Buzz tells every agent on this device before its own instructions. You can turn some sections off or replace them with your own text."
+        subtitle="What Colmenis tells every agent on this device before its own instructions. You can turn some sections off or replace them with your own text."
       />
       {saved.unreadable && (
         <p role="alert" className="m-0 text-body-sm text-danger">
@@ -660,7 +660,7 @@ export function BaseInstructions({
                                 text={
                                   choice.mode === "custom"
                                     ? choice.text
-                                    : "You turned this section off. Buzz no longer has it."
+                                    : "You turned this section off. Colmenis no longer has it."
                                 }
                               />
                             </InstructionReadingArea>

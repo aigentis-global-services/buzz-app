@@ -50,7 +50,7 @@ pub(crate) fn parse(text: &str) -> Result<File> {
     };
     match root.remove("version") {
         Some(Value::Number(version)) if version.as_u64() == Some(1) => {}
-        Some(_) => return Err("Unsupported version; this Buzz reads version 1".into()),
+        Some(_) => return Err("Unsupported version; this Colmenis reads version 1".into()),
         None => return Err("Missing version".into()),
     }
     let built_in_rules = match root.remove("builtInRules") {

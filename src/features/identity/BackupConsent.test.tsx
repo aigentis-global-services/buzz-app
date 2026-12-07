@@ -259,7 +259,7 @@ it.each([
       name: "Back up your key?",
     });
     expect(dialog).toHaveAccessibleDescription(
-      "Buzz will save an encrypted copy of your identity key with your Builderlab account. That copy can restore your identity, including in other apps where you use the same key. If you manage your own key, keep a copy of your private key: you need it to use this account on another device or if you lose access to this one.",
+      "Colmenis will save an encrypted copy of your identity key with your Builderlab account. That copy can restore your identity, including in other apps where you use the same key. If you manage your own key, keep a copy of your private key: you need it to use this account on another device or if you lose access to this one.",
     );
     expect(app.setBackupChoice).not.toHaveBeenCalled();
     await user.click(screen.getByRole("button", { name: action }));
@@ -401,7 +401,7 @@ it("nothing is decided under the launch screen", async () => {
   expect(app.setBackupChoice).not.toHaveBeenCalled();
 });
 
-it("waits while old Buzz's communities are offered, then decides with the ones added", async () => {
+it("waits while old Colmenis's communities are offered, then decides with the ones added", async () => {
   const app = setup(consent(), [INDEPENDENT]);
   const legacy = app.importLegacy("wss://communities.buzz.xyz");
   try {
@@ -425,7 +425,7 @@ it("waits while old Buzz's communities are offered, then decides with the ones a
   }
 });
 
-it("a prompt already open is held while old Buzz's import runs, and stays closed until it is decided again", async () => {
+it("a prompt already open is held while old Colmenis's import runs, and stays closed until it is decided again", async () => {
   const app = setup(consent(), [INDEPENDENT]);
   await screen.findByRole("alertdialog");
   let read = () => {};

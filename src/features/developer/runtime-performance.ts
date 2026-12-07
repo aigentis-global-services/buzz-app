@@ -63,7 +63,7 @@ export function createRuntimePerformance() {
       if (active) throw new Error("A performance snapshot is already running.");
       for (const signal of signals) signal.throwIfAborted();
       if (typeof document === "undefined")
-        throw new Error("Performance snapshots require the Buzz app page.");
+        throw new Error("Performance snapshots require the Colmenis app page.");
       sessionId ??= crypto.randomUUID();
       const current = counters();
       active = current;

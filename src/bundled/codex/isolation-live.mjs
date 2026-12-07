@@ -230,7 +230,7 @@ requires_openai_auth = false
       .id,
     desktopId,
   );
-  await turn(restarted, desktopId, "Copied fixture continues in Buzz");
+  await turn(restarted, desktopId, "Copied fixture continues in Colmenis");
   assert.deepEqual(await readFile(await rollout(shared, desktopId)), original);
   assert.ok(
     (await readFile(await rollout(isolated, desktopId))).length >

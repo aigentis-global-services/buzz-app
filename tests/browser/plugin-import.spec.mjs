@@ -826,7 +826,7 @@ test("manual Git release-ref guidance stays readable across scale and themes", a
     { exact: true },
   );
   const recovery = alert.getByText(
-    "Try another branch or tag. If the same output limit persists, ask the publisher for a ref or repository that Buzz can read.",
+    "Try another branch or tag. If the same output limit persists, ask the publisher for a ref or repository that Colmenis can read.",
     { exact: true },
   );
   await expect(refusal).toBeVisible();
@@ -1307,7 +1307,7 @@ test("folder/Git preview selects the exact subfolder and preserves enabled state
   await page.getByRole("dialog").screenshot({
     path: info.outputPath("installed-open-dialog.png"),
   });
-  await button(page, "Open in Buzz").click();
+  await button(page, "Open in Colmenis").click();
   await expectOnlySettings(page);
   await expect(pane).toBeVisible();
   await expect(button(page, "Close plugin details")).toBeFocused();
@@ -1451,7 +1451,7 @@ test("checked-in local examples activate and work independently", async ({
   const navigation = await pageChoices(page, "Counter playground");
   await expect(pageChoice(navigation, "Counter playground")).toHaveCount(0);
   await page
-    .getByRole("combobox", { name: "Search Buzz", exact: true })
+    .getByRole("combobox", { name: "Search Colmenis", exact: true })
     .fill("Notes playground");
   await expect(pageChoice(navigation, "Notes playground")).toBeVisible();
 });

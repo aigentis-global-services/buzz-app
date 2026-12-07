@@ -151,14 +151,14 @@ export function bindSession(
       ok: false,
       error: "binding_malformed",
       message:
-        "This conversation's saved Buzz session is unreadable. Start a new session to continue.",
+        "This conversation's saved Colmenis session is unreadable. Start a new session to continue.",
     };
   if (!sameIdentity(binding.identity, identity))
     return {
       ok: false,
       error: "identity_conflict",
       message:
-        "This conversation's Buzz session belongs to a different owner, agent or community. Start a new session to continue.",
+        "This conversation's Colmenis session belongs to a different owner, agent or community. Start a new session to continue.",
     };
   return { ok: true, binding, persist: false };
 }
@@ -187,7 +187,7 @@ export function inferenceBundle(
   turn: TurnContext,
 ): Checked<GatewayHeaders> {
   const parsed = parseBinding(binding);
-  if (!parsed) return failed("The Buzz session binding is malformed");
+  if (!parsed) return failed("The Colmenis session binding is malformed");
   const invalid = turnErrors(turn);
   if (invalid) return failed(invalid);
   return bundle(profile, parsed.client_session_id, parsed.identity, turn);
@@ -206,9 +206,9 @@ export function discoveryBundle(
   let session: string | null = null;
   if (binding !== undefined) {
     const parsed = parseBinding(binding);
-    if (!parsed) return failed("The Buzz session binding is malformed");
+    if (!parsed) return failed("The Colmenis session binding is malformed");
     if (!sameIdentity(parsed.identity, route.identity))
-      return failed("The Buzz session belongs to a different membership");
+      return failed("The Colmenis session belongs to a different membership");
     session = parsed.client_session_id;
   }
   return bundle(profile, session, route.identity, {});

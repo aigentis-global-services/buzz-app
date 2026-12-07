@@ -103,7 +103,7 @@ mod tests {
         fs::remove_file(&link).unwrap();
         symlink(&bundled, &link).unwrap();
         ensure(&local_bin, &cli).unwrap();
-        assert_eq!(fs::read_link(&link).unwrap(), cli, "another Buzz's CLI");
+        assert_eq!(fs::read_link(&link).unwrap(), cli, "another Colmenis's CLI");
         let custom = root.join("src/buzz/target/release/buzz");
         fs::create_dir_all(custom.parent().unwrap()).unwrap();
         fs::write(&custom, "").unwrap();

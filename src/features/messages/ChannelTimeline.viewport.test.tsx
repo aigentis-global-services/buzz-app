@@ -924,7 +924,7 @@ it("hides the owner's starting agents only in a complete personal chat", () => {
   }
 });
 
-it("offline, says older messages can be loaded once Buzz reconnects instead of offering an inert Load older", () => {
+it("offline, says older messages can be loaded once Colmenis reconnects instead of offering an inert Load older", () => {
   vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(800);
   vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(600);
   vi.stubGlobal(
@@ -972,7 +972,7 @@ it("offline, says older messages can be loaded once Buzz reconnects instead of o
       onOpenLink={() => false}
     />
   );
-  const waiting = "You can load older messages once Buzz reconnects.";
+  const waiting = "You can load older messages once Colmenis reconnects.";
   try {
     const view = render(timeline(offline));
     expect(screen.getByText(waiting)).toBeVisible();

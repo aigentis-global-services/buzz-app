@@ -209,7 +209,7 @@ export function PageSearch({
     () =>
       services?.shortcuts.registerHost({
         id: SEARCH_ID,
-        title: "Search Buzz",
+        title: "Search Colmenis",
         binding: SEARCH_BINDINGS,
         order: HOST_SHORTCUT_ORDER.search,
         allowInEditable: true,
@@ -331,8 +331,8 @@ export function PageSearch({
         variant="inverted"
         size="sm"
         shape="capsule"
-        aria-label="Search Buzz"
-        title={`Search Buzz (${formatBinding(binding, apple).text})`}
+        aria-label="Search Colmenis"
+        title={`Search Colmenis (${formatBinding(binding, apple).text})`}
         onClick={() => {
           trigger.current?.focus();
           begin();
@@ -353,7 +353,7 @@ export function PageSearch({
           escaped.current = true;
           return false;
         }}
-        title={scopedChannelId ? "Search this conversation" : "Search Buzz"}
+        title={scopedChannelId ? "Search this conversation" : "Search Colmenis"}
         footerGap="none"
         motion="default"
         dismissOnOutsideClick
@@ -538,7 +538,7 @@ function CommunitySearch({
         query={query}
         onQueryChange={onQueryChange}
         input={input}
-        label={scopedChannelId ? "Search this conversation" : "Search Buzz"}
+        label={scopedChannelId ? "Search this conversation" : "Search Colmenis"}
         scope={
           scopedChannelId
             ? {
@@ -665,7 +665,7 @@ function CommunitySearch({
           const tag = `@${agent.name}`;
           const ask = () => {
             writeView(scopeKey, NEW_CHAT_DRAFT, {
-              text: `${tag} Search Buzz to answer: ${question}`,
+              text: `${tag} Search Colmenis to answer: ${question}`,
               recipients: [
                 {
                   pubkey: agent.pubkey,

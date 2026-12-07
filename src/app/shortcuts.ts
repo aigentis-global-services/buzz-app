@@ -166,7 +166,7 @@ export function registerAppShortcuts(
   remove.push(
     shortcuts.registerHost({
       id: "app-reload",
-      title: "Reload Buzz",
+      title: "Reload Colmenis",
       binding: { key: "r", mod: true },
       order: HOST_SHORTCUT_ORDER.reload,
       allowInEditable: true,
@@ -176,7 +176,7 @@ export function registerAppShortcuts(
     // The whole page loads again, which restarts running agents.
     shortcuts.registerHost({
       id: "app-restart",
-      title: "Reload Buzz and restart agents",
+      title: "Reload Colmenis and restart agents",
       binding: { key: "r", mod: true, shift: true },
       order: HOST_SHORTCUT_ORDER.restart,
       allowInEditable: true,

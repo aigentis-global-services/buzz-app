@@ -464,14 +464,14 @@ it("opens the actual verified DM and sends plain text without a seeded removable
     members: expect.arrayContaining([pollen]),
   });
   const welcome = await screen.findByRole("article", {
-    name: "Welcome to Buzz",
+    name: "Welcome to Colmenis",
   });
   expect(welcome).toHaveTextContent(
     "Ask away, or tell me what you’d like to work on.",
   );
   expect(within(welcome).getByText("Pollen")).toBeVisible();
   expect(
-    within(welcome).getByRole("heading", { name: "Welcome to Buzz!" }),
+    within(welcome).getByRole("heading", { name: "Welcome to Colmenis!" }),
   ).toBeVisible();
   expect(
     within(welcome)
@@ -495,18 +495,18 @@ it("opens the actual verified DM and sends plain text without a seeded removable
     expect(f.send).toHaveBeenCalledWith(pollenDM, "Morning", [], []),
   );
   expect(
-    screen.getByRole("article", { name: "Welcome to Buzz" }),
+    screen.getByRole("article", { name: "Welcome to Colmenis" }),
   ).toBeVisible();
   view.unmount();
   f.mount();
   expect(
-    await screen.findByRole("article", { name: "Welcome to Buzz" }),
+    await screen.findByRole("article", { name: "Welcome to Colmenis" }),
   ).toBeVisible();
   expect(f.send).toHaveBeenCalledTimes(1);
   act(() => f.choose(fizz));
   await screen.findByRole("textbox", { name: "Message Fizz" });
   expect(
-    screen.queryByRole("article", { name: "Welcome to Buzz" }),
+    screen.queryByRole("article", { name: "Welcome to Colmenis" }),
   ).not.toBeInTheDocument();
   act(() => f.choose(pollen));
   expect(
@@ -528,11 +528,11 @@ it("shows the local welcome only at known history start and keeps real history i
     await waitFor(() => expect(f.olderStarted).toHaveBeenCalledOnce());
     expect(await screen.findByText("Are you there?")).toBeVisible();
     expect(
-      screen.queryByRole("article", { name: "Welcome to Buzz" }),
+      screen.queryByRole("article", { name: "Welcome to Colmenis" }),
     ).not.toBeInTheDocument();
     await act(async () => f.olderGate.resolve());
     expect(
-      await screen.findByRole("article", { name: "Welcome to Buzz" }),
+      await screen.findByRole("article", { name: "Welcome to Colmenis" }),
     ).toBeVisible();
     expect(screen.getByText("Are you there?")).toBeVisible();
     expect(f.send).not.toHaveBeenCalled();
@@ -551,7 +551,7 @@ it("reuses an existing DM and its ordinary draft after leaving and reopening Bes
   ).toHaveTextContent("Existing DM draft");
   expect(f.open).not.toHaveBeenCalled();
   expect(
-    screen.queryByRole("article", { name: "Welcome to Buzz" }),
+    screen.queryByRole("article", { name: "Welcome to Colmenis" }),
   ).not.toBeInTheDocument();
   view.unmount();
   f.mount();
@@ -1023,14 +1023,14 @@ it("keeps the welcome, DM and draft mounted beside a thread and retains the repl
     name: "Message Pollen",
   });
   const welcome = await screen.findByRole("article", {
-    name: "Welcome to Buzz",
+    name: "Welcome to Colmenis",
   });
   await user.type(composer, "Main draft");
   await user.click(
     await screen.findByRole("button", { name: "View thread: 1 reply" }),
   );
   expect(await screen.findByLabelText("Thread")).toBeVisible();
-  expect(screen.getByRole("article", { name: "Welcome to Buzz" })).toBe(
+  expect(screen.getByRole("article", { name: "Welcome to Colmenis" })).toBe(
     welcome,
   );
   expect(screen.getByRole("textbox", { name: "Message Pollen" })).toBe(
@@ -1051,7 +1051,7 @@ it("keeps the welcome, DM and draft mounted beside a thread and retains the repl
   );
   expect(composer).toHaveTextContent("Main draft");
   expect(screen.queryByLabelText("Thread")).not.toBeInTheDocument();
-  expect(screen.getByRole("article", { name: "Welcome to Buzz" })).toBe(
+  expect(screen.getByRole("article", { name: "Welcome to Colmenis" })).toBe(
     welcome,
   );
   expect(f.send).not.toHaveBeenCalled();

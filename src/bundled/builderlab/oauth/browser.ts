@@ -11,7 +11,7 @@ export function oauthTarget(
     url = new URL(value);
   } catch {
     throw new Error(
-      "Builderlab sign-in is not configured for this Buzz build.",
+      "Builderlab sign-in is not configured for this Colmenis build.",
     );
   }
   if (
@@ -22,7 +22,7 @@ export function oauthTarget(
     url.href.includes("#")
   )
     throw new Error(
-      "This Buzz build does not support the configured Builderlab sign-in address.",
+      "This Colmenis build does not support the configured Builderlab sign-in address.",
     );
   return `${url.href.replace(/\/$/, "")}/api/goose`;
 }

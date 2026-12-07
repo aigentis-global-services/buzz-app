@@ -156,7 +156,7 @@ const send = (id: string, text: string, tool = "send") =>
 const result = (id: string, content: string, is_error = false) =>
   line("user", [{ type: "tool_result", tool_use_id: id, content, is_error }]);
 
-it("shows what the agent posted as its reply once sent, and names Buzz tools as Codex does", () => {
+it("shows what the agent posted as its reply once sent, and names Colmenis tools as Codex does", () => {
   clock = 0;
   const [turn] = claudeTurns(
     [
@@ -201,7 +201,7 @@ it("shows what the agent posted as its reply once sent, and names Buzz tools as 
   ]);
 });
 
-it("leaves a bare send or reply_in_subthread, outside Buzz, as an ordinary tool", () => {
+it("leaves a bare send or reply_in_subthread, outside Colmenis, as an ordinary tool", () => {
   clock = 0;
   const [turn] = claudeTurns(
     [

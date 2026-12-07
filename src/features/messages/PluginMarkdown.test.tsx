@@ -40,7 +40,7 @@ it.each([
       render(<Markdown session={session} content={`[Open](${url})`} />);
       await userEvent.click(screen.getByRole("link", { name: "Open" }));
       expect(
-        await screen.findByText("This Buzz link couldn’t be opened here."),
+        await screen.findByText("This Colmenis link couldn’t be opened here."),
       ).toBeVisible();
       expect(open).not.toHaveBeenCalled();
     } finally {
@@ -51,7 +51,7 @@ it.each([
   },
 );
 
-it("injected Markdown preserves safe URLs, formatted Buzz links and image-as-text policy", async () => {
+it("injected Markdown preserves safe URLs, formatted Colmenis links and image-as-text policy", async () => {
   const { root, runtime, Markdown } = fixture();
   const openLink = vi.fn(() => true);
   const session = {
@@ -118,7 +118,7 @@ it.each([
   }
 });
 
-it("defaults to host Buzz navigation, lets a local override handle links, and recovers without a session", async () => {
+it("defaults to host Colmenis navigation, lets a local override handle links, and recovers without a session", async () => {
   const { root, runtime, Markdown } = fixture();
   const open = vi.fn(async () => ({ status: "opened" as const }));
   root.provide("navigation", {
@@ -161,7 +161,7 @@ it("defaults to host Buzz navigation, lets a local override handle links, and re
     view.rerender(<Markdown content={content} />);
     await userEvent.click(screen.getByRole("link", { name: "Release" }));
     expect(
-      await screen.findByText("This Buzz link couldn’t be opened here."),
+      await screen.findByText("This Colmenis link couldn’t be opened here."),
     ).toBeVisible();
     expect(open).toHaveBeenCalledTimes(2);
   } finally {

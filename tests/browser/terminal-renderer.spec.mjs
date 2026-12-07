@@ -18,7 +18,7 @@ test("terminal settings apply, persist and reset across windows", async ({
   await context.addInitScript(() => {
     document.fonts.add(
       new FontFace(
-        "Buzz Terminal Settings Test",
+        "Colmenis Terminal Settings Test",
         'url("/node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2")',
       ),
     );
@@ -45,7 +45,7 @@ test("terminal settings apply, persist and reset across windows", async ({
       .click();
     const input = page.getByRole("textbox", { name: "Font family" });
     const size = page.getByRole("spinbutton", { name: "Font size (px)" });
-    await input.fill("ASDF Buzz Missing Font");
+    await input.fill("ASDF Colmenis Missing Font");
     await input.blur();
     await expect(page.getByRole("alert")).toContainText("Couldn’t load");
     await expect(
@@ -55,7 +55,7 @@ test("terminal settings apply, persist and reset across windows", async ({
       "font-family",
       /^"?JetBrains Mono"?,/,
     );
-    await input.fill("Buzz Terminal Settings Test");
+    await input.fill("Colmenis Terminal Settings Test");
     await size.fill("18");
     await expect(
       page.getByRole("button", { name: "Apply", exact: true }),
@@ -64,7 +64,7 @@ test("terminal settings apply, persist and reset across windows", async ({
     await expect(second.locator(".xterm-rows")).toHaveCSS("font-size", "18px");
     await expect(second.locator(".xterm-rows")).toHaveCSS(
       "font-family",
-      /^"?Buzz Terminal Settings Test"?,/,
+      /^"?Colmenis Terminal Settings Test"?,/,
     );
     await expect(second.locator(".xterm-rows")).toContainText(
       "FIXTURE_SHELL_READY",
@@ -80,7 +80,7 @@ test("terminal settings apply, persist and reset across windows", async ({
       .click();
     await expect(second.locator(".xterm-rows")).toHaveCSS(
       "font-family",
-      /^"?Buzz Terminal Settings Test"?,/,
+      /^"?Colmenis Terminal Settings Test"?,/,
     );
     await expect(second.locator(".xterm-rows")).toHaveCSS("font-size", "18px");
     await page.setViewportSize({ width: 390, height: 950 });
@@ -171,7 +171,7 @@ test("terminal font changes refit the retained emulator and restore the default"
       // Use a deliberately wider face from the pinned font asset, independent
       // of whichever system fonts happen to be installed on a CI machine.
       const face = new FontFace(
-        "Buzz Terminal Test",
+        "Colmenis Terminal Test",
         'url("/terminal-delayed.woff2")',
         { sizeAdjust: "150%" },
       );
@@ -188,13 +188,15 @@ test("terminal font changes refit the retained emulator and restore the default"
     await expect(dimensions).not.toBeEmpty();
     const original = await dimensions.textContent();
     await page.evaluate(() =>
-      window.terminalRenderer.font.set("Buzz Terminal Test"),
+      window.terminalRenderer.font.set("Colmenis Terminal Test"),
     );
     await fontRequest.promise;
     await expect(dimensions).toHaveText(original);
     fontGate.resolve();
-    await page.evaluate(() => document.fonts.load('12px "Buzz Terminal Test"'));
-    await expect(rows).toHaveCSS("font-family", /^"?Buzz Terminal Test"?,/);
+    await page.evaluate(() =>
+      document.fonts.load('12px "Colmenis Terminal Test"'),
+    );
+    await expect(rows).toHaveCSS("font-family", /^"?Colmenis Terminal Test"?,/);
     await expect(dimensions).not.toHaveText(original);
     await page.evaluate(() => window.terminalRenderer.font.reset());
     await expect(rows).toHaveCSS("font-family", /^"?JetBrains Mono"?,/);
@@ -205,19 +207,19 @@ test("terminal font changes refit the retained emulator and restore the default"
     await page.evaluate(() => {
       document.fonts.add(
         new FontFace(
-          "Buzz Terminal Stale",
+          "Colmenis Terminal Stale",
           'url("/terminal-delayed.woff2?stale")',
           { sizeAdjust: "200%" },
         ),
       );
-      window.terminalRenderer.font.set("Buzz Terminal Stale");
+      window.terminalRenderer.font.set("Colmenis Terminal Stale");
     });
     await fontRequest.promise;
     await page.evaluate(() => window.terminalRenderer.font.reset());
     await expect(rows).toHaveCSS("font-family", /^"?JetBrains Mono"?,/);
     fontGate.resolve();
     await page.evaluate(async () => {
-      await document.fonts.load('12px "Buzz Terminal Stale"');
+      await document.fonts.load('12px "Colmenis Terminal Stale"');
       await new Promise((resolve) => requestAnimationFrame(resolve));
     });
     await expect(rows).toHaveCSS("font-family", /^"?JetBrains Mono"?,/);
@@ -257,15 +259,15 @@ test("terminal font changes refit the retained emulator and restore the default"
       .getByRole("button", { name: "Toggle mount", exact: true })
       .click();
     await page.evaluate(() =>
-      window.terminalRenderer.font.set("Buzz Terminal Test"),
+      window.terminalRenderer.font.set("Colmenis Terminal Test"),
     );
     await page
       .getByRole("button", { name: "Toggle mount", exact: true })
       .click();
-    await expect(rows).toHaveCSS("font-family", /^"?Buzz Terminal Test"?,/);
+    await expect(rows).toHaveCSS("font-family", /^"?Colmenis Terminal Test"?,/);
     await expect(rows).toContainText("FONT_SWAP_RETAINS_OUTPUT");
     await page.evaluate(() =>
-      window.terminalRenderer.font.set("Nonexistent Buzz Font"),
+      window.terminalRenderer.font.set("Nonexistent Colmenis Font"),
     );
     await expect(dimensions).toHaveText(original);
     expect(errors.unexplained()).toEqual([]);

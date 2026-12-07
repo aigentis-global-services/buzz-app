@@ -708,7 +708,7 @@ const refusal=()=>new Response('{"error":{"message":"denied"}}',{status:401,head
   const contexts=[];const told=text=>ctx=>{contexts.push(JSON.stringify(ctx));return fauxAssistantMessage(text);};
   faux.setResponses([told('local')]);
   // A wake's notice, the runner's, shows on its own prompt: display only.
-  const NOTICE="Ran without the agent gateway: Buzz couldn't reach the gateway.";
+  const NOTICE="Ran without the agent gateway: Colmenis couldn't reach the gateway.";
   const {submission,conversation}=await pi.rpc('deliver',turn('f1',{agent:who,...ordinary,notice:NOTICE}));
   const done=await pi.rpc('wait',{agent:who,submission,request:'f1'});
   assert.equal(done.status,'done');assert.equal(done.text,'local');
@@ -971,7 +971,7 @@ const refusal=()=>new Response('{"error":{"message":"denied"}}',{status:401,head
   await assert.rejects(waiting,/This agent was closed/);assert.ok(settled);
   // A wake's notice, with the failure that came before Pi had its prompt.
   await pi.rpc('open',{agent:who,tools});
-  const NOTICE="Ran without the agent gateway: Buzz couldn't reach the gateway.";
+  const NOTICE="Ran without the agent gateway: Colmenis couldn't reach the gateway.";
   await assert.rejects(pi.rpc('deliver',turn('h5',{agent:who,key:'chan/unset',provider:'',model:'',gatewayTurn:undefined,notice:NOTICE})),/has no model/);
   const {places}=await pi.rpc('places',{agent:who});
   const {entries}=await pi.rpc('entries',{agent:who,conversation:places.find(p=>p.key==='chan/unset').conversation});
@@ -1063,7 +1063,7 @@ console.log(JSON.stringify(result));
 `;
 
 it.skipIf(!deps)(
-  "routes gateway mode requests with their run's Buzz context",
+  "routes gateway mode requests with their run's Colmenis context",
   async () => {
     const folder = await mkdtemp(join(tmpdir(), "buzz-pi-gateway-"));
     try {

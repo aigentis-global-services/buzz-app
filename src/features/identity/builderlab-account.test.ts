@@ -166,7 +166,7 @@ describe("linkedKey", () => {
     [
       "an account without the USER role",
       refusal(403, "unauthorized"),
-      "This Builderlab account can't manage Buzz identities right now. Try signing in again.",
+      "This Builderlab account can't manage Colmenis identities right now. Try signing in again.",
     ],
     ["a lapsed session", lapsed, signedOut],
     [
@@ -342,10 +342,10 @@ describe("hosted community creation", () => {
       untouched,
     );
     await expect(account.createCommunity("north-star")).rejects.toThrow(
-      "That Buzz address is already taken.",
+      "That Colmenis address is already taken.",
     );
     await expect(account.communityAvailable("north-star")).rejects.toThrow(
-      "Connect your Buzz identity before creating a community.",
+      "Connect your Colmenis identity before creating a community.",
     );
     await expect(account.createCommunity("north-star")).rejects.toThrow(
       "Builderlab community create failed (HTTP 200: no community address).",
@@ -641,18 +641,18 @@ describe("bind", () => {
     [
       "a verify for an account bound to another key",
       [answer(200, challenge), refusal(409, "identity_already_bound")],
-      "This Builderlab account is connected to another Buzz identity.",
+      "This Builderlab account is connected to another Colmenis identity.",
     ],
     [
       "a verify for a key bound to another account",
       [answer(200, challenge), refusal(409, "pubkey_already_bound")],
-      "This Buzz identity is connected to another Builderlab account.",
+      "This Colmenis identity is connected to another Builderlab account.",
     ],
     // kgoose's codes the card lacks.
     [
       "a challenge refused for its origin",
       [refusal(403, "invalid_origin")],
-      "Builderlab didn’t accept this request from Buzz.",
+      "Builderlab didn’t accept this request from Colmenis.",
     ],
     [
       "a challenge refused for too many open challenges",
@@ -738,13 +738,13 @@ describe("bind", () => {
     [
       "identity_already_bound",
       409,
-      "This Builderlab account is connected to another Buzz identity.",
+      "This Builderlab account is connected to another Colmenis identity.",
       false,
     ],
     [
       "pubkey_already_bound",
       409,
-      "This Buzz identity is connected to another Builderlab account.",
+      "This Colmenis identity is connected to another Builderlab account.",
       false,
     ],
     // Defensive, not a kgoose reply: its identity routes never send `unknown`,
@@ -799,7 +799,7 @@ describe("bind", () => {
       [
         "pubkey_already_bound",
         409,
-        "This Buzz identity is connected to another Builderlab account.",
+        "This Colmenis identity is connected to another Builderlab account.",
       ],
     ] as const) {
       warn.mockClear();
@@ -944,7 +944,7 @@ describe("bind", () => {
       { challenge, legacy: true },
     ];
 
-    it("signs with old Buzz's key, verifies it and resolves to the key bound", async () => {
+    it("signs with old Colmenis's key, verifies it and resolves to the key bound", async () => {
       vi.mocked(invoke).mockResolvedValue(event);
       const { request, sent } = kgoose(
         unbound,
@@ -961,7 +961,7 @@ describe("bind", () => {
       expect(vi.mocked(invoke).mock.calls).toEqual([legacy]);
     });
 
-    it("sends no verify when the account already holds old Buzz's key", async () => {
+    it("sends no verify when the account already holds old Colmenis's key", async () => {
       vi.mocked(invoke).mockResolvedValue(event);
       const { request, sent } = kgoose(bound(pubkey), answer(200, challenge));
       const account = forwardedAccount(credential, request, untouched);
@@ -972,7 +972,7 @@ describe("bind", () => {
       ]);
     });
 
-    it("resolves null when kgoose refuses old Buzz's key as another account's", async () => {
+    it("resolves null when kgoose refuses old Colmenis's key as another account's", async () => {
       vi.spyOn(console, "warn").mockImplementation(() => {});
       vi.mocked(invoke).mockResolvedValue(event);
       const { request } = kgoose(
@@ -984,7 +984,7 @@ describe("bind", () => {
       expect(await account.bindLegacy()).toBeNull();
     });
 
-    it("resolves null when native can't read old Buzz's key, sending no verify", async () => {
+    it("resolves null when native can't read old Colmenis's key, sending no verify", async () => {
       vi.mocked(invoke).mockResolvedValue(null);
       const { request, sent } = kgoose(unbound, answer(200, challenge));
       const account = forwardedAccount(credential, request, untouched);
@@ -1184,7 +1184,7 @@ describe("unbind", () => {
     [
       "a refused origin",
       refusal(403, "invalid_origin"),
-      "Builderlab didn’t accept this request from Buzz.",
+      "Builderlab didn’t accept this request from Colmenis.",
       false,
     ],
     // Defensive, not a kgoose reply: its identity routes never send `unknown`,

@@ -5,7 +5,7 @@ edition = "2021"
 rust-version = "1.89"
 license = "Apache-2.0"
 repository = "https://github.com/block/buzz-app"
-description = "Buzz execution domains and broker-side information-flow checks"
+description = "Colmenis execution domains and broker-side information-flow checks"
 
 [dependencies]
 ifc-core = { path = "../ifc-core" }

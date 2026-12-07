@@ -177,7 +177,7 @@ test("profiles primary actions through production broker and built app", async (
     await expect.poll(() => app.relay.hasRoute("primary", channel)).toBe(true);
   await expect(
     page.getByRole("dialog", {
-      name: "Buzz is having trouble connecting",
+      name: "Colmenis is having trouble connecting",
       exact: true,
     }),
   ).toHaveCount(0);

@@ -37,7 +37,7 @@ export function LegacyCommunityImport({
   };
   return (
     <AlertDialog
-      title="Import communities from old Buzz?"
+      title="Import communities from old Colmenis?"
       description="Add these saved communities to your list and account. This may restore communities you previously removed."
       initialFocus={proceed}
       onClose={() => respond(false)}

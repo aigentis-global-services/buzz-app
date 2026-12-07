@@ -56,7 +56,7 @@ const DEVICE_WORDS = {
   saved: "Changes saved. Restart agents to apply them.",
   confirm: "Restart agents?",
   consequence:
-    "Buzz reloads, which ends calls and turns in progress. Each agent's next message starts it with the saved environment variables.",
+    "Colmenis reloads, which ends calls and turns in progress. Each agent's next message starts it with the saved environment variables.",
 };
 
 /** Variables one local agent starts with, or without `agent` every local

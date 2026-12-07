@@ -1114,7 +1114,7 @@ const OFFLINE =
 const NOT_FOUND =
   "Git couldn’t find this plugin’s repository. It may have moved, been removed, or need access you don’t have.";
 const NO_SIGN_IN =
-  "Git needs a sign-in for this repository that Buzz couldn’t provide.";
+  "Git needs a sign-in for this repository that Colmenis couldn’t provide.";
 it.each([
   [
     "https://github.com/acme/notes",
@@ -1150,7 +1150,7 @@ it.each([
     "The repository does not match the managed commit. Try again after the recommendation is corrected.",
   ],
 ] as const)(
-  "names what Buzz knows about a failed check (%s, case %#)",
+  "names what Colmenis knows about a failed check (%s, case %#)",
   (repository, error, expected) => {
     expect(
       updateFailure({

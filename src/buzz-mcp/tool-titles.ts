@@ -4,7 +4,7 @@
 
 /** Sentence case, verb first. Shown to people, never read as an interface. */
 export const TOOL_TITLES = {
-  buzz_help: "Read Buzz help",
+  buzz_help: "Read Colmenis help",
   agent_types: "List agent types",
   agent_create: "Draft new agent",
   agent_update: "Draft agent changes",

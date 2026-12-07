@@ -4,7 +4,7 @@ import { meshGooseEnv, MeshGoose } from "./meshGoose";
 import { fakeSpawn } from "../goose/goose-testing";
 import type { InlineTurn } from "./meshAgent";
 
-it("does not count an empty Goose completion as a Buzz answer", async () => {
+it("does not count an empty Goose completion as a Colmenis answer", async () => {
   const fake = fakeSpawn();
   const mesh = new MeshGoose({
     spawn: fake.spawn,

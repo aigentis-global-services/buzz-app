@@ -446,9 +446,9 @@ mod macos {
                 Path::new("/Applications/Buzz.app/Contents/MacOS/Buzz")
             ));
             for path in [
-                "/Applications/Other.app/Contents/MacOS/Buzz",
+                "/Applications/Other.app/Contents/MacOS/Colmenis",
                 "/Applications/Buzz.app/Buzz",
-                "/target/debug/Buzz",
+                "/target/debug/Colmenis",
             ] {
                 assert!(!bundle_layout(
                     Path::new("/Applications/Buzz.app"),

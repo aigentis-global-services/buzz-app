@@ -130,14 +130,14 @@ it("discloses each base instruction section a plugin can replace, by its title",
   await waitFor(() =>
     expect(
       screen.getByText(
-        /agents get the plugin’s text for Working location in place of the text Buzz gives them/,
+        /agents get the plugin’s text for Working location in place of the text Colmenis gives them/,
       ),
     ).toBeVisible(),
   );
   // An older Codex chat cannot be told what changed, so the owner is told
   // before the plugin starts it over.
   expect(
-    screen.getByText(/Codex chat that an earlier Buzz version started/),
+    screen.getByText(/Codex chat that an earlier Colmenis version started/),
   ).toHaveTextContent("starts over once, without its earlier context");
   // Only a section the owner can set has an owner's choice to keep.
   const own = /Your own choice for this part in Settings/;

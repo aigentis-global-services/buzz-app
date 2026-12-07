@@ -51,7 +51,7 @@ export function updateFailure({
     /^https?:/i.test(source.repository) &&
     /could not read Username/i.test(error)
   )
-    return "Git needs a sign-in for this repository that Buzz couldn’t provide.";
+    return "Git needs a sign-in for this repository that Colmenis couldn’t provide.";
   if (error === MISMATCH || error === MISSING) return error;
 }
 

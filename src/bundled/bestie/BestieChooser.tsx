@@ -141,7 +141,7 @@ export function BestieChooser({
         description={
           description ??
           (firstAgent
-            ? "Buzz is better with your agents. Create one to get started."
+            ? "Colmenis is better with your agents. Create one to get started."
             : "Choose the agent you want close at hand. Your Bestie gets a pinned DM and is selected for new Solo chats.")
         }
         action={

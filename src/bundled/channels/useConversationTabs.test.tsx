@@ -2391,20 +2391,20 @@ it.each([
     loading: "Loading thread…",
   },
   {
-    name: "a channel missing from a list Buzz cannot read without a connection",
+    name: "a channel missing from a list Colmenis cannot read without a connection",
     kind: "thread",
     list: "idle",
     roster: rosterRead("idle"),
     cachedOnly: true,
-    text: "This conversation may appear once Buzz reconnects.",
+    text: "This conversation may appear once Colmenis reconnects.",
   },
   {
     // Restored saved membership commits the list as ready with nothing read.
-    name: "a channel missing from the saved list while Buzz is not connected",
+    name: "a channel missing from the saved list while Colmenis is not connected",
     kind: "conversation",
     roster: rosterRead("idle"),
     cachedOnly: true,
-    text: "This conversation may appear once Buzz reconnects.",
+    text: "This conversation may appear once Colmenis reconnects.",
   },
   // A cold start: the list is ready from restored events, or from one page
   // of a longer read, before the relay has answered with a complete roster.
@@ -2474,11 +2474,11 @@ it.each([
     text: "This conversation didn’t load.",
   },
   {
-    name: "saved membership while Buzz is not connected",
+    name: "saved membership while Colmenis is not connected",
     kind: "thread",
     current: { cached: true as const, readOnly: true as const },
     cachedOnly: true,
-    text: "This conversation will appear once Buzz reconnects.",
+    text: "This conversation will appear once Colmenis reconnects.",
   },
   {
     name: "a Solo chat with denied viewer membership and retained peers",

@@ -21,3 +21,16 @@ configuration and branding so upstream merges stay cheap:
   403 `step_up_required` from recovery asks for a fresh sign-in instead of
   reporting that recovery is not offered (`src-tauri/src/nsec_backup.rs`,
   `crates/nsec-backup`).
+- Visible rebrand, phase A (REQ-001): user-visible text says "Colmenis"
+  instead of "Buzz" (UI copy, window titles, notifications, dialogs and errors
+  shown to the user). Code identifiers, comments, logs, docs, scripts and test
+  fixtures are unchanged. Remaining visible "Buzz" is listed in
+  `docs/REBRAND_KEEP.md`.
+- Brand assets from the Colmenis A1 v3.1 kit: desktop icons
+  (`src-tauri/icons/`, generated from the app-icon SVG), favicon, touch and app
+  icons, the startup and sign-in mark (`public/buzz-mark.svg`,
+  `public/buzz-loading-mark.svg`), the onboarding lockup
+  (`public/colmenis-lockup*.svg`, replacing the animated Buzz wordmark and its
+  shader) and the agent share card mark.
+- Brand color tokens: `--brand-navy` `#0A2431`, `--brand-honey` `#DDA04A`,
+  `--brand-white` `#FFFFFF`; the onboarding surface uses honey.

@@ -12,7 +12,7 @@ pub(super) async fn prepare(
             return Err("The active account changed. Reopen Pair mobile.".into());
         }
         let secret =
-            SecretKey::from_slice(secret).map_err(|_| "Couldn’t read your Buzz account.")?;
+            SecretKey::from_slice(secret).map_err(|_| "Couldn’t read your Colmenis account.")?;
         payload(&Keys::new(secret), &viewer, &origin)
     })
     .await
@@ -24,7 +24,7 @@ pub(super) fn payload(
     relay: &str,
 ) -> Result<Zeroizing<String>, String> {
     if keys.public_key().to_hex() != expected {
-        return Err("The saved Buzz account has changed. Reopen Pair mobile and try again.".into());
+        return Err("The saved Colmenis account has changed. Reopen Pair mobile and try again.".into());
     }
     #[derive(serde::Serialize)]
     #[serde(rename_all = "camelCase")]
@@ -36,7 +36,7 @@ pub(super) fn payload(
     let secret = Zeroizing::new(
         keys.secret_key()
             .to_bech32()
-            .map_err(|_| "Couldn’t prepare your Buzz account.")?,
+            .map_err(|_| "Couldn’t prepare your Colmenis account.")?,
     );
     serde_json::to_string(&Payload {
         relay_url: relay,
@@ -44,7 +44,7 @@ pub(super) fn payload(
         nsec: &secret,
     })
     .map(Zeroizing::new)
-    .map_err(|_| "Couldn’t prepare your Buzz account.".into())
+    .map_err(|_| "Couldn’t prepare your Colmenis account.".into())
 }
 #[cfg(test)]
 mod tests {

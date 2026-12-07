@@ -163,8 +163,8 @@ function Content({
       />
       {!sessions.available ? (
         <p className={`${styles.notice} text-body`}>
-          Open Buzz Desktop to use your local shell. The browser cannot start a
-          terminal on your computer.
+          Open Colmenis Desktop to use your local shell. The browser cannot
+          start a terminal on your computer.
         </p>
       ) : (
         <>

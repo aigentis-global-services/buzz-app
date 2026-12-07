@@ -120,9 +120,9 @@ export const threadConfig = (
 });
 
 export const ELSEWHERE =
-  "Ran without the Buzz context: Codex's model provider isn't on the agent gateway.";
+  "Ran without the Colmenis context: Codex's model provider isn't on the agent gateway.";
 export const REMOTE_UNATTRIBUTED =
-  "Ran without the Buzz context: Codex on another machine doesn't send the gateway headers yet.";
+  "Ran without the Colmenis context: Codex on another machine doesn't send the gateway headers yet.";
 /** Why a turn ran without the Buzz context it was routed with. */
 export const unattributed = (reason: string) =>
-  `Ran without the Buzz context: ${reason}`;
+  `Ran without the Colmenis context: ${reason}`;

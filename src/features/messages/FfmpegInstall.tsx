@@ -79,11 +79,11 @@ export function FfmpegInstall({
           {error ||
             (desktop
               ? needsUpdate
-                ? "Buzz needs FFmpeg 8 or newer to upload this photo."
-                : "Buzz uses FFmpeg to send voice notes, videos, and photos."
+                ? "Colmenis needs FFmpeg 8 or newer to upload this photo."
+                : "Colmenis uses FFmpeg to send voice notes, videos, and photos."
               : needsUpdate
-                ? "Install FFmpeg 8 or newer on the computer running Buzz, then retry or upload a JPEG."
-                : "Install FFmpeg on the computer running Buzz, then retry the upload.")}
+                ? "Install FFmpeg 8 or newer on the computer running Colmenis, then retry or upload a JPEG."
+                : "Install FFmpeg on the computer running Colmenis, then retry the upload.")}
         </p>
       </div>
       <Button

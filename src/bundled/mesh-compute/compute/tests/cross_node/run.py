@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Real Buzz lifecycle -> remote inference smoke; no desktop or public discovery."""
+"""Real Colmenis lifecycle -> remote inference smoke; no desktop or public discovery."""
 import argparse
 import hashlib
 import json

@@ -114,7 +114,7 @@ it.each([
     "not-buzz",
   ],
   [
-    "a Buzz relay with no community bound to this host",
+    "a Colmenis relay with no community bound to this host",
     {
       "/": new Response("relay: no community is configured for this host", {
         status: 404,
@@ -162,7 +162,7 @@ it.each([
   ],
   ["a JSON array", Response.json([]), "unreachable"],
 ])(
-  "treats a join policy answered by %s as %j once NIP-11 is a Buzz relay",
+  "treats a join policy answered by %s as %j once NIP-11 is a Colmenis relay",
   async (_label, answer, expected) => {
     const result = await failure({
       "/": Response.json(buzz),

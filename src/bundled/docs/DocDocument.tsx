@@ -619,7 +619,7 @@ export function DocDocument({
     doc && !unavailable && !canEdit && !doc.deleted
       ? doc.editable
         ? "You have read-only access."
-        : "This doc format is read-only in this version of Buzz."
+        : "This doc format is read-only in this version of Colmenis."
       : undefined;
   const modeHint = !loading && !editing ? readOnlyMessage : undefined;
   const modeControl = (

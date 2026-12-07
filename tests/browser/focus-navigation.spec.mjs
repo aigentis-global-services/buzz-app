@@ -45,9 +45,12 @@ test("search opens from a composer that keeps Markdown as typed", async ({
   await alpha.click();
   await page.keyboard.type("**draft**");
   await page.keyboard.press(`${mod}+k`);
-  const search = page.getByRole("dialog", { name: "Search Buzz", exact: true });
+  const search = page.getByRole("dialog", {
+    name: "Search Colmenis",
+    exact: true,
+  });
   await expect(
-    search.getByRole("combobox", { name: "Search Buzz", exact: true }),
+    search.getByRole("combobox", { name: "Search Colmenis", exact: true }),
   ).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(search).toHaveCount(0);
@@ -70,9 +73,12 @@ test("search, composer and split-pane keyboard focus preserve both drafts", asyn
   });
   await alpha.fill("Alpha draft");
   await page.keyboard.press(`${mod}+k`);
-  const search = page.getByRole("dialog", { name: "Search Buzz", exact: true });
+  const search = page.getByRole("dialog", {
+    name: "Search Colmenis",
+    exact: true,
+  });
   const query = search.getByRole("combobox", {
-    name: "Search Buzz",
+    name: "Search Colmenis",
     exact: true,
   });
   await expect(query).toBeFocused();
@@ -236,7 +242,7 @@ test.extend({ companionFixture: true })(
     }
     for (const start of [
       companion.getByRole("button", { name: "Close Companion fixture panel" }),
-      page.getByRole("button", { name: "Search Buzz", exact: true }),
+      page.getByRole("button", { name: "Search Colmenis", exact: true }),
     ]) {
       await start.focus();
       await page.keyboard.press(keys.composer);
@@ -264,7 +270,7 @@ test.extend({ companionFixture: true })(
     const conversation = page.locator('article[aria-label="Conversation"]');
     const dock = page.locator("[data-channel-workspace] > [data-panel-dock]");
     const search = page.getByRole("button", {
-      name: "Search Buzz",
+      name: "Search Colmenis",
       exact: true,
     });
     // Normal text puts the pane over main at full width and as a card at 900,
@@ -389,7 +395,7 @@ test("covered panes and notifications preserve focus and F6 recovery", async ({
     await expect(alpha).toHaveText("Alpha draft");
     // Outside both panes, a covered main composer must not claim the shortcut.
     const search = page.getByRole("button", {
-      name: "Search Buzz",
+      name: "Search Colmenis",
       exact: true,
     });
     await search.focus();
@@ -480,7 +486,10 @@ test("covered panes and notifications preserve focus and F6 recovery", async ({
       }),
     )
     .toBeLessThan(0);
-  const search = page.getByRole("button", { name: "Search Buzz", exact: true });
+  const search = page.getByRole("button", {
+    name: "Search Colmenis",
+    exact: true,
+  });
   await search.focus();
   await page.keyboard.press(keys.composer);
   await expect(search).toBeFocused();

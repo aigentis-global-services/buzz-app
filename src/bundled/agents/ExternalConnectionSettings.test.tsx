@@ -100,7 +100,7 @@ it("shows an authorized app after settings reopen and revokes it only after conf
     name: "Revoke access for Test client?",
   });
   expect(dialog).toHaveAccessibleDescription(
-    "This ends the connection now. The app must ask for access again before it can use Buzz.",
+    "This ends the connection now. The app must ask for access again before it can use Colmenis.",
   );
   await waitFor(() =>
     expect(
@@ -268,7 +268,7 @@ it("keeps the dialog open with the error when the saved approval cannot be remov
     name: "Revoke access for Saved client?",
   });
   expect(dialog).toHaveAccessibleDescription(
-    "This removes the saved approval. The app must ask for access again before it can use Buzz.",
+    "This removes the saved approval. The app must ask for access again before it can use Colmenis.",
   );
   await user.click(
     within(dialog).getByRole("button", { name: "Revoke access" }),

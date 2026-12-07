@@ -27,8 +27,10 @@ test("searching this device shows its rows on the key and the relay's below them
     1600000000,
   );
   await expect(page.getByText("deploy rollback quartz")).toBeVisible();
-  await page.getByRole("button", { name: "Search Buzz", exact: true }).click();
-  const input = page.getByRole("combobox", { name: "Search Buzz" });
+  await page
+    .getByRole("button", { name: "Search Colmenis", exact: true })
+    .click();
+  const input = page.getByRole("combobox", { name: "Search Colmenis" });
   const rows = page.locator("[data-search-result]");
   // The relay matches substrings, so only the device finds these letters.
   await input.fill("dplyrlbk");

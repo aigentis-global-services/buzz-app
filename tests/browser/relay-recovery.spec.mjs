@@ -70,7 +70,7 @@ test("relay reads recover automatically after the network returns", async ({
     Array.from({ length: 500 }, () => missed),
   );
   const notice = page.getByRole("dialog", {
-    name: "Buzz is having trouble connecting",
+    name: "Colmenis is having trouble connecting",
     exact: true,
   });
   // Wait for the channel's catch-up read to meet the outage. An earlier

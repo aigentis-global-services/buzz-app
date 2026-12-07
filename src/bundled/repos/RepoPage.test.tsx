@@ -712,7 +712,7 @@ for (const type of ["repo", "issue"] as const) {
   );
 }
 
-it("keeps normal Markdown formatting and routes Buzz links through navigation", async () => {
+it("keeps normal Markdown formatting and routes Colmenis links through navigation", async () => {
   const t = setup({ type: "repo", owner, dtag: "repo" });
   const href = `buzz://repo?owner=${owner}&d=repo&tab=issues`;
   t.readGit.mockResolvedValue({
@@ -751,7 +751,7 @@ it("reads a repository refused while signed out again once the organization sign
   expect(t.readGit).toHaveBeenCalledTimes(2);
 });
 
-it("routes each README's Buzz links in its own scope, and follows a changed scope", async () => {
+it("routes each README's Colmenis links in its own scope, and follows a changed scope", async () => {
   const other = {
     viewer: "e".repeat(64),
     communityOrigin: "https://other.example",
@@ -786,7 +786,7 @@ it("routes each README's Buzz links in its own scope, and follows a changed scop
   ]);
 });
 
-it("admits each README's Buzz links in its own scope, and follows a changed scope", () => {
+it("admits each README's Colmenis links in its own scope, and follows a changed scope", () => {
   // A plugin link that fits the target limit only in the shorter scope.
   const plugin = "buzz://plugin?id=com.example.catalog";
   const wide = {

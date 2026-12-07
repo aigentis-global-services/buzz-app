@@ -103,7 +103,7 @@ const credential: Credential = {
     canUseHostedTranscription: false,
   },
 };
-const welcomeHeading = () => screen.getByRole("heading", { name: "Buzz" });
+const welcomeHeading = () => screen.getByRole("heading", { name: "Colmenis" });
 const connectButton = () => screen.getByRole("button", { name: CONNECT });
 const landingSignIn = () => screen.getByRole("button", { name: SIGN_IN });
 function titleBar() {
@@ -179,7 +179,7 @@ const noUnlink = () =>
   Promise.reject(new Error("Welcome unlinked a key it did not replace"));
 /** Only a device with old Buzz's data links its key; other lanes never ask. */
 const noLegacy = () =>
-  Promise.reject(new Error("Welcome linked old Buzz's key unasked"));
+  Promise.reject(new Error("Welcome linked old Colmenis's key unasked"));
 /** The signed-in account with no key bound and nothing owned, binding through `bind`. */
 const unlinkedWith =
   (
@@ -484,7 +484,7 @@ it("describes a previous identity selection accurately when the current identity
     }),
   );
   expect(
-    screen.getByText("Choose the Buzz identity to restore on this device."),
+    screen.getByText("Choose the Colmenis identity to restore on this device."),
   ).toBeVisible();
   expect(
     screen.getByText("This won’t change the identity linked to your account."),
@@ -936,7 +936,7 @@ it("Create account signs in with signup and Sign in without it", async () => {
   identity.dispose();
 });
 
-it("Open Buzz restarts a waiting sign-in as Sign in, even after Create account", async () => {
+it("Open Colmenis restarts a waiting sign-in as Sign in, even after Create account", async () => {
   missingKey();
   const signals: AbortSignal[] = [];
   const connect = vi.fn((signal: AbortSignal, _options: SignInOptions) => {
@@ -968,7 +968,7 @@ it("Open Buzz restarts a waiting sign-in as Sign in, even after Create account",
   identity.dispose();
 });
 
-it("Open Buzz that launched the app signs in once the landing shows", async () => {
+it("Open Colmenis that launched the app signs in once the landing shows", async () => {
   missingKey();
   const connect = vi.fn(
     (_signal: AbortSignal, _options: SignInOptions) =>
@@ -1146,7 +1146,7 @@ function idleUploader(command: string) {
 function legacyLaunch(
   legacy: Promise<boolean>,
   imported: () => Promise<string> = () =>
-    Promise.reject(new Error("Welcome read old Buzz's identity unasked")),
+    Promise.reject(new Error("Welcome read old Colmenis's identity unasked")),
   connect: ComponentProps<typeof Welcome>["connect"] = vi.fn(),
   linkable: NonNullable<ComponentProps<typeof Welcome>["account"]> = unlinked,
 ) {
@@ -1187,7 +1187,7 @@ const legacyChecked = (legacy: Promise<boolean>) =>
   });
 const legacyOffer = () =>
   screen.findByRole("alertdialog", {
-    name: "Continue with your Buzz identity?",
+    name: "Continue with your Colmenis identity?",
   });
 const BRING_OVER = "Continue";
 /** Base UI moves focus into an opened dialog a frame later. */
@@ -1213,7 +1213,7 @@ it.each([
       legacy.reject(new Error("Permission denied")),
   ],
 ])(
-  "no old Buzz offer shows when its data folder is %s",
+  "no old Colmenis offer shows when its data folder is %s",
   async (_label, answer) => {
     const legacy = deferred<boolean>();
     const { identity } = legacyLaunch(legacy.promise);
@@ -1233,7 +1233,7 @@ it.each([
 const otherOptions = async (user: ReturnType<typeof userEvent.setup>) =>
   user.click(await screen.findByRole("button", { name: "Other options" }));
 
-it("old Buzz's identity is offered only behind Other options, read only on Continue, and enters the app with no sign-in", async () => {
+it("old Colmenis's identity is offered only behind Other options, read only on Continue, and enters the app with no sign-in", async () => {
   const legacy = deferred<boolean>();
   const imported = deferred<string>();
   const connect = vi.fn();
@@ -1253,7 +1253,7 @@ it("old Buzz's identity is offered only behind Other options, read only on Conti
   await otherOptions(user);
   const offer = await legacyOffer();
   expect(offer).toHaveAccessibleDescription(
-    "Old Buzz was used on this device. Continue with the identity it saved instead of setting up a new one. Your computer may ask you to allow access.",
+    "Old Colmenis was used on this device. Continue with the identity it saved instead of setting up a new one. Your computer may ask you to allow access.",
   );
   await focusInside(offer);
   // Nothing reads old Buzz's secure storage before the click.
@@ -1282,7 +1282,7 @@ it("old Buzz's identity is offered only behind Other options, read only on Conti
 });
 
 it.each(["Not now", "Escape"])(
-  "%s dismisses the old Buzz offer behind Other options, and nothing is imported",
+  "%s dismisses the old Colmenis offer behind Other options, and nothing is imported",
   async (dismissal) => {
     const { identity } = legacyLaunch(Promise.resolve(true));
     const user = userEvent.setup();
@@ -1310,7 +1310,7 @@ it("a failed bring-over shows its error in the dialog, and Continue tries again"
   const imported = vi
     .fn<() => Promise<string>>()
     .mockRejectedValueOnce(
-      "The earlier Buzz app's identity is malformed; nothing was changed",
+      "The earlier Colmenis app's identity is malformed; nothing was changed",
     )
     .mockResolvedValueOnce(viewer);
   const { identity } = legacyLaunch(Promise.resolve(true), imported);
@@ -1322,7 +1322,7 @@ it("a failed bring-over shows its error in the dialog, and Continue tries again"
   const bringOver = within(offer).getByRole("button", { name: BRING_OVER });
   await user.click(bringOver);
   expect(await within(offer).findByRole("alert")).toHaveTextContent(
-    "The earlier Buzz app's identity is malformed; nothing was changed",
+    "The earlier Colmenis app's identity is malformed; nothing was changed",
   );
   expect(bringOver).not.toHaveAttribute("aria-busy", "true");
   expect(within(offer).getByRole("button", { name: "Not now" })).toBeEnabled();
@@ -1338,7 +1338,7 @@ it("a failed bring-over shows its error in the dialog, and Continue tries again"
   identity.dispose();
 });
 
-it("Builderlab sign-in uses old Buzz's identity for an account with none, without asking", async () => {
+it("Builderlab sign-in uses old Colmenis's identity for an account with none, without asking", async () => {
   const attempt = deferred<Credential>();
   const { identity } = legacyLaunch(
     Promise.resolve(true),
@@ -1363,7 +1363,7 @@ it("Builderlab sign-in uses old Buzz's identity for an account with none, withou
 });
 
 it.each(["can't be read", "is another account's"])(
-  "Builderlab sign-in makes a new identity, saving nothing of old Buzz's, when its key %s",
+  "Builderlab sign-in makes a new identity, saving nothing of old Colmenis's, when its key %s",
   async () => {
     const attempt = deferred<Credential>();
     // kgooseAccount answers both with null; builderlab-account.test.ts covers how.
@@ -1400,7 +1400,7 @@ it.each(["can't be read", "is another account's"])(
   },
 );
 
-it("a failed link of old Buzz's key, such as an expired challenge, makes no new key, and Try again links old Buzz's", async () => {
+it("a failed link of old Colmenis's key, such as an expired challenge, makes no new key, and Try again links old Colmenis's", async () => {
   vi.spyOn(console, "warn").mockImplementation(() => {});
   const attempt = deferred<Credential>();
   const bindLegacy = vi
@@ -1434,7 +1434,7 @@ it("a failed link of old Buzz's key, such as an expired challenge, makes no new 
 
 const LEGACY_LINK = "buzz.legacy-link-pending.v1";
 
-it("a relaunch after old Buzz's key was linked but not saved saves that key and backs it up, instead of Welcome back", async () => {
+it("a relaunch after old Colmenis's key was linked but not saved saves that key and backs it up, instead of Welcome back", async () => {
   // The first run noted its link of old Buzz's key and stopped before saving it.
   localStorage.setItem(LEGACY_LINK, "1");
   const attempt = deferred<Credential>();
@@ -1464,11 +1464,11 @@ it("a relaunch after old Buzz's key was linked but not saved saves that key and 
   identity.dispose();
 });
 
-it("with no unsaved link of old Buzz's key, a linked account whose key is elsewhere rests on Welcome back without reading old Buzz's storage", async () => {
+it("with no unsaved link of old Colmenis's key, a linked account whose key is elsewhere rests on Welcome back without reading old Colmenis's storage", async () => {
   const attempt = deferred<Credential>();
   const { identity } = legacyLaunch(
     Promise.resolve(true),
-    () => Promise.reject(new Error("read old Buzz's storage unasked")),
+    () => Promise.reject(new Error("read old Colmenis's storage unasked")),
     () => attempt.promise,
     linkedTo(viewer),
   );
@@ -1482,7 +1482,7 @@ it("with no unsaved link of old Buzz's key, a linked account whose key is elsewh
   identity.dispose();
 });
 
-it("a linked account whose key old Buzz does not hold still rests on Welcome back, with nothing saved", async () => {
+it("a linked account whose key old Colmenis does not hold still rests on Welcome back, with nothing saved", async () => {
   localStorage.setItem(LEGACY_LINK, "1");
   const attempt = deferred<Credential>();
   const { identity } = legacyLaunch(
@@ -1507,7 +1507,7 @@ it("a linked account whose key old Buzz does not hold still rests on Welcome bac
   identity.dispose();
 });
 
-it("after Sign out, the next launch offers old Buzz's identity again while its folder remains", async () => {
+it("after Sign out, the next launch offers old Colmenis's identity again while its folder remains", async () => {
   const user = userEvent.setup();
   const first = legacyLaunch(Promise.resolve(true), () =>
     Promise.resolve(viewer),
@@ -1919,7 +1919,7 @@ it("Use an existing key from the choice imports the key with no sign-in, no link
   await user.click(screen.getByRole("button", { name: "Back" }));
   expect(connectChoiceHeading()).toBeVisible();
   expect(
-    screen.queryByRole("heading", { name: "Get started with Buzz" }),
+    screen.queryByRole("heading", { name: "Get started with Colmenis" }),
   ).toBeNull();
   await user.click(screen.getByRole("button", { name: "Use an existing key" }));
   expect(keyField()).toHaveValue("");
@@ -2206,7 +2206,7 @@ it("a build with no Builderlab sign-in sends a found community to Enter your pri
   identity.dispose();
 });
 
-it("Open Buzz restarts a sign-in from a landing URL that timed out waiting on the browser", async () => {
+it("Open Colmenis restarts a sign-in from a landing URL that timed out waiting on the browser", async () => {
   const relay = landingRelay("https://relay.example.com");
   relay.info.resolve();
   const connect = vi
@@ -2457,7 +2457,9 @@ it("Sign in with Builderlab runs sign-in, creates the key mid-setup, and lands o
   await user.click(await screen.findByRole("button", { name: SIGN_IN }));
   expect(connect).toHaveBeenCalledTimes(1);
   expect(
-    screen.queryByText("Finish sign-in in your browser, then return to Buzz."),
+    screen.queryByText(
+      "Finish sign-in in your browser, then return to Colmenis.",
+    ),
   ).toBeNull();
   expect(screen.getByRole("button", { name: SIGN_IN })).toBeEnabled();
   expect(screen.getByRole("button", { name: "Other options" })).toBeEnabled();
@@ -2685,7 +2687,7 @@ it("a link that fails after the key is created blocks setup with Try again, whic
     .fn((_pubkey: string) => Promise.resolve())
     .mockRejectedValueOnce(
       new Error(
-        "This Builderlab account is connected to another Buzz identity.",
+        "This Builderlab account is connected to another Colmenis identity.",
       ),
     );
   const backUp = vi.fn((_pubkey: string) => Promise.resolve());
@@ -2710,7 +2712,7 @@ it("a link that fails after the key is created blocks setup with Try again, whic
     screen.getByRole("heading", { name: "Couldn’t finish setup" }),
   ).toHaveFocus();
   expect(screen.getByRole("alert")).toHaveTextContent(
-    "This Builderlab account is connected to another Buzz identity.",
+    "This Builderlab account is connected to another Colmenis identity.",
   );
   expect(screen.getByText(keyUnlinkedNote)).toBeVisible();
   // The link, not only the backup, is left undone.
@@ -2817,7 +2819,7 @@ it("a link refused for good after the key is created offers only Use a different
     Promise.reject(
       new ApiFailure(
         "identity_already_bound",
-        "This Builderlab account is connected to another Buzz identity.",
+        "This Builderlab account is connected to another Colmenis identity.",
       ),
     ),
   );
@@ -3304,7 +3306,7 @@ it("a refused create stays on Create a community with the card's copy until the 
     creatingWith({
       communityAvailable: () => Promise.resolve(true),
       createCommunity: () =>
-        Promise.reject(new Error("That Buzz address is already taken.")),
+        Promise.reject(new Error("That Colmenis address is already taken.")),
     }),
   );
   await user.click(
@@ -3315,7 +3317,7 @@ it("a refused create stays on Create a community with the card's copy until the 
   await screen.findByText("That address is available.", {}, { timeout: 3_000 });
   await user.click(screen.getByRole("button", { name: "Create community" }));
   expect(await screen.findByRole("alert")).toHaveTextContent(
-    "That Buzz address is already taken.",
+    "That Colmenis address is already taken.",
   );
   // The refusal replaces "available", and Create waits for another name.
   expect(screen.queryByText("That address is available.")).toBeNull();
@@ -5060,7 +5062,7 @@ it("Enter your private key on Welcome back classifies what is pasted, and Back r
   const user = userEvent.setup();
   await keyImportPage(user, identity);
   expect(
-    screen.getByText(/Paste your private key to sign in to Buzz\./),
+    screen.getByText(/Paste your private key to sign in to Colmenis\./),
   ).toBeVisible();
   // Masked and focused on arrival; reveal requires an explicit action.
   expect(keyField()).toHaveFocus();
@@ -5513,7 +5515,9 @@ it.each([
     // Back on the landing, signed out of the organization on an FI build; the
     // linked key was never imported or replaced, and its npub is gone with
     // the page.
-    expect(await screen.findByRole("heading", { name: "Buzz" })).toBeVisible();
+    expect(
+      await screen.findByRole("heading", { name: "Colmenis" }),
+    ).toBeVisible();
     expect(fi.service.signOut).toHaveBeenCalledTimes(federated ? 1 : 0);
     expect(fi.service.snapshot().status).toBe(
       federated ? "signed-out" : "signed-in",
@@ -5819,7 +5823,7 @@ it("a backup that fails twice after the key is imported offers Try again each ti
     ),
   ).toBeVisible();
   expect(screen.queryByText("Signed in")).toBeNull();
-  expect(screen.queryByRole("heading", { name: "Buzz" })).toBeNull();
+  expect(screen.queryByRole("heading", { name: "Colmenis" })).toBeNull();
   identity.dispose();
 });
 
@@ -6082,7 +6086,7 @@ it("importing a linked key backup status already lists discloses automatic backu
   // Saving consent turns automatic backup on, so it is disclosed first.
   expect(
     screen.getByText(
-      /^Buzz will automatically sync this key with your Builderlab account unless you chose to manage it yourself\./,
+      /^Colmenis will automatically sync this key with your Builderlab account unless you chose to manage it yourself\./,
     ),
   ).toBeVisible();
   await user.paste(ownedNsec);
@@ -6563,7 +6567,7 @@ it("I lost my key lists the communities the old key owns, Back returns to Welcom
   // before it exists, so the account is never left without a key.
   expect(screen.getByRole("status")).toHaveTextContent("Creating your key…");
   expect(
-    screen.queryByRole("heading", { name: "Get started with Buzz" }),
+    screen.queryByRole("heading", { name: "Get started with Colmenis" }),
   ).toBeNull();
   expect(unbind).not.toHaveBeenCalled();
   await act(async () => created.resolve(viewer));
@@ -6665,7 +6669,7 @@ it("an unlink refused after Start over offers only Try again, which runs the unl
       () =>
         Promise.reject(
           new Error(
-            "This Builderlab account can't manage Buzz identities right now. Try signing in again.",
+            "This Builderlab account can't manage Colmenis identities right now. Try signing in again.",
           ),
         ),
     ]),
@@ -6679,7 +6683,7 @@ it("an unlink refused after Start over offers only Try again, which runs the unl
   );
   await startOver(user);
   expect(await screen.findByRole("alert")).toHaveTextContent(
-    "can't manage Buzz identities right now",
+    "can't manage Colmenis identities right now",
   );
   expect(screen.getByText(keyUnlinkedNote)).toBeVisible();
   // A refusal is not one Try again is promised to clear, but with nothing to
@@ -7289,7 +7293,7 @@ it("a failed or canceled sign-in returns to the first-launch screen", async () =
   expect(
     screen.getByRole("heading", { name: "Couldn’t sign in" }),
   ).toBeVisible();
-  expect(screen.queryByRole("heading", { name: "Buzz" })).toBeNull();
+  expect(screen.queryByRole("heading", { name: "Colmenis" })).toBeNull();
   await user.click(screen.getByRole("button", { name: "Back" }));
   expect(welcomeHeading()).toBeVisible();
   expect(screen.queryByRole("alert")).toBeNull();
@@ -7339,7 +7343,7 @@ it("restore denial does not become first run or generate a replacement", async (
     "Keychain access was denied",
   );
   expect(
-    screen.getByRole("heading", { name: "Your Buzz identity" }),
+    screen.getByRole("heading", { name: "Your Colmenis identity" }),
   ).toBeVisible();
   expect(screen.queryByRole("button", { name: SIGN_IN })).toBeNull();
   fireEvent.mouseDown(titleBar(), {
@@ -7375,7 +7379,7 @@ it("a saved key that can't be read offers Remove from device instead of a retry,
     </Welcome>,
   );
   expect(await screen.findByRole("alert")).toHaveTextContent(
-    "Buzz can’t read the key saved on this computer",
+    "Colmenis can’t read the key saved on this computer",
   );
   expect(
     screen.queryByRole("button", { name: "Retry secure storage access" }),
@@ -7408,7 +7412,7 @@ it("a refused removal of an unreadable key says why and can be tried again", asy
     if (command === "identity_restore") throw MALFORMED_IDENTITY;
     // Native refusals arrive as `{ message }`, not as an Error.
     if (command === "sign_out")
-      throw { message: "Another Buzz app is open. Quit it and try again." };
+      throw { message: "Another Colmenis app is open. Quit it and try again." };
     return idleUploader(command);
   });
   const identity = createIdentity();
@@ -7433,7 +7437,7 @@ it("a refused removal of an unreadable key says why and can be tried again", asy
   );
   expect(
     await within(dialog).findByText(
-      "Another Buzz app is open. Quit it and try again.",
+      "Another Colmenis app is open. Quit it and try again.",
     ),
   ).toBeVisible();
   expect(
@@ -7577,7 +7581,7 @@ it.each(["Linux x86_64", "Win32"])(
       </Welcome>,
     );
     expect(
-      screen.getByRole("heading", { name: "Your Buzz identity" }),
+      screen.getByRole("heading", { name: "Your Colmenis identity" }),
     ).toBeVisible();
     expect(screen.getByRole("status")).toHaveTextContent(
       "Opening your saved identity…",
@@ -7613,7 +7617,7 @@ it("unlocks key removal only after a reveal or copy, the key box, and the wipe p
   expect(confirm()).toBeEnabled();
   await user.click(
     screen.getByRole("checkbox", {
-      name: "Also erase everything else Buzz stores on this device",
+      name: "Also erase everything else Colmenis stores on this device",
     }),
   );
   expect(confirm()).toBeDisabled();
@@ -7637,7 +7641,7 @@ it("disables wipe with the native reason when the build can't wipe", async () =>
   const identity = createIdentity();
   await identity.ready;
   vi.mocked(invoke).mockResolvedValueOnce(
-    "Erasing is unavailable in development builds because they share agent keys with the installed Buzz",
+    "Erasing is unavailable in development builds because they share agent keys with the installed Colmenis",
   );
   render(<SignOutDialog identity={identity} onClose={() => {}} />);
   expect(
@@ -7646,7 +7650,7 @@ it("disables wipe with the native reason when the build can't wipe", async () =>
   expect(invoke).toHaveBeenLastCalledWith("sign_out_wipe_refusal");
   expect(
     screen.getByRole("checkbox", {
-      name: "Also erase everything else Buzz stores on this device",
+      name: "Also erase everything else Colmenis stores on this device",
     }),
   ).toHaveAttribute("aria-disabled", "true");
   identity.dispose();
@@ -7660,7 +7664,7 @@ it("keeps wipe disabled while the native answer is pending", async () => {
   vi.mocked(invoke).mockReturnValueOnce(answer.promise);
   render(<SignOutDialog identity={identity} onClose={() => {}} />);
   const wipe = screen.getByRole("checkbox", {
-    name: "Also erase everything else Buzz stores on this device",
+    name: "Also erase everything else Colmenis stores on this device",
   });
   try {
     expect(invoke).toHaveBeenLastCalledWith("sign_out_wipe_refusal");
@@ -7685,7 +7689,7 @@ it("keeps wipe disabled when the native check fails", async () => {
   ).toBeVisible();
   expect(
     screen.getByRole("checkbox", {
-      name: "Also erase everything else Buzz stores on this device",
+      name: "Also erase everything else Colmenis stores on this device",
     }),
   ).toHaveAttribute("aria-disabled", "true");
   identity.dispose();
@@ -7724,11 +7728,11 @@ it("shows a native refusal's message and offers a retry", async () => {
   await user.click(screen.getByRole("button", { name: "Reveal private key" }));
   await user.click(screen.getByRole("checkbox", { name: "I have my key" }));
   vi.mocked(invoke).mockRejectedValueOnce({
-    message: "Quit every other Buzz window using this sign-in.",
+    message: "Quit every other Colmenis window using this sign-in.",
   });
   await user.click(screen.getByRole("button", { name: "Remove from device" }));
   expect(await screen.findByRole("alert")).toHaveTextContent(
-    "Quit every other Buzz window using this sign-in.",
+    "Quit every other Colmenis window using this sign-in.",
   );
   expect(
     screen.getByRole("button", { name: "Remove from device" }),
@@ -8479,7 +8483,7 @@ it("a sign-in from the landing a failed setup left, whose account is linked to t
   identity.dispose();
 });
 
-it("a sign-in from the landing a failed setup left, on a device that keeps communities, opens Buzz after the account is checked", async () => {
+it("a sign-in from the landing a failed setup left, on a device that keeps communities, opens Colmenis after the account is checked", async () => {
   keyOnDevice(viewer, false);
   const identity = createIdentity();
   const kept: ComponentProps<typeof Welcome>["communities"] = {
@@ -8654,7 +8658,7 @@ it("a backup check that can't answer asks before replacing the device key", asyn
   identity.dispose();
 });
 
-it("a sign-out that never restarts Buzz fails setup instead of waiting forever", async () => {
+it("a sign-out that never restarts Colmenis fails setup instead of waiting forever", async () => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
   try {
     anotherKeyOnDevice(true);
@@ -8667,7 +8671,7 @@ it("a sign-out that never restarts Buzz fails setup instead of waiting forever",
     await vi.advanceTimersByTimeAsync(30_000);
     expect(
       await screen.findByText(
-        "Buzz didn’t restart. Quit and reopen Buzz to finish.",
+        "Colmenis didn’t restart. Quit and reopen Colmenis to finish.",
       ),
     ).toBeVisible();
     identity.dispose();
@@ -8954,7 +8958,7 @@ it("an account linked to another backed-up key asks over the open app, saying Re
   expect(screen.getByText("Signed in")).toBeInTheDocument();
   expect(prompt).toHaveTextContent("a@example.com");
   expect(prompt).toHaveTextContent(
-    "Replacing removes this computer’s key and restarts Buzz to restore your account’s key.",
+    "Replacing removes this computer’s key and restarts Colmenis to restore your account’s key.",
   );
   expect(prompt).toHaveTextContent(
     "This computer’s key may not be backed up: copy its private key from Settings → Identity first, or you could lose it.",
@@ -9011,7 +9015,7 @@ it.each([
     const user = userEvent.setup();
     const prompt = await mismatchPrompt();
     expect(prompt).toHaveTextContent(
-      "is linked to a key that lives on another device, and Builderlab has no backup of it. Buzz keeps using this computer’s key.",
+      "is linked to a key that lives on another device, and Builderlab has no backup of it. Colmenis keeps using this computer’s key.",
     );
     expect(replaceButton(prompt)).toBeNull();
     await user.click(within(prompt).getByRole("button", { name: "OK" }));
@@ -9188,7 +9192,7 @@ it.each<[string, (other: string, bind: FirstRunAccount["bind"]) => AccountFor]>(
     );
     const user = userEvent.setup();
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "You signed in to a different Builderlab account than the one whose key Buzz restarted to restore.",
+      "You signed in to a different Builderlab account than the one whose key Colmenis restarted to restore.",
     );
     expect(connect).toHaveBeenCalledTimes(1);
     expect(bind).not.toHaveBeenCalled();
@@ -9215,7 +9219,7 @@ it.each<[string, (other: string, bind: FirstRunAccount["bind"]) => AccountFor]>(
     ],
   ],
 )(
-  "Open Buzz resuming the sign-in after Replace's restart still stops when the account %s",
+  "Open Colmenis resuming the sign-in after Replace's restart still stops when the account %s",
   async (_, accountFor) => {
     const bind = vi.fn((_pubkey: string) => Promise.resolve());
     const connect = vi
@@ -9232,7 +9236,7 @@ it.each<[string, (other: string, bind: FirstRunAccount["bind"]) => AccountFor]>(
     await waitFor(() => expect(connect).toHaveBeenCalledTimes(1));
     act(() => requestSignIn());
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "You signed in to a different Builderlab account than the one whose key Buzz restarted to restore.",
+      "You signed in to a different Builderlab account than the one whose key Colmenis restarted to restore.",
     );
     expect(connect).toHaveBeenCalledTimes(2);
     expect(connect.mock.calls[1]?.[1]).toEqual(plainSignIn);

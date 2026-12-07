@@ -14,11 +14,11 @@ pub(crate) const LEGACY: &str = "dev.local.buzz.foundation";
 pub(crate) const CURRENT: &str = "com.colmenis.buzz.desktop";
 /// What `just desktop` and debug bundles run as (`scripts/desktop-config.mjs`).
 pub(crate) const DEV: &str = "com.colmenis.buzz.desktop.dev";
-const BUSY: &str = "Quit every other Buzz window, then open Buzz again to finish moving its storage. Nothing was moved.";
+const BUSY: &str = "Quit every other Colmenis window, then open Colmenis again to finish moving its storage. Nothing was moved.";
 const AGENT_STOPPING: &str =
-    "An agent is still stopping. Open Buzz again in a moment to finish moving its storage.";
-const FAILED: &str = "Buzz couldn't finish moving its storage. Open Buzz again to retry.";
-const SIGN_OUT_PENDING: &str = "Open the installed Buzz to finish signing out, then open this build again. Nothing was copied.";
+    "An agent is still stopping. Open Colmenis again in a moment to finish moving its storage.";
+const FAILED: &str = "Colmenis couldn't finish moving its storage. Open Colmenis again to retry.";
+const SIGN_OUT_PENDING: &str = "Open the installed Colmenis to finish signing out, then open this build again. Nothing was copied.";
 
 /// Each path the legacy identifier names, with its new name. The release
 /// identifier takes them all; development (`.dev`) only its own pending sign-out,
@@ -163,7 +163,7 @@ fn due(moves: &[(PathBuf, PathBuf)]) -> Result<Vec<&(PathBuf, PathBuf)>, String>
     }
     if !conflicts.is_empty() {
         return Err(format!(
-            "Buzz found storage from before 1.0 beside this version's:{conflicts}\nMove one of each pair elsewhere, then open Buzz again. Nothing was moved."
+            "Colmenis found storage from before 1.0 beside this version's:{conflicts}\nMove one of each pair elsewhere, then open Colmenis again. Nothing was moved."
         ));
     }
     Ok(due)

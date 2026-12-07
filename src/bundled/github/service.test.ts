@@ -53,7 +53,7 @@ it("gives other plugins the states links read, and never reads GitHub itself", a
   expect(github.prState(pull)?.state).toBe("merged");
   // The same pull request, however its link is written.
   expect(
-    github.prState("https://github.com/Block/Buzz-App/pull/7/files")?.state,
+    github.prState("https://github.com/Block/Colmenis-App/pull/7/files")?.state,
   ).toBe("merged");
   expect(github.prState(second)?.state).toBe("draft");
 

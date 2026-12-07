@@ -217,7 +217,7 @@ it("hands the spare's tools to the agent that takes it", async () => {
   });
 });
 
-it("lets the spare's Buzz credential act as the agent that takes it", async () => {
+it("lets the spare's Colmenis credential act as the agent that takes it", async () => {
   const agent = { pubkey: "ab".repeat(32), relay: "wss://relay.example" };
   const { pool, spare, claudes } = withSpare({ agent });
   spare.warm({ cwd: "/work", model: "opus" });

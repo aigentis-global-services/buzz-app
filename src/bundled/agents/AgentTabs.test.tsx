@@ -605,7 +605,7 @@ function recoveryFixture(split = false) {
     agent: {
       ...props.agent,
       configProblem:
-        'These agent settings aren\'t compatible with this version of Buzz: Setting "scope" has an unsupported value',
+        'These agent settings aren\'t compatible with this version of Colmenis: Setting "scope" has an unsupported value',
     },
     agents: {
       ...props.agents,

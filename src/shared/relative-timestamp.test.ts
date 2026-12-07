@@ -16,7 +16,7 @@ it.each([
   [604799, "6 days ago", "6d"],
   [604800, "on Sep 6", "Sep 6"],
 ] as const)(
-  "matches Buzz's recency boundary at %s seconds",
+  "matches Colmenis's recency boundary at %s seconds",
   (age, label, short) => {
     expect(relativeTimestamp(now - age, now)).toBe(label);
     expect(shortRelativeTimestamp(now - age, now)).toBe(short);

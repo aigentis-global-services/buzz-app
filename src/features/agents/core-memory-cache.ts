@@ -66,7 +66,7 @@ export class CoreMemoryCache {
       if (reads) this.scopes.set(pubkey, reads.scope);
       const cached = this.cached(pubkey);
       if (cached !== undefined) return cached;
-      if (!reads) throw new Error("Buzz is not connected");
+      if (!reads) throw new Error("Colmenis is not connected");
       return await this.read(
         reads,
         pubkey,

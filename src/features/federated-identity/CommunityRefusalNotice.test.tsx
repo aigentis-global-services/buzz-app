@@ -88,10 +88,10 @@ it("signs in again when the refused session still looks signed in", async () => 
 it("says plainly when this device has no sign-in for the community", async () => {
   mount("sign-in");
   const dialog = await notice(
-    "This community needs a sign-in Buzz doesn’t support yet",
+    "This community needs a sign-in Colmenis doesn’t support yet",
   );
   expect(dialog).toHaveAccessibleDescription(
-    "Ask the community’s admin which Buzz version or server to use.",
+    "Ask the community’s admin which Colmenis version or server to use.",
   );
   expect(buttons(dialog)).toEqual([]);
 });

@@ -1332,7 +1332,7 @@ it.each([
   ["send", {}],
   ["reply_in_subthread", { parent: root.id }],
 ])(
-  "runs Pi's Buzz tools in the conversation's thread, and posts nothing more after a final %s",
+  "runs Pi's Colmenis tools in the conversation's thread, and posts nothing more after a final %s",
   async (name, extra) => {
     const answered = deferred();
     const { host, deliver, settled, published } = setup({
@@ -2134,7 +2134,7 @@ function waitingReads(runtime: PiRuntime) {
   return { readyReads, back: () => back.resolve() };
 }
 
-it("starts a turn while Buzz reconnects in its folder, and routes one that comes then once it is back", async () => {
+it("starts a turn while Colmenis reconnects in its folder, and routes one that comes then once it is back", async () => {
   const placed = deferred<{ seen: number }>();
   const { deliver, host, storage, published, desktop, link, runtime } = setup({
     place: () => placed.promise,
@@ -2169,7 +2169,7 @@ it("starts a turn while Buzz reconnects in its folder, and routes one that comes
   expect(published).toEqual([]);
 });
 
-it("answers a Solo chat that writes while Buzz reconnects in its own conversation", async () => {
+it("answers a Solo chat that writes while Colmenis reconnects in its own conversation", async () => {
   const { deliver, host, storage, desktop, link, runtime, solo } = setup();
   Object.assign(desktop, { resolveDirectory: folders() });
   solo.add("solo-1");
@@ -2193,7 +2193,7 @@ it("answers a Solo chat that writes while Buzz reconnects in its own conversatio
   expect(delivered?.params.cwd).toBe("/repos/worktree");
 });
 
-it("reads a file a tool names from the conversation's folder, also while Buzz reconnects", async () => {
+it("reads a file a tool names from the conversation's folder, also while Colmenis reconnects", async () => {
   const f = setup();
   const readFile = vi.fn(async () => new TextEncoder().encode("From a file"));
   Object.assign(f.desktop, { readFile, resolveDirectory: folders() });
@@ -2451,7 +2451,7 @@ it("reports the failure of a run an earlier app left unfinished in its thread, o
   expect(runtime.working(self)).not.toContain(left.conversation);
 });
 
-it("reads a file a run an earlier app left names from its folder while Buzz reconnects", async () => {
+it("reads a file a run an earlier app left names from its folder while Colmenis reconnects", async () => {
   const left = { submission: 41, conversation: 5, request: "d".repeat(64) };
   const f = setup({
     unfinished: () => ({
@@ -5388,7 +5388,7 @@ it("gives an owner's Compact its conversation's place and no message", async () 
 
 it("notes a wake's fallback on its own turn, and leaves a mention's to its request row", async () => {
   const NOTICE =
-    "Ran without the agent gateway: Buzz couldn't reach the gateway.";
+    "Ran without the agent gateway: Colmenis couldn't reach the gateway.";
   const fallback = {
     gatewayFallback: { reason: "network" as const, notice: NOTICE },
   };

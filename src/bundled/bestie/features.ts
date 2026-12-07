@@ -90,7 +90,7 @@ export const notes: Feature = {
   id: "notes.hourly",
   title: "Hourly notes",
   description:
-    "Bestie wakes once an hour, reads what is new in the channels it is in and notes what matters. It tells you only when a follow-up you asked for is due. A pass with nothing new writes and sends nothing, but every wake still uses your tokens. Runs while Buzz is open and the Watching plugin is on.",
+    "Bestie wakes once an hour, reads what is new in the channels it is in and notes what matters. It tells you only when a follow-up you asked for is due. A pass with nothing new writes and sends nothing, but every wake still uses your tokens. Runs while Colmenis is open and the Watching plugin is on.",
   version: 2,
   requires: "memory",
   timer: {
@@ -113,7 +113,7 @@ export const dream: Feature = {
   id: "dream.nightly",
   title: "Nightly review",
   description:
-    "Around 3 AM Bestie tidies its memory: it checks its notes against the messages, sorts what it knows and writes a short reflection. It never messages you. It needs only Remembers you. Runs while Buzz is open and the Watching plugin is on, and uses your tokens.",
+    "Around 3 AM Bestie tidies its memory: it checks its notes against the messages, sorts what it knows and writes a short reflection. It never messages you. It needs only Remembers you. Runs while Colmenis is open and the Watching plugin is on, and uses your tokens.",
   version: 2,
   requires: "memory",
   timer: {

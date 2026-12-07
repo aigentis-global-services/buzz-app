@@ -87,7 +87,7 @@ export function PairingPrompt({
     <AlertDialog
       title={
         <>
-          <strong>{request.client}</strong> wants to use Buzz as you on{" "}
+          <strong>{request.client}</strong> wants to use Colmenis as you on{" "}
           <strong>{request.relay}</strong>
         </>
       }

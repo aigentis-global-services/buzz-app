@@ -114,7 +114,7 @@ describe("GooseProcess", () => {
     await goose.kill();
   });
 
-  it("gives each delegated run's Buzz tools a cancellation that ends with it", async () => {
+  it("gives each delegated run's Colmenis tools a cancellation that ends with it", async () => {
     const signals: AbortSignal[] = [];
     const { open, process, goose } = await start(
       async (_c, message, signal) => {
@@ -436,7 +436,7 @@ describe("GooseProcess", () => {
     }
   });
 
-  it("starts goose-acp without the app's Buzz identity or goose choice", async () => {
+  it("starts goose-acp without the app's Colmenis identity or goose choice", async () => {
     const { process } = await start();
     expect(process.options.cwd).toBe("/work");
     expect(process.options.env).toMatchObject({
@@ -473,7 +473,7 @@ describe("GooseProcess", () => {
     }
   });
 
-  it("refuses a goose that cannot serve the Buzz tools", async () => {
+  it("refuses a goose that cannot serve the Colmenis tools", async () => {
     const fake = fakeSpawn({ http: false });
     await expect(
       GooseProcess.start(fake.spawn, { cwd: "/work" }),
@@ -571,9 +571,9 @@ describe("GooseProcess", () => {
     }
   });
 
-  it("opens a session with its own Buzz MCP server and its system prompt", async () => {
+  it("opens a session with its own Colmenis MCP server and its system prompt", async () => {
     const { open, process, fake } = await start();
-    const session = await open({ systemPrompt: "Be Buzz" });
+    const session = await open({ systemPrompt: "Be Colmenis" });
     const buzz = {
       type: "http",
       name: "buzz",
@@ -593,7 +593,7 @@ describe("GooseProcess", () => {
         },
       },
     ]);
-    expect(process.prompts.get(session.id)).toBe("Be Buzz");
+    expect(process.prompts.get(session.id)).toBe("Be Colmenis");
   });
 
   it("replaces goose's base prompt with ours, raw, when asked", async () => {
@@ -645,7 +645,7 @@ describe("GooseProcess", () => {
     await expect(settled).resolves.toEqual({
       ok: false,
       error:
-        "Buzz stopped this session's tools: another program used their token",
+        "Colmenis stopped this session's tools: another program used their token",
     });
     expect(session.open).toBe(false);
     await flush();
@@ -668,7 +668,7 @@ describe("GooseProcess", () => {
     expect(session.busy).toBe(false);
   });
 
-  it("answers the Buzz tools' MCP messages for the session's conversation", async () => {
+  it("answers the Colmenis tools' MCP messages for the session's conversation", async () => {
     const tools = vi.fn(ok);
     const { open, process } = await start(tools);
     const session = await open();
@@ -1525,14 +1525,14 @@ describe("GooseProcess", () => {
     });
   });
 
-  it("does not claim a blank model turn answered in Buzz", async () => {
+  it("does not claim a blank model turn answered in Colmenis", async () => {
     const { open } = await start();
     const session = await open();
     await expect(session.send("hello")).resolves.toEqual({ ok: true });
   });
 
   it.each(["send", "reply_in_subthread"])(
-    "ends work that acted in Buzz with %s without its closing text",
+    "ends work that acted in Colmenis with %s without its closing text",
     async (name) => {
       const { open, process } = await start();
       process.hold = true;

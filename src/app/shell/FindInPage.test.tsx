@@ -79,7 +79,7 @@ const field = () => screen.getByRole("searchbox", { name: "Find on screen" });
 it("finds as you type, steps with Enter and Shift+Enter, and Escape restores focus", async () => {
   const { user, shortcuts } = setup(
     <main>
-      <p id="one">buzz and Buzz</p>
+      <p id="one">buzz and Colmenis</p>
       <p id="two">more buzz</p>
       <textarea aria-label="Message" defaultValue="buzz draft" />
     </main>,
@@ -98,7 +98,7 @@ it("finds as you type, steps with Enter and Shift+Enter, and Escape restores foc
   expect(await screen.findByText("1 of 3")).toBeInTheDocument();
   expect(painted("buzz-find-active")).toEqual([{ text: "buzz", in: "one" }]);
   expect(painted("buzz-find")).toEqual([
-    { text: "Buzz", in: "one" },
+    { text: "Colmenis", in: "one" },
     { text: "buzz", in: "two" },
   ]);
   // The highlight styles apply only under this attribute.
@@ -106,7 +106,9 @@ it("finds as you type, steps with Enter and Shift+Enter, and Escape restores foc
 
   await user.keyboard("{Enter}");
   expect(screen.getByText("2 of 3")).toBeInTheDocument();
-  expect(painted("buzz-find-active")).toEqual([{ text: "Buzz", in: "one" }]);
+  expect(painted("buzz-find-active")).toEqual([
+    { text: "Colmenis", in: "one" },
+  ]);
   await user.keyboard("{Enter}{Enter}");
   expect(screen.getByText("1 of 3")).toBeInTheDocument();
   await user.keyboard("{Shift>}{Enter}{/Shift}");

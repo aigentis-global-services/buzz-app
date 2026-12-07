@@ -490,7 +490,7 @@ describe("update, enable and remove requests", () => {
     ],
     [
       { action: "update", id: "buzz.channels" },
-      "Bundled plugins update with Buzz",
+      "Bundled plugins update with Colmenis",
     ],
     [
       { action: "update", id: "example.missing" },
@@ -586,16 +586,19 @@ describe("owner-held boundaries", () => {
   it.each([
     "https://relay.example.com/git/" + "f".repeat(64) + "/plugins",
     "https://relay.example.com/git/" + "F".repeat(64) + "/plugins.git",
-  ])("never read a Buzz-hosted repository as the owner: %s", async (url) => {
-    const { agent, checkGit } = harness();
-    const message =
-      "Ask your owner to add plugins from Buzz-hosted repositories";
-    await expect(agent.discover(url)).rejects.toThrow(message);
-    await expect(
-      agent.request({ action: "install", repository: url, reason }),
-    ).rejects.toThrow(message);
-    expect(checkGit).not.toHaveBeenCalled();
-  });
+  ])(
+    "never read a Colmenis-hosted repository as the owner: %s",
+    async (url) => {
+      const { agent, checkGit } = harness();
+      const message =
+        "Ask your owner to add plugins from Colmenis-hosted repositories";
+      await expect(agent.discover(url)).rejects.toThrow(message);
+      await expect(
+        agent.request({ action: "install", repository: url, reason }),
+      ).rejects.toThrow(message);
+      expect(checkGit).not.toHaveBeenCalled();
+    },
+  );
 
   // Native code trims Unicode whitespace that JavaScript's URL parser does not,
   // so a URL this side cannot read as Buzz-hosted may be one there.

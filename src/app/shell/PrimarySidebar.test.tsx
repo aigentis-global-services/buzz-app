@@ -1181,7 +1181,7 @@ it("makes Try again a person's retry, which asks the issuer again", async () => 
   });
   // So its issuer-refusal advice is that Try again, not a restart.
   expect(within(sidebar()).getByRole("alert")).toHaveTextContent(
-    "Buzz couldn’t confirm your organization sign-in for this community. Try again. If it keeps happening, contact your administrator.",
+    "Colmenis couldn’t confirm your organization sign-in for this community. Try again. If it keeps happening, contact your administrator.",
   );
   await userEvent
     .setup()

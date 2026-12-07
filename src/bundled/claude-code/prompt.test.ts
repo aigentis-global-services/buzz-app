@@ -511,7 +511,7 @@ it("keeps a wake's text from forging an event record", () => {
   }
 });
 
-it("always includes the Buzz tools' guidance, and leaves attention's to its tools", () => {
+it("always includes the Colmenis tools' guidance, and leaves attention's to its tools", () => {
   const prompt = systemPrompt({ scope: "thread", cwd: "/w" });
   expect(prompt).toContain("## Audience");
   expect(prompt).not.toContain("## Attention");

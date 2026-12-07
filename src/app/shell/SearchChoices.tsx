@@ -258,7 +258,7 @@ export function SearchChoices({
   displayQuery,
   onDisplayQueryChange,
   input,
-  label = "Search Buzz",
+  label = "Search Colmenis",
   scope,
   fieldAction,
   children,

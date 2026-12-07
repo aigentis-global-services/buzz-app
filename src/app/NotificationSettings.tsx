@@ -298,7 +298,7 @@ export function NotificationSettings({
         )}
         {active && state.error && (
           <ToastNotice
-            title="Buzz couldn’t send the notification"
+            title="Colmenis couldn’t send the notification"
             description={state.error}
           />
         )}

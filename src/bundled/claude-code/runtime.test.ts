@@ -928,7 +928,7 @@ it("tells a subscriber when a new conversation's first turn starts working", asy
   expect(runtime.sessions(self)).toMatchObject([{ busy: false }]);
 });
 
-it("leaves a protected Buzz tool call to Claude's own tool review", async () => {
+it("leaves a protected Colmenis tool call to Claude's own tool review", async () => {
   const f = setup([], { hold: true, nativeHistory: [] });
   const check = vi.fn<AgentProtection["check"]>().mockResolvedValue();
   const protection = {
@@ -4357,7 +4357,7 @@ const threadPair = () => {
 const settled = (f: ReturnType<typeof setup>) =>
   Promise.all(f.workingUntil.mock.calls.map(([done]) => done));
 
-it("attributes each new turn, keeps a steer on its turn, and keeps the Buzz session", async () => {
+it("attributes each new turn, keeps a steer on its turn, and keeps the Colmenis session", async () => {
   const f = setup([], { env: onGateway, hold: true });
   const { root, reply } = threadPair();
   await f.deliver({ type: "mention", event: root }, dispatched(root.id));
@@ -4397,7 +4397,7 @@ it("attributes each new turn, keeps a steer on its turn, and keeps the Buzz sess
   f.runtime.dispose();
 });
 
-it("resumes a stopped session on its Buzz session, and New session starts another", async () => {
+it("resumes a stopped session on its Colmenis session, and New session starts another", async () => {
   const f = setup([], { env: onGateway });
   const root = message("2", "@Claude hi", {
     tags: [
@@ -4586,7 +4586,7 @@ it("sends no /compact when Interrupt comes while a compaction's attribution read
   f.runtime.dispose();
 });
 
-it("attributes a standalone wake on a fresh Buzz session it never saves", async () => {
+it("attributes a standalone wake on a fresh Colmenis session it never saves", async () => {
   const f = setup([], { env: onGateway });
   const config = DEFAULT_CONFIG;
   f.runtime.sync([{ pubkey: self, config } as Agent]);

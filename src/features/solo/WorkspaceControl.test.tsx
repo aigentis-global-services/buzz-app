@@ -14,7 +14,7 @@ function fixture() {
   const snapshot = {
     status: "ready" as const,
     data: {
-      sections: [{ id: "buzz", name: "Buzz App", order: 0 }],
+      sections: [{ id: "buzz", name: "Colmenis App", order: 0 }],
       assignments: { chat: "buzz" },
       starred: [],
       muted: [],
@@ -35,7 +35,9 @@ it("moves a saved chat without changing project defaults", async () => {
   const { session, assign } = fixture();
   const user = userEvent.setup();
   render(<WorkspaceControl session={session} channelId="chat" />);
-  await user.click(screen.getByRole("button", { name: "Workspace: Buzz App" }));
+  await user.click(
+    screen.getByRole("button", { name: "Workspace: Colmenis App" }),
+  );
   await user.click(
     await screen.findByRole("menuitemradio", { name: "No workspace" }),
   );
@@ -49,7 +51,7 @@ it("changes a new-chat project locally instead of moving a saved channel", async
   render(<WorkspaceControl session={session} value="" onChange={change} />);
   await user.click(screen.getByRole("button", { name: "Add workspace" }));
   await user.click(
-    await screen.findByRole("menuitemradio", { name: "Buzz App" }),
+    await screen.findByRole("menuitemradio", { name: "Colmenis App" }),
   );
   expect(change).toHaveBeenCalledWith("buzz");
   expect(assign).not.toHaveBeenCalled();
@@ -103,7 +105,7 @@ it("shows a region chat's workspace and files it through its region", async () =
     const relay = h.session as unknown as RelaySession;
     render(<WorkspaceControl session={relay} channelId="owned" />);
     await user.click(
-      await screen.findByRole("button", { name: "Workspace: Buzz App" }),
+      await screen.findByRole("button", { name: "Workspace: Colmenis App" }),
     );
     await user.click(
       await screen.findByRole("menuitemradio", { name: "No workspace" }),
@@ -137,7 +139,7 @@ it("keeps focus on the control while a keyboard choice saves, and ignores it unt
     const relay = h.session as unknown as RelaySession;
     render(<WorkspaceControl session={relay} channelId="owned" />);
     const control = await screen.findByRole("button", {
-      name: "Workspace: Buzz App",
+      name: "Workspace: Colmenis App",
     });
     control.focus();
     await user.keyboard("{Enter}");
@@ -176,7 +178,7 @@ it("keeps hiding a region chat whose region offers no workspace", async () => {
     expect(view.container).toBeEmptyDOMElement();
     view.rerender(<WorkspaceControl session={relay} channelId="chat" />);
     expect(
-      screen.getByRole("button", { name: "Workspace: Buzz App" }),
+      screen.getByRole("button", { name: "Workspace: Colmenis App" }),
     ).toBeVisible();
   } finally {
     await h.dispose();

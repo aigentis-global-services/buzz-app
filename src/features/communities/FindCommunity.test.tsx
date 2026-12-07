@@ -479,10 +479,10 @@ it.each([
   [
     "an HTML page",
     new Response("<html></html>"),
-    "This address isn’t a Buzz community.",
+    "This address isn’t a Colmenis community.",
   ],
   [
-    "a Buzz relay with no community here",
+    "a Colmenis relay with no community here",
     new Response("relay: no community is configured for this host", {
       status: 404,
     }),

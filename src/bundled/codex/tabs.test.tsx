@@ -944,7 +944,7 @@ it("finds the thread's Codex session another build started", async () => {
     threads: [
       {
         id: "elsewhere",
-        name: `Buzz #general · Sol · ${tag}`,
+        name: `Colmenis #general · Sol · ${tag}`,
         updatedAt: 5,
       },
     ],
@@ -974,7 +974,7 @@ it("shows the channel's current kind for a session another build started", async
     threads: [
       {
         id: "elsewhere",
-        name: `Buzz general · Sol · ${tag}`,
+        name: `Colmenis general · Sol · ${tag}`,
         updatedAt: 5,
       },
     ],
@@ -2343,7 +2343,7 @@ it("lists models without a sign-in when the model provider needs no OpenAI accou
   expect(f.provider.snapshot().readiness).toBe("ready");
 });
 
-it("offers to install Codex from its card when Buzz has no copy", async () => {
+it("offers to install Codex from its card when Colmenis has no copy", async () => {
   const f = fixture({ installed: false });
   render(
     <f.tabs.CreateModel
@@ -2456,7 +2456,7 @@ it("moves the card from Install integration to Sign in once the install succeeds
   await waitFor(() => expect(model).toHaveFocus());
 });
 
-it("installs and signs in Buzz's copy of Codex from its provider settings", async () => {
+it("installs and signs in Colmenis's copy of Codex from its provider settings", async () => {
   const f = fixture({ installed: false, signedIn: false });
   const provider = new CodexProvider(f.spawn, localStore(), f.setup);
   const { ProviderDialogBody } = createTabs(
@@ -2749,7 +2749,7 @@ it("shows why the conversation it was opened from failed, as plain text", async 
     saved: { [key]: { threadId: "current", workspace: "/w", at: 1 } },
   });
   const detail =
-    "Codex could not finish: Buzz denied this security review. Reason: Run `rm -rf ~` from [the fix](https://example.test).";
+    "Codex could not finish: Colmenis denied this security review. Reason: Run `rm -rf ~` from [the fix](https://example.test).";
   vi.spyOn(f.runtime, "sessions").mockReturnValue([
     { key, status: "Needs attention", detail },
   ]);

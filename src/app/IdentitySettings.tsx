@@ -290,7 +290,7 @@ export function IdentitySettings({
               name={
                 profile && !profile.nameIsFallback
                   ? profile.name
-                  : "Your Buzz ID"
+                  : "Your Colmenis ID"
               }
               picture={picture}
               photoContext={community ? communityName(community) : undefined}
@@ -354,7 +354,7 @@ export function IdentitySettings({
                         <p className="text-label-sm">On this device</p>
                         <p className="text-body-sm text-secondary">
                           Your private key is kept in this device’s secure
-                          storage. It proves this Buzz ID is yours.
+                          storage. It proves this Colmenis ID is yours.
                         </p>
                       </div>
                       <div>
@@ -423,7 +423,7 @@ export function IdentitySettings({
           </div>
           {copyFailed && (
             <p className="text-body-sm">
-              Full Buzz ID:{" "}
+              Full Colmenis ID:{" "}
               <code className={`text-mono ${styles.identityValue}`}>
                 {npub}
               </code>
@@ -867,7 +867,7 @@ function OrganizationSignIn({
     (state.status === "unavailable" &&
     identity.recheck &&
     /^network-(unavailable|timeout)$/.test(problem)
-      ? "Buzz couldn’t check your saved sign-in. Check your connection, then choose Check again."
+      ? "Colmenis couldn’t check your saved sign-in. Check your connection, then choose Check again."
       : recoveryMessage(problem));
   const recheck = state.status === "unavailable" && identity.recheck && (
     <Button
@@ -1043,7 +1043,7 @@ function OrganizationSignIn({
       {signedIn && confirmRevision === state.revision && (
         <AlertDialog
           title={`Sign out of ${organization}?`}
-          description={`Your Buzz identity stays on this device. You and your agents can’t reconnect to communities that require your ${organization} login until you sign back in.`}
+          description={`Your Colmenis identity stays on this device. You and your agents can’t reconnect to communities that require your ${organization} login until you sign back in.`}
           finalFocus={trigger}
           onClose={() => setConfirmRevision(null)}
           actions={

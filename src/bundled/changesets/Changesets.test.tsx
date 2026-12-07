@@ -263,7 +263,7 @@ it("does not offer to try again on a binary file or a snapshot git cleaned up", 
   expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
 });
 
-it("says so for a changeset another Buzz recorded", () => {
+it("says so for a changeset another Colmenis recorded", () => {
   render(
     <ChangesetPanel
       target={targetFor("t9", 0)}
@@ -271,6 +271,6 @@ it("says so for a changeset another Buzz recorded", () => {
     />,
   );
   expect(screen.getByRole("alert")).toHaveTextContent(
-    "recorded in another Buzz",
+    "recorded in another Colmenis",
   );
 });

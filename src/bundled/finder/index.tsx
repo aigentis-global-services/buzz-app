@@ -194,7 +194,7 @@ export const apply: PluginModule["apply"] = (ctx) => {
   // composer's Spoiler), so it's left to them.
   ctx.shortcuts.register({
     id: "all",
-    title: "Find in all of Buzz",
+    title: "Find in all of Colmenis",
     binding: { key: "p", mod: true, shift: true },
     order: 11,
     allowInEditable: true,

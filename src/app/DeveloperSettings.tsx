@@ -24,9 +24,9 @@ import {
 const IMPORT_SCENARIOS: readonly { value: ImportScenario; label: string }[] = [
   { value: "off", label: "Real data" },
   { value: "none", label: "Nothing to import" },
-  { value: "both", label: "Other communities and old Buzz" },
+  { value: "both", label: "Other communities and old Colmenis" },
   { value: "communities", label: "Other communities only" },
-  { value: "old", label: "Buzz (Legacy) only" },
+  { value: "old", label: "Colmenis (Legacy) only" },
 ];
 
 type BrokerStats = {

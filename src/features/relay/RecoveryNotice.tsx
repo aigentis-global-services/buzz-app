@@ -101,7 +101,7 @@ export function useHeadReadPending(
   return useSyncExternalStore(live?.subscribe ?? subscribeNone, read, read);
 }
 
-export const RECOVERY_TITLE = "Buzz is having trouble connecting";
+export const RECOVERY_TITLE = "Colmenis is having trouble connecting";
 
 /** The one relay recovery notice, on every page. Recovery retries on its own,
  * so it offers no button. */

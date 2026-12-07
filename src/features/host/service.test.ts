@@ -165,7 +165,7 @@ it.each(["different owner", "nonempty conditions", "malformed signature"])(
   },
 );
 
-it("copies a plugin's text through Buzz's clipboard, natively on macOS", async () => {
+it("copies a plugin's text through Colmenis's clipboard, natively on macOS", async () => {
   const { plugin } = pluginContext();
   vi.mocked(invoke).mockResolvedValue(undefined);
   await plugin.host.writeClipboardText?.("x²");

@@ -154,7 +154,7 @@ it("shows model attribution before fallback details without nested controls", as
   await user.click(trigger);
   const automatic = await screen.findByRole("option", { name: "Automatic" });
   expect(automatic).toHaveAccessibleDescription(
-    "Recommended by Example Co. Prioritizes compatibility. Goose: Model B · High Buzz’s usual pick, Codex, isn’t set up on this computer, so this agent uses Model B.",
+    "Recommended by Example Co. Prioritizes compatibility. Goose: Model B · High Colmenis’s usual pick, Codex, isn’t set up on this computer, so this agent uses Model B.",
   );
   expect(within(automatic).queryByRole("button")).not.toBeInTheDocument();
   // The full value remains available on hover.

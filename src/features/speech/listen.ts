@@ -86,7 +86,7 @@ const FINAL_MS = 1_000;
 
 const MESSAGES: Readonly<Record<SpeechFailure, string>> = {
   unavailable: "Speech to text isn’t available.",
-  denied: "Allow Buzz to use your microphone to use speech to text.",
+  denied: "Allow Colmenis to use your microphone to use speech to text.",
   missing_credentials: "Sign in to use speech to text.",
   unauthorized: "Speech to text isn’t available for this account.",
   invalid_request: "Speech to text couldn’t start.",

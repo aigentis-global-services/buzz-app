@@ -9,7 +9,7 @@ import {
 test.use({ historyCounts: { alpha: 0, beta: 0 } });
 
 const button = (page, name) => page.getByRole("button", { name, exact: true });
-const READY = "Update ready. Restart Buzz to install";
+const READY = "Update ready. Restart Colmenis to install";
 
 // Native IPC is the boundary fixture; the updater plugin client, the
 // updates owner, Settings, the top-bar action and the toast are production
@@ -185,7 +185,7 @@ test("the channel picker retires the old update action and restores its saved ch
   await expect(status).toHaveText("Downloading update…");
   await expect(picker).toBeDisabled();
   await page.evaluate(() => window.finishDownload());
-  await expect(status).toHaveText("Ready to install. Buzz will restart.");
+  await expect(status).toHaveText("Ready to install. Colmenis will restart.");
   await picker.focus();
   await picker.press("ArrowDown");
   await page.getByRole("option", { name: "Stable", exact: true }).click();
@@ -313,7 +313,7 @@ test("update checks recover from failure, download, and restart from the top bar
   await expect(button(page, READY)).toHaveCount(0);
 
   await page.evaluate(() => window.finishDownload());
-  await expect(status).toHaveText("Ready to install. Buzz will restart.");
+  await expect(status).toHaveText("Ready to install. Colmenis will restart.");
   await closeSettings(page);
   await expect(button(page, READY)).toHaveText("Update");
   await expect(notices.getByRole("dialog")).toHaveCount(0);
@@ -388,7 +388,7 @@ test("the top-bar update action fits narrow windows and restarts from the keyboa
   await nativeUpdater(page, { checkResults: [true] });
   const status = await openUpdates(page, app);
   await page.evaluate(() => window.finishDownload());
-  await expect(status).toHaveText("Ready to install. Buzz will restart.");
+  await expect(status).toHaveText("Ready to install. Colmenis will restart.");
   await closeSettings(page);
   const action = button(page, READY);
   for (const width of [1200, 760]) {
@@ -401,7 +401,7 @@ test("the top-bar update action fits narrow windows and restarts from the keyboa
 
   await action.focus();
   await page.keyboard.press("Enter");
-  await expect(button(page, "Updating Buzz")).toBeFocused();
+  await expect(button(page, "Updating Colmenis")).toBeFocused();
   await expect
     .poll(() => commands(page))
     .toEqual([

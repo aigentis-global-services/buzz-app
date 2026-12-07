@@ -26,7 +26,7 @@ test("backup pills open stable key details and long content scrolls within the b
     await page.emulateMedia({ reducedMotion: "no-preference" });
     for (const mode of ["light", "dark"]) {
       await openFixture("identity-badge.html", mode);
-      const badge = page.getByRole("region", { name: "Your Buzz ID" });
+      const badge = page.getByRole("region", { name: "Your Colmenis ID" });
       const check = badge.getByRole("button", { name: "Check backup" });
       await expect(check).toBeVisible();
       const front = await height(badge);
@@ -82,7 +82,7 @@ test("backup pills open stable key details and long content scrolls within the b
     }
 
     await page.goto(`${origin}/tests/fixtures/identity-badge.html`);
-    const badge = page.getByRole("region", { name: "Your Buzz ID" });
+    const badge = page.getByRole("region", { name: "Your Colmenis ID" });
     await page.setViewportSize({ width: 390, height: 950 });
     await page.evaluate(
       () => (document.documentElement.style.fontSize = "32px"),

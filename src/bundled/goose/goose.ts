@@ -85,7 +85,7 @@ const databricks = (): Record<string, string> => {
 export const GOOSE: AcpHooks = {
   label: "goose",
   program: "goose",
-  missing: "goose-acp is missing from this Buzz build.",
+  missing: "goose-acp is missing from this Colmenis build.",
   env: ENV,
   clientCapabilities: { _meta: { goose: { customNotifications: true } } },
   acceptSessionUpdate: (update) =>

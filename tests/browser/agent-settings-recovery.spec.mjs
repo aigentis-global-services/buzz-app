@@ -19,7 +19,7 @@ test("reverts incompatible agent settings from Previous Versions", async ({
     .getByRole("alert")
     .getByRole("button", { name: "Previous Versions" });
   await expect(page.getByRole("alert")).toContainText(
-    "Use a Buzz version that supports them, or open Previous Versions to look for a compatible revision.",
+    "Use a Colmenis version that supports them, or open Previous Versions to look for a compatible revision.",
   );
   await history.focus();
   await history.press("Enter");

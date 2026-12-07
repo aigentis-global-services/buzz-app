@@ -201,7 +201,7 @@ describe.skipIf(!BIN)("claude attribution", () => {
       rmSync(folder, { recursive: true, force: true });
   });
 
-  it("updates and removes Buzz's headers in one process, keeping the person's", {
+  it("updates and removes Colmenis's headers in one process, keeping the person's", {
     timeout: 120_000,
   }, async () => {
     const claude = await ClaudeProcess.start(
@@ -341,7 +341,7 @@ describe.skipIf(!BIN)("claude attribution", () => {
     }
   });
 
-  it("removes Buzz's headers where the person set none", {
+  it("removes Colmenis's headers where the person set none", {
     timeout: 120_000,
   }, async () => {
     const claude = await ClaudeProcess.start(isolated({}), {

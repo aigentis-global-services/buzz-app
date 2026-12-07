@@ -1095,7 +1095,7 @@ export class CodexRuntime {
                 JSON.stringify(entry.saved),
               );
             } catch {
-              notice = "Codex's Buzz session could not be saved.";
+              notice = "Codex's Colmenis session could not be saved.";
             }
           }
           const routed = headed(
@@ -2268,7 +2268,7 @@ export class CodexRuntime {
                 .join("\n\n")
             : "";
         const voiceInstructions = (updates?: string | null) =>
-          `${contextText(agent, settings, request.team, memory, this.repositories(reads.scope), updates)}\nFor every spoken request, apply the room's current source policy below, replacing policies retained from other conversations.\n${policy()}\nVoice work acts for owner ${agent.owner}. Buzz tools default to room ${channelId} at top level. This is the room's existing conversation. A turn that starts with <realtime_delegation> is a spoken request: the voice model speaks only your final answer, so put the result there in a few plain spoken sentences, not in a send. When you delegate, say only a short acknowledgement, then wait: never state a fact the delegated work has not returned yet.`;
+          `${contextText(agent, settings, request.team, memory, this.repositories(reads.scope), updates)}\nFor every spoken request, apply the room's current source policy below, replacing policies retained from other conversations.\n${policy()}\nVoice work acts for owner ${agent.owner}. Colmenis tools default to room ${channelId} at top level. This is the room's existing conversation. A turn that starts with <realtime_delegation> is a spoken request: the voice model speaks only your final answer, so put the result there in a few plain spoken sentences, not in a send. When you delegate, say only a short acknowledgement, then wait: never state a fact the delegated work has not returned yet.`;
         loaded = await this.loadThread(
           request,
           entry,
@@ -3634,7 +3634,7 @@ export class CodexRuntime {
       call.namespace !== "buzz" ||
       !sessionTools(this.added()).some((tool) => tool.name === call.tool)
     )
-      throw new Error("No active Buzz tool for this thread and turn");
+      throw new Error("No active Colmenis tool for this thread and turn");
     const signal = active
       ? AbortSignal.any([turn.signal, active.tools.signal])
       : turn.signal;
@@ -3648,7 +3648,7 @@ export class CodexRuntime {
       typeof call.arguments !== "object" ||
       Array.isArray(call.arguments)
     )
-      throw new Error("Buzz tool arguments must be an object");
+      throw new Error("Colmenis tool arguments must be an object");
     const args = call.arguments as Record<string, unknown>;
     const answering = active ? [...active.requests] : [];
     // Undefined uses the default destination; null is an explicit one that
@@ -3804,13 +3804,13 @@ export class CodexRuntime {
     const { key, pubkey } = request.agent;
     const reads = this.reads(key);
     if (reads?.scope !== request.scope)
-      throw new Error("Buzz is not connected to this community");
+      throw new Error("Colmenis is not connected to this community");
     const { connection } = reads;
     const listing = await this.memoryReads.read(reads, pubkey, signal, slug);
     signal.throwIfAborted();
     const current = this.reads(key);
     if (current?.scope !== request.scope || current.connection !== connection)
-      throw new Error("Buzz is not connected to this community");
+      throw new Error("Colmenis is not connected to this community");
     return listing;
   }
   /** Stops the thread's shells. `linger` keeps looking that long: a command

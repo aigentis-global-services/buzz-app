@@ -3011,7 +3011,7 @@ export class AgentsService extends Service implements Agents {
           const type = this.types().find((type) => type.key === agent.type);
           if (!type?.retire)
             throw new Error(
-              "This runtime cannot safely change protection while Buzz is open",
+              "This runtime cannot safely change protection while Colmenis is open",
             );
           await this.runners.retype(agent.key, agent.name, async () => {
             if (policy !== null)
@@ -4666,7 +4666,7 @@ export class AgentsService extends Service implements Agents {
       typeof tool.call !== "function"
     )
       throw new Error(
-        "Agent tools need a lowercase name no Buzz tool has, a description, a JSON object inputSchema and call",
+        "Agent tools need a lowercase name no Colmenis tool has, a description, a JSON object inputSchema and call",
       );
     // Reserved from registration, not activation: plugins starting together
     // are not active yet, and the second to take a name must fail.
@@ -4786,7 +4786,7 @@ export class AgentsService extends Service implements Agents {
       )
     )
       throw new Error(
-        "Attention command sources are built into Buzz. Update the Attention UI plugin.",
+        "Attention command sources are built into Colmenis. Update the Attention UI plugin.",
       );
     if (
       !plugin ||
@@ -5332,16 +5332,16 @@ export class AgentsService extends Service implements Agents {
     scopes: readonly ExternalScope[],
   ) {
     if (this.ctx.pluginOwner?.id !== "buzz.agents")
-      throw new Error("Authorize external apps in Buzz.");
+      throw new Error("Authorize external apps in Colmenis.");
     const host = this.ctx.host;
     if (!host?.serveMcp)
-      throw new Error("External connections require Buzz desktop.");
+      throw new Error("External connections require Colmenis desktop.");
     // A run's handle: the app acts as the agent itself, with its settings,
     // plugin requests and handoff, not as a plugin acting through it. Its
     // wakes say they came from the app, not from the agent's conversations.
     const run = this.runners.handle(key, undefined, true);
     if (!run)
-      throw new Error("This agent is not running in this copy of Buzz.");
+      throw new Error("This agent is not running in this copy of Colmenis.");
     // Workspace filing is for local turns, not an external app's run authority.
     const { workspaces: _, ...external } = run;
     const { handoff } = external;
@@ -5390,7 +5390,7 @@ export class AgentsService extends Service implements Agents {
           .selectable.some((agent) => agent.pubkey === handle.pubkey)
       )
         throw new Error(
-          "The external connection has ended. Authorize the external app again in Buzz.",
+          "The external connection has ended. Authorize the external app again in Colmenis.",
         );
     };
     const changed = () => {
@@ -5474,7 +5474,7 @@ export class AgentsService extends Service implements Agents {
                       JSON.stringify(scopes))
                 )
                   throw new Error(
-                    "Buzz approval does not match the selected identity and access.",
+                    "Colmenis approval does not match the selected identity and access.",
                   );
                 return authorize(nativeRequest);
               },
@@ -6387,7 +6387,7 @@ export class AgentsService extends Service implements Agents {
         continue;
       }
       if (!listed.has(member.pubkey)) {
-        failed.push({ name, error: "No longer available in old Buzz" });
+        failed.push({ name, error: "No longer available in old Colmenis" });
         continue;
       }
       // Checked with no wait before the import starts.
@@ -6856,7 +6856,7 @@ export class AgentsService extends Service implements Agents {
       this.sessionState(key, place) === "unavailable"
     )
       throw new Error(
-        "Use session controls in the Buzz app that runs this agent.",
+        "Use session controls in the Colmenis app that runs this agent.",
       );
     await this.runners.control(key, async () => {
       const current = shown();
@@ -7781,7 +7781,7 @@ export class AgentsService extends Service implements Agents {
       }
     if (failed.length)
       throw new Error(
-        `${identity.name} was deleted, but Buzz couldn't clear it as your Bestie in ${failed.join(", ")}. Open Bestie to choose another.`,
+        `${identity.name} was deleted, but Colmenis couldn't clear it as your Bestie in ${failed.join(", ")}. Open Bestie to choose another.`,
       );
   }
   /** Archives the config channel in the agent's home community, which it is
@@ -8079,7 +8079,7 @@ export class AgentsService extends Service implements Agents {
         throw new Error(
           error instanceof UnattestedProfile
             ? `${agent.name} wasn't deleted: this community archives it only when its profile names you as its owner, and only its provider can publish that profile.`
-            : `${agent.name} wasn't deleted: Buzz couldn't archive it in this community. Delete it again.`,
+            : `${agent.name} wasn't deleted: Colmenis couldn't archive it in this community. Delete it again.`,
         );
       }
       try {
@@ -8093,7 +8093,7 @@ export class AgentsService extends Service implements Agents {
         const strands =
           !signal.aborted && this.bound.get(origin)?.binding === binding;
         const next = strands
-          ? "Delete it again, or remove it from Buzz anyway."
+          ? "Delete it again, or remove it from Colmenis anyway."
           : "Delete it again.";
         const stranded =
           archive === "archived"
@@ -8124,7 +8124,7 @@ export class AgentsService extends Service implements Agents {
       } catch (error) {
         console.warn(`Agent ${agent.name} was not removed from Buzz`, error);
         throw new Error(
-          `${agent.name} wasn't removed from Buzz: ${message(error).replace(/\.$/, "")}. Try again.`,
+          `${agent.name} wasn't removed from Colmenis: ${message(error).replace(/\.$/, "")}. Try again.`,
         );
       }
       await this.handOnHosted(agent, binding);
@@ -8173,7 +8173,7 @@ export class AgentsService extends Service implements Agents {
       await handOnMainAgent(binding.session, pubkey);
     } catch {
       throw new Error(
-        `${name} was deleted, but Buzz couldn't clear it as your Bestie. Open Bestie to choose another.`,
+        `${name} was deleted, but Colmenis couldn't clear it as your Bestie. Open Bestie to choose another.`,
       );
     }
   }

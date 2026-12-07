@@ -144,7 +144,7 @@ export function ManagedPlugins({
           }
         />
         <p role="status" className="m-0 text-body-sm text-muted break-words">
-          Buzz couldn’t load the recommended plugin list from {managed.url}.{" "}
+          Colmenis couldn’t load the recommended plugin list from {managed.url}.{" "}
           {managed.reason}
         </p>
       </section>
@@ -158,7 +158,7 @@ export function ManagedPlugins({
           title="Recommended plugins unavailable"
         />
         <p role="status" className="m-0 text-body-sm text-muted break-words">
-          Buzz couldn’t use the managed plugin file {managed.path}.{" "}
+          Colmenis couldn’t use the managed plugin file {managed.path}.{" "}
           {managed.reason}
         </p>
       </section>
@@ -693,8 +693,8 @@ export function ManagedPluginReview({
           </p>
           {existing?.source === "bundled" ? (
             <p className="m-0">
-              This plugin is included with Buzz. Update Buzz to get its latest
-              version.
+              This plugin is included with Colmenis. Update Colmenis to get its
+              latest version.
             </p>
           ) : (
             <>

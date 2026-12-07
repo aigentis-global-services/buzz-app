@@ -140,7 +140,7 @@ it("titles known sections readably and shows unknown tags as they are", () => {
 it("shows a Codex prompt as Base and the first turn's tagged context", async () => {
   const prompts = sessionPrompts(memory(), "codex", AGENT);
   const context =
-    "You are X (pubkey p).\nCurrent Buzz custom instructions replace all prior Buzz custom instructions.\n<agent-instructions>\nBe kind.\n</agent-instructions>\n\nCurrent core memory replaces all prior core memory.\n<core-memory>\nm\n</core-memory>\n\n<community-repositories>\nr\n</community-repositories>";
+    "You are X (pubkey p).\nCurrent Colmenis custom instructions replace all prior Colmenis custom instructions.\n<agent-instructions>\nBe kind.\n</agent-instructions>\n\nCurrent core memory replaces all prior core memory.\n<core-memory>\nm\n</core-memory>\n\n<community-repositories>\nr\n</community-repositories>";
   await prompts.save("s1", [
     { label: "base", text: "You are X.\nBase text." },
     { label: EACH_TURN, text: context },

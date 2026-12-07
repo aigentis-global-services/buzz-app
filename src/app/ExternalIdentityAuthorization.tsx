@@ -53,7 +53,7 @@ export function ExternalIdentityAuthorization({ viewer }: { viewer: string }) {
       if (attempt.signal.aborted) return;
       if (tag[1] !== viewer)
         throw new Error(
-          "Your Buzz identity changed. Reopen Security settings before authorizing.",
+          "Your Colmenis identity changed. Reopen Security settings before authorizing.",
         );
       setProof(JSON.stringify(tag));
     } catch (failure) {
@@ -155,7 +155,7 @@ export function ExternalIdentityAuthorization({ viewer }: { viewer: string }) {
       {confirmKey && (
         <AlertDialog
           title="Authorize this identity?"
-          description="The holder of this key can act as your agent, including directing your Buzz coding agents to run commands as you. This permission has no time or event-kind limits."
+          description="The holder of this key can act as your agent, including directing your Colmenis coding agents to run commands as you. This permission has no time or event-kind limits."
           initialFocus={cancelButton}
           onClose={() => setConfirmKey(null)}
           actions={

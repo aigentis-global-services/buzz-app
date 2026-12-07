@@ -393,7 +393,7 @@ it("words readable steps from the harness's own tool names and targets", () => {
   expect(text("custom_tool")).toBe("custom_tool");
 });
 
-it("titles only a step its harness identified as a Buzz tool", () => {
+it("titles only a step its harness identified as a Colmenis tool", () => {
   const buzz = (tool: string, target?: string) =>
     stepText({ tool, origin: "buzz", ...(target ? { target } : {}) });
   const text = (tool: string, target?: string) =>

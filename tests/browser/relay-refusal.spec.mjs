@@ -43,7 +43,7 @@ test("a community that refuses this key says so once, with no raw status", async
     page.getByText("Saved sidebar preferences couldn’t refresh"),
   ).toHaveCount(0);
   await expect(
-    page.getByRole("dialog", { name: "Buzz is having trouble connecting" }),
+    page.getByRole("dialog", { name: "Colmenis is having trouble connecting" }),
   ).toHaveCount(0);
   await page.screenshot({ path: testInfo.outputPath("refused.png") });
 
@@ -78,7 +78,7 @@ test("a sign-in that ends mid-session is reported once", async ({
   await page.getByRole("button", { name: "Beta", exact: true }).click();
   await expect(
     page.getByRole("dialog", {
-      name: "This community needs a sign-in Buzz doesn’t support yet",
+      name: "This community needs a sign-in Colmenis doesn’t support yet",
     }),
   ).toBeVisible();
   await expect(

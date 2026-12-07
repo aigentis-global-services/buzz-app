@@ -5000,7 +5000,7 @@ it("starts old Solo workspaces capped with their saved steps and Team ones expan
     ...rows("fresh", "stream"),
   ];
   const sections = [
-    { id: "buzz", name: "Buzz", order: 0 },
+    { id: "buzz", name: "Colmenis", order: 0 },
     { id: "reviews", name: "Reviews", order: 1 },
     { id: "uptop", name: "Uptop", order: 2 },
     { id: "fresh", name: "Fresh", order: 3 },
@@ -5041,7 +5041,7 @@ it("starts old Solo workspaces capped with their saved steps and Team ones expan
       expect(sectionRows("group:buzz")).toHaveLength(SECTION_ROW_CAP),
     );
     expect(
-      screen.getByRole("button", { name: "Show more in Buzz" }),
+      screen.getByRole("button", { name: "Show more in Colmenis" }),
     ).toBeVisible();
     expect(sectionRows("group:reviews")).toHaveLength(12);
     expect(

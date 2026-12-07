@@ -199,7 +199,7 @@ const local = (id: string, text: string) => ({
   text,
 });
 
-test("All of Buzz shows device matches at once, then relay hits below them, asking once per pause", async () => {
+test("All of Colmenis shows device matches at once, then relay hits below them, asking once per pause", async () => {
   const { Finder, reads, corpus } = await fixture();
   corpus.add([local("here", "api notes from this device")]);
   render(
@@ -231,7 +231,7 @@ test("All of Buzz shows device matches at once, then relay hits below them, aski
   expect(options("Matches")).toEqual([
     expect.stringContaining("api notes from this device"),
   ]);
-  expect(options("More from all of Buzz")).toEqual([
+  expect(options("More from all of Colmenis")).toEqual([
     expect.stringContaining("API release"),
     expect.stringContaining("api public notes"),
     expect.stringContaining("api draft"),
@@ -253,7 +253,7 @@ test("asks the relay even when a full page of device matches has every word apar
   await tick(SEARCH_DEBOUNCE_MS);
   expect(reads).toHaveLength(1);
   // The exact phrase, older than the index, would outrank every device row.
-  expect(options("More from all of Buzz")).toEqual([
+  expect(options("More from all of Colmenis")).toEqual([
     expect.stringContaining("api draft"),
   ]);
 });
@@ -264,7 +264,7 @@ test("adds relay hits to the index on close, keeps public previews out, and drop
   type("API");
   await tick(SEARCH_DEBOUNCE_MS);
   const relayed = () =>
-    within(screen.getByRole("group", { name: "More from all of Buzz" }))
+    within(screen.getByRole("group", { name: "More from all of Colmenis" }))
       .queryAllByRole("option")
       .map((row) => row.textContent);
   expect(relayed()).toHaveLength(3);
@@ -279,9 +279,9 @@ test("adds relay hits to the index on close, keeps public previews out, and drop
     fireEvent.keyDown(screen.getByRole("combobox"), { key: "Enter" });
     expect(props.openMessage).not.toHaveBeenCalled();
     expect(relayed()).toEqual([]);
-    expect(screen.queryByText("Searching Buzz…")).not.toBeInTheDocument();
+    expect(screen.queryByText("Searching Colmenis…")).not.toBeInTheDocument();
     await tick(1000);
-    expect(screen.getByRole("status")).toHaveTextContent("Searching Buzz…");
+    expect(screen.getByRole("status")).toHaveTextContent("Searching Colmenis…");
     control.fail = true;
     await act(async () => release());
     expect(screen.getByRole("alert")).toHaveTextContent(
@@ -291,7 +291,7 @@ test("adds relay hits to the index on close, keeps public previews out, and drop
     control.fail = false;
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     await tick(SEARCH_DEBOUNCE_MS);
-    expect(screen.getByText("Nothing more in Buzz.")).toBeVisible();
+    expect(screen.getByText("Nothing more in Colmenis.")).toBeVisible();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(screen.getByRole("combobox")).toHaveFocus();
   } finally {
@@ -363,7 +363,7 @@ test.each(["close", "scope", "session"])(
           />,
         );
       else if (action === "scope") {
-        await click(screen.getByRole("tab", { name: "All of Buzz" }));
+        await click(screen.getByRole("tab", { name: "All of Colmenis" }));
         expect(onScopeChange).toHaveBeenCalledWith("buzz");
         view.rerender(
           <FinderDialog

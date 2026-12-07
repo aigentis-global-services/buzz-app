@@ -2096,7 +2096,7 @@ pub(crate) fn mark_download(file: &std::fs::File, _path: &std::path::Path) -> st
         .duration_since(std::time::UNIX_EPOCH)
         .map_err(std::io::Error::other)?
         .as_secs();
-    let value = format!("0081;{timestamp:x};Buzz;");
+    let value = format!("0081;{timestamp:x};Colmenis;");
     let result = unsafe {
         libc::fsetxattr(
             file.as_raw_fd(),

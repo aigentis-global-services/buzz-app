@@ -789,7 +789,7 @@ it("offers Try again and the system browser when Builderlab can't be reached", a
     />,
   );
   const alert = await screen.findByRole("alert");
-  expect(alert).toHaveTextContent("Buzz couldn’t load this app");
+  expect(alert).toHaveTextContent("Colmenis couldn’t load this app");
   expect(alert).not.toHaveTextContent("sign-in request failed");
   expect(screen.getAllByRole("alert")).toHaveLength(1);
 
@@ -1038,7 +1038,7 @@ it("keeps Try again focused when a retry lands on another page", async () => {
   await waitFor(() => expect(platform.attach).toHaveBeenCalledTimes(2));
   await act(async () => settle.reject(unreachable()));
   expect(screen.getByRole("alert")).toHaveTextContent(
-    "Buzz couldn’t load this app",
+    "Colmenis couldn’t load this app",
   );
   expect(screen.getByRole("button", { name: "Try again" })).toBe(retry);
   expect(retry).toHaveFocus();

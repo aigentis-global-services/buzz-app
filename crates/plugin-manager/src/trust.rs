@@ -100,7 +100,7 @@ pub fn parse(text: &str) -> Result<Policy> {
     };
     match root.remove("version") {
         Some(Value::Number(version)) if version.as_u64() == Some(1) => {}
-        Some(_) => return Err("Unsupported version; this Buzz reads version 1".into()),
+        Some(_) => return Err("Unsupported version; this Colmenis reads version 1".into()),
         None => return Err("Missing version".into()),
     }
     let entries = match root.remove("trustedPublishers") {
@@ -212,7 +212,7 @@ impl Trust {
                 Ok(_) => {}
                 Err(reason) => {
                     return Err(format!(
-                        "Publisher {publisher} is not trusted, and your Buzz identity could not be read to check for a self-developed plugin: {reason}"
+                        "Publisher {publisher} is not trusted, and your Colmenis identity could not be read to check for a self-developed plugin: {reason}"
                     ))
                 }
             }

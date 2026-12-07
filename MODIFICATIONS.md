@@ -26,6 +26,13 @@ configuration and branding so upstream merges stay cheap:
   shown to the user). Code identifiers, comments, logs, docs, scripts and test
   fixtures are unchanged. Remaining visible "Buzz" is listed in
   `docs/REBRAND_KEEP.md`.
+- Desktop bundle name (REQ-001-T4): `productName` is "Colmenis" on every
+  platform (was "Buzz", and "Buzz Foundation" on Windows and Linux), with
+  `mainBinaryName` `Colmenis` (`colmenis` on Linux). Packages are
+  `Colmenis.app`, `Colmenis.exe`, `usr/bin/colmenis` and `usr/lib/Colmenis/`;
+  release files are `Colmenis_<version>_*`. The identifier is unchanged, so data
+  folders and keychain entries stay. Packaging scripts, CI release jobs, AppImage
+  repair and updater feed scripts follow the new names.
 - Brand assets from the Colmenis A1 v3.1 kit: desktop icons
   (`src-tauri/icons/`, generated from the app-icon SVG), favicon, touch and app
   icons, the startup and sign-in mark (`public/buzz-mark.svg`,

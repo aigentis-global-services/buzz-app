@@ -1,5 +1,5 @@
 {
-  "productName": "Buzz Foundation",
+  "productName": "Colmenis",
   "bundle": {
     "publisher": "local",
     "windows": { "nsis": { "installerHooks": "installer-hooks.nsh" } }

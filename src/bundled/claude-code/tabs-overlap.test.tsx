@@ -16,6 +16,7 @@ import { ClaudeRuntime, type Config, DEFAULT_CONFIG } from "./runtime";
 import { ClaudeSetup } from "./setup";
 import { createTabs } from "./tabs";
 import type { AgentReads } from "../../features/agents/reads";
+import { OWNER_ONLY } from "../../features/agents/access-policy";
 
 const agent: Agent<Config> = {
   key: "c".repeat(64),
@@ -30,6 +31,7 @@ const agent: Agent<Config> = {
   skipped: {},
   timers: {},
   attentionEnabled: false,
+  access: OWNER_ONLY,
 };
 
 afterEach(() => {

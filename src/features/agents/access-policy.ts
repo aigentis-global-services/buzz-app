@@ -33,7 +33,9 @@ export function parseAccess(value: unknown): AgentAccess {
   if (!value || typeof value !== "object") return OWNER_ONLY;
   const { mode, allowed, revision } = value as Record<string, unknown>;
   const rev =
-    typeof revision === "number" && Number.isSafeInteger(revision) && revision >= 0
+    typeof revision === "number" &&
+    Number.isSafeInteger(revision) &&
+    revision >= 0
       ? revision
       : 0;
   if (mode !== "allowlist" || !Array.isArray(allowed))
@@ -64,7 +66,8 @@ export function revisedAccess(
   if (edit.mode === "allowlist")
     for (const entry of edit.allowed) {
       const key = normalizePubkey(entry);
-      if (!key) throw new Error(`Not a Nostr public key: ${entry.slice(0, 24)}`);
+      if (!key)
+        throw new Error(`Not a Nostr public key: ${entry.slice(0, 24)}`);
       if (key !== owner.toLowerCase()) keys.add(key);
     }
   if (keys.size > MAX_ALLOWED)

@@ -103,9 +103,18 @@ piloto. Incluye:
 4. **Equipo**: modelo de Mac, versión de macOS y el nombre del archivo que
    instalaste (incluye la versión, por ejemplo `Colmenis-dev_0.1.0_…`).
 5. **Captura de pantalla** o video corto, si ayuda.
-6. **Registros** de la app, si te los pedimos: carpeta
-   `~/Library/Logs/com.colmenis.buzz.desktop.pilot/` (en Finder: **Ir → Ir a la
-   carpeta…** y pega la ruta).
+6. **Registros** de la app, si te los pedimos. La app no guarda un archivo de
+   registro por su cuenta; para capturarlo:
+   1. Cierra **Colmenis Pilot** (menú **Colmenis Pilot → Salir**).
+   2. Abre **Terminal** y ejecuta:
+
+      ```sh
+      "/Applications/Colmenis Pilot.app/Contents/MacOS/Colmenis" 2>&1 | tee ~/Desktop/colmenis-pilot.log
+      ```
+
+   3. Repite lo que falló, cierra la app y envía el archivo
+      `colmenis-pilot.log` de tu Escritorio. Antes de enviarlo, revisa que no
+      incluya datos que no quieras compartir.
 
 No compartas contraseñas ni códigos de recuperación en los reportes.
 

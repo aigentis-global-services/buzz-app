@@ -287,3 +287,11 @@ test("exports the dev profile to the build environment and proves it in each bin
     /::error::The \$arch app does not embed the dev sign-in descriptor/,
   );
 });
+
+test("tells testers how to capture logs the pilot actually writes", () => {
+  // The desktop app writes its log to stderr and keeps no file under
+  // ~/Library/Logs, so the guide captures stderr from the bundled binary.
+  const guide = read("docs/pilot-install-guide.es.md");
+  assert.doesNotMatch(guide, /Library\/Logs/);
+  assert.match(guide, /"\/Applications\/Colmenis Pilot\.app\/Contents\/MacOS\/Colmenis" 2>&1/);
+});

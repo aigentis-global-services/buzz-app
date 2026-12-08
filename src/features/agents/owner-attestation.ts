@@ -340,11 +340,11 @@ export function auditAccess(record: Omit<AccessAuditRecord, "at">) {
   }
 }
 
-/** Per agent, events admitted under the owner's authority (the owner, an
- * attested sibling or the owner's workflow), by id, so a deferred copy of one
- * still starts; anyone else's is judged again under the live policy. */
-const ownerAdmitted = new Map<string, true>();
-const MAX_OWNER_ADMITTED = 4096;
+/** Per agent, the ids of events the gate admitted as a collaborator's. Keyed
+ * by id, not by object, so a copied or read-back job is still recognized and
+ * judged again; anything else waits for the gate where it starts. */
+const guestAdmitted = new Set<string>();
+const MAX_GUEST_ADMITTED = 4096;
 
 /** The gate every harness runs before a mention starts a turn: the agent's
  * owner, delegated authority, or a collaborator under its live policy at the
@@ -360,9 +360,10 @@ export async function admitMention(
   const decided = await verdict(event, agent.owner, workflow, () =>
     collaborator(event, agent.access, place, agent.guests === true),
   );
-  if (decided.authority === "owner") {
-    if (ownerAdmitted.size >= MAX_OWNER_ADMITTED) ownerAdmitted.clear();
-    ownerAdmitted.set(`${agent.key}:${event.id}`, true);
+  if (decided.authority === "collaborator") {
+    // Clearing only forgets: a forgotten mention is judged at its start.
+    if (guestAdmitted.size >= MAX_GUEST_ADMITTED) guestAdmitted.clear();
+    guestAdmitted.add(`${agent.key}:${event.id}`);
   }
   const h = event.tags.find((tag) => tag[0] === "h")?.[1];
   auditAccess({
@@ -379,18 +380,19 @@ export async function admitMention(
   return decided.authority;
 }
 
-/** Whether a mention admitted earlier may still start. Stateless for anyone
- * but the owner: judged again under the live policy at the channel it is
- * delivered to, so a revoked person or channel drops it, and a copy that
- * lost its signature proof fails closed. Owner and delegated mentions are
- * unaffected. */
+/** Whether a mention admitted earlier may still start. One the gate admitted
+ * as a collaborator's, recognized by its id however the job was copied, is
+ * judged again under the live policy at the channel it is delivered to: a
+ * revoked person or channel drops it, and a copy without its signature proof
+ * fails closed. Owner and delegated mentions, and any the gate has not
+ * judged yet, are left to the gate where they start. */
 export function stillAdmitted(
   event: EventData,
   agent: GateAgent,
   delivered?: string,
 ) {
   if (event.pubkey === agent.owner) return true;
-  if (ownerAdmitted.has(`${agent.key}:${event.id}`)) return true;
+  if (!guestAdmitted.has(`${agent.key}:${event.id}`)) return true;
   const decided = collaborator(
     event,
     agent.access,

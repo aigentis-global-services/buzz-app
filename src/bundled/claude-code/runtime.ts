@@ -85,6 +85,7 @@ import { threadReference } from "../../features/relay/thread-reference";
 import { turnChannel, turnOf } from "../../features/agent-harness/plugin-wake";
 import type { ClaudeModel, Settled, Spawn, ToolServer } from "./claude";
 import { appClient, readFile, relayKeyOf } from "../../buzz-mcp/app-client";
+import { GUEST_CWD, runGuestTurn } from "./guest";
 import {
   MemoryReads,
   READ_TIMEOUT_MS,
@@ -1270,6 +1271,50 @@ export class ClaudeRuntime {
   run(delivery: Delivery): Promise<void> {
     return this.admitDelivery(delivery);
   }
+
+  /** A non-owner's admitted mention, in its own restricted Claude: the
+   * agent's instructions and configured model, and only the Buzz tools held
+   * to the channel it was admitted in. */
+  private async guestTurn(delivery: Delivery, settings: Config) {
+    const { trigger, agent, signal, current, accepted, acknowledged } =
+      delivery;
+    if (trigger.type !== "mention") return;
+    const channel = turnChannel(trigger, delivery);
+    if (!channel) return delivery.ignored?.();
+    const reads = this.reads(agent.key);
+    const refuse = async () => {
+      throw new Error("Not available to someone the owner authorized");
+    };
+    const client = () =>
+      appClient(agent, {
+        read: refuse,
+        memories: refuse,
+        localAttachments: false,
+        relayAuthor: reads?.relayAuthor?.(),
+        signingAuthority: relayKeyOf(reads),
+        signal,
+        callSignal: signal,
+      });
+    signal.throwIfAborted();
+    if (current && !current()) return delivery.ignored?.();
+    acknowledged?.();
+    accepted?.();
+    const launch = where(settings);
+    const result = await runGuestTurn({
+      spawn: (id, options) => this.spawn(id, agentEnv(id, options, agent.key)),
+      // Claude tells the model its working folder: the agent's workspace
+      // path is the owner's, so the requester's session starts at the root.
+      cwd: GUEST_CWD,
+      ...(launch.model ? { model: launch.model } : {}),
+      agent: { name: agent.name, pubkey: agent.pubkey },
+      instructions: settings.instructions,
+      event: trigger.event,
+      channel,
+      client,
+      signal,
+    });
+    if (!result.ok) throw new Error(result.error);
+  }
   private async admitDelivery(
     delivery: Delivery,
     reserved = false,
@@ -1341,6 +1386,10 @@ export class ClaudeRuntime {
         channelId,
       );
       if (!admitted(authority)) return ignored?.(authority);
+      // Someone the owner let in: never the owner's sessions, picks or
+      // routes, only a restricted Claude of its own for this one turn.
+      if (authority === "collaborator")
+        return this.guestTurn(delivery, settings);
     }
     signal.throwIfAborted();
     if (settings.scope === "community" && !reserved)

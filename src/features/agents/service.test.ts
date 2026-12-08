@@ -281,6 +281,8 @@ async function setup({
     | Pick<NonNullable<AgentType<Config>["sessionControls"]>, "state" | "run">
     | undefined,
   resumes = false,
+  /** Whether the type runs non-owners' turns in restricted sessions. */
+  guestTurns = false,
   supportsGuardedWake = undefined as AgentType<Config>["supportsGuardedWake"],
   /** Settings the type syncs across devices. */
   syncedSettings = undefined as AgentType<Config>["syncedSettings"],
@@ -448,6 +450,7 @@ async function setup({
         }
       : {}),
     ...(resumes ? { resumes } : {}),
+    ...(guestTurns ? { guestTurns: true as const } : {}),
     ...(syncedSettings ? { syncedSettings } : {}),
     ...(conversationFolders ? { conversationFolders } : {}),
     ...(conversationSections ? { conversationSections } : {}),
@@ -9646,7 +9649,7 @@ it("saves who may instruct an agent, read live by its runs, but not a hosted age
 });
 
 it("queues at most three mentions per non-owner, dropping and auditing the rest", async () => {
-  const { run, emit } = await setup({ identities: [echo] });
+  const { run, emit } = await setup({ identities: [echo], guestTurns: true });
   const records: AccessAuditRecord[] = [];
   const stop = setAccessAuditSink((record) => records.push(record));
   try {

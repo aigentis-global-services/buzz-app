@@ -238,10 +238,20 @@ export function harnessKit(sources: Sources): HarnessKit {
       // for the owner.
       const wake = trigger.type !== "mention" ? trigger : undefined;
       if (trigger.type === "mention") {
-        // Only the owner, an attested sibling or an allowlisted collaborator.
-        // Unlike the bundled harnesses, which kept relay workflow mentions for
-        // compatibility, no workflow check.
-        if (!mentionAdmitted(await admitMention(trigger.event, agent)))
+        // Only the owner or an attested sibling: a plugin harness has no
+        // restricted session, so its agents act only on their owner whatever
+        // the access policy says. Unlike the bundled harnesses, which kept
+        // relay workflow mentions for compatibility, no workflow check.
+        if (
+          !mentionAdmitted(
+            await admitMention(
+              trigger.event,
+              agent,
+              undefined,
+              delivery.channelId,
+            ),
+          )
+        )
           return undefined;
         signal.throwIfAborted();
       }

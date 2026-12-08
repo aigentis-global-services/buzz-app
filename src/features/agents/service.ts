@@ -4,8 +4,9 @@ import {
   OWNER_ONLY,
   parseAccess,
   revisedAccess,
+  sharesAccess,
+  type AccessEdit,
   type AgentAccess,
-  type AgentAccessMode,
 } from "./access-policy";
 import type {
   AgentModelSettings,
@@ -433,7 +434,7 @@ export type AgentChange<Config = unknown> = Readonly<{
   base?: ConfigBase;
   /** Who besides the owner may instruct it. Only the owner's own service
    * saves it, so neither collaborators nor the agent can widen it. */
-  access?: Readonly<{ mode: AgentAccessMode; allowed: readonly string[] }>;
+  access?: AccessEdit;
 }>;
 /** What a type's read-only peek receives. */
 export type AgentPeekProps<Config = unknown> = { agent: Agent<Config> };
@@ -724,6 +725,9 @@ export type AgentHandle = Readonly<{
   owner: string;
   /** Its access policy as saved now; read at each mention decision. */
   access?(): AgentAccess;
+  /** Whether the event's channel is a one-to-one DM with the agent;
+   * undefined when its channel is not known yet. */
+  dm?(event: RelayEvent): boolean | undefined;
   /** Waits while its community reloads in place, until ready again; at once
    * otherwise. Resolves when the reload fails too, so the call fails as on
    * any reconnect. With `gateway`, for a gateway turn, it then waits for
@@ -1214,6 +1218,11 @@ export type AgentType<Config = unknown> = {
   sessionAdmission?: true;
   /** Resolves Delivery.routeConversation before selecting the provider session. */
   invocationRouting?: true;
+  /** Runs a non-owner's admitted mention in a restricted session of its own:
+   * no native tools, no user settings, hooks or other MCP servers, no memory,
+   * and only Buzz tools bound to that turn's channel. Without it, the type's
+   * agents act only on their owner, whatever their access policy says. */
+  guestTurns?: true;
   /** Huddles supplies a running agent owned by the current viewer.
    * Full-duplex voice on the existing room conversation; abort closes the pipe. */
   voice?(seat: AgentVoiceSeat<Config>): Promise<AgentVoiceConnection>;
@@ -2422,10 +2431,7 @@ function changed(
       change.access,
       owner,
     );
-    next =
-      access.mode === "allowlist" || access.revision
-        ? { ...rest, access }
-        : rest;
+    next = sharesAccess(access) ? { ...rest, access } : rest;
   }
   if (change.attentionEnabled !== undefined) {
     const { attentionEnabled: _, ...rest } = next;

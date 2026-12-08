@@ -3146,10 +3146,18 @@ export class AgentRunners {
     const { trigger } = job;
     // A collaborator's mention waiting to start stops once revoked.
     if (trigger.type === "mention")
-      return stillAdmitted(trigger.event, {
-        key: agent.key,
-        access: () => agent.access,
-      });
+      return stillAdmitted(
+        trigger.event,
+        {
+          key: agent.key,
+          pubkey: agent.pubkey,
+          owner: agent.owner,
+          access: () => agent.access,
+          dm: (event) => this.host.dm(agent, event as RelayEvent),
+          guests: runner.type?.guestTurns === true,
+        },
+        job.channelId ?? trigger.event.tags.find((tag) => tag[0] === "h")?.[1],
+      );
     if (addressed(trigger)) return true;
     if (
       trigger.type === "watch" ||
@@ -4128,6 +4136,7 @@ export class AgentRunners {
         // Read live, so an owner's edit decides the next mention. Owner-only
         // by construction: only the owner's own service saves it.
         access: () => this.host.agent(runner.key)?.access ?? OWNER_ONLY,
+        dm: (event: RelayEvent) => this.host.dm(agent, event),
         // What acts as the agent stops with it: a turn still working once it
         // is deleted, removed from this community or retyped can't.
         publish: async (

@@ -8,8 +8,10 @@ import {
   workflowOwner,
 } from "../relay/workflow-attribution";
 import {
-  allowsCollaborator,
+  accessGrant,
   parseAccess,
+  type AccessGrant,
+  type AccessPlace,
   type AgentAccess,
 } from "./access-policy";
 import type { AgentReads } from "./reads";
@@ -164,9 +166,11 @@ export async function fromOwner(
  * applies to the next message and to any delivery not yet started. */
 export type AccessRead = () => AgentAccess | undefined;
 
-/** Who a mention may direct the agent as. A collaborator is someone on the
- * owner's allowlist: it may start turns, but never gets the owner's powers
- * (model or effort picks, invocation routing, settings or allowlist edits). */
+/** Who a mention may direct the agent as. A collaborator is anyone the
+ * owner's access policy lets in: a listed person, a member of a listed
+ * channel posting there, or anyone by DM while DMs are open. It may start a
+ * turn, but only in a restricted session that never gets the owner's powers
+ * (model or effort picks, invocation routing, settings, tools, memory). */
 export type MentionAuthority = "owner" | "collaborator";
 
 /** Whether a verdict lets the mention run. */
@@ -181,36 +185,56 @@ type Reason =
   | "collaborator"
   | "not_allowed"
   | "unverified"
-  | "policy_error";
+  | "policy_error"
+  | "runtime_unsupported";
 type Verdict = Readonly<{
   authority: MentionAuthority | MentionRefusal | undefined;
   reason: Reason;
+  grant?: AccessGrant;
   revision?: number;
 }>;
 
-/** `fromOwner`'s verdict with its reason, plus "collaborator" for a verified
- * author on `access`'s allowlist. `undefined` refuses without one: anyone
- * else's message or workflow, or a creator that can't be read yet. */
+/** What the gate knows of the agent: its owner, live policy, how to tell a
+ * one-to-one DM, and whether its harness can run a non-owner's turn in a
+ * restricted session. Without `guests`, only the owner's mentions run. */
+export type GateAgent = Readonly<{
+  key: string;
+  pubkey: string;
+  owner: string;
+  access?: AccessRead | undefined;
+  /** Whether the event's channel is a one-to-one DM with the agent;
+   * undefined when unknown, which no channel or DM grant accepts. */
+  dm?(event: EventData): boolean | undefined;
+  guests?: boolean | undefined;
+}>;
+
+/** `fromOwner`'s verdict, plus "collaborator" for a verified author the
+ * policy names on its people list. Without a delivery channel, channel and
+ * DM grants never apply. `undefined` refuses without a reason. */
 export async function mentionAuthority(
   event: EventData,
   owner: string,
   workflow?: WorkflowCheck,
   access?: AccessRead,
 ): Promise<MentionAuthority | MentionRefusal | undefined> {
-  return (await verdict(event, owner, workflow, access)).authority;
+  return (
+    await verdict(event, owner, workflow, () =>
+      collaborator(event, access, {}, true),
+    )
+  ).authority;
 }
 
 async function verdict(
   event: EventData,
   owner: string,
   workflow: WorkflowCheck | undefined,
-  access: AccessRead | undefined,
+  other: () => Verdict,
 ): Promise<Verdict> {
   if (event.pubkey === owner || (await attestedOwner(event)) === owner)
     return { authority: "owner", reason: "owner" };
   const creator = workflow && workflowOwner(event, workflow.authority);
   // A workflow's mention is the owner's or nobody's: a collaborator's
-  // workflow never borrows the allowlist.
+  // workflow never borrows the access policy.
   if (creator) {
     // Only a mention that names this agent reads profiles; the reason for
     // one that doesn't comes from those already read.
@@ -223,14 +247,41 @@ async function verdict(
     if (!owned) return { authority: undefined, reason: "workflow" };
     return { authority: named ? "owner" : "workflow", reason: "workflow" };
   }
-  return collaborator(event, access);
+  return other();
 }
 
-/** Fail closed: only a signature-verified event, and only while the live
- * policy names its author. An unreadable policy denies. */
+/** Where a message reached the agent, as the grant reads it: a channel only
+ * when the signed event's `h` tag is the channel it is delivered to and that
+ * channel is known not to be a DM; a DM only when known to be one. */
+function placeOf(
+  event: EventData,
+  agent: GateAgent,
+  delivered: string | undefined,
+): AccessPlace & { known: boolean } {
+  const h = event.tags.find((tag) => tag[0] === "h")?.[1];
+  let dm: boolean | undefined;
+  try {
+    dm = agent.dm?.(event);
+  } catch {
+    dm = undefined;
+  }
+  return {
+    known: dm !== undefined,
+    ...(dm === false && h !== undefined && h === delivered
+      ? { channel: h }
+      : {}),
+    ...(dm === true ? { dm: true } : {}),
+  };
+}
+
+/** Fail closed: only a signature-verified event, only while the live policy
+ * grants its author at this place, and only for a harness with restricted
+ * sessions. An unreadable policy denies. */
 function collaborator(
   event: EventData,
   access: AccessRead | undefined,
+  place: AccessPlace,
+  guests: boolean,
 ): Verdict {
   let policy: AgentAccess;
   try {
@@ -239,65 +290,126 @@ function collaborator(
     return { authority: undefined, reason: "policy_error" };
   }
   const { revision } = policy;
-  if (!allowsCollaborator(policy, event.pubkey))
-    return { authority: undefined, reason: "not_allowed", revision };
+  const grant = accessGrant(policy, event.pubkey, place);
+  if (!grant) return { authority: undefined, reason: "not_allowed", revision };
   if (!hasEventProof(event))
-    return { authority: undefined, reason: "unverified", revision };
-  return { authority: "collaborator", reason: "collaborator", revision };
+    return { authority: undefined, reason: "unverified", grant, revision };
+  if (!guests)
+    return {
+      authority: undefined,
+      reason: "runtime_unsupported",
+      grant,
+      revision,
+    };
+  return { authority: "collaborator", reason: "collaborator", grant, revision };
 }
 
+/** One access decision, without the message's content. */
+export type AccessAuditRecord = Readonly<{
+  at: number;
+  agent: string;
+  author: string;
+  source: "dm" | "channel_mention" | "unknown" | "queue";
+  decision: "allowed" | "denied";
+  reason: Reason | "revoked" | "queue_full";
+  event: string;
+  channel?: string;
+  grant?: AccessGrant;
+  revision?: number;
+}>;
+
 const audit = getLogger("agent-access");
-/** Per event, the agents that admitted it as a collaborator's, so a revoked
- * delivery that has not started yet is dropped (see `stillAdmitted`). */
-const collaborators = new WeakMap<object, Set<string>>();
+let auditSink: ((record: AccessAuditRecord) => void) | undefined;
+/** Where decisions are kept besides the console: the desktop host appends
+ * them to its access log. Returns a function that removes it. */
+export function setAccessAuditSink(sink: (record: AccessAuditRecord) => void) {
+  auditSink = sink;
+  return () => {
+    if (auditSink === sink) auditSink = undefined;
+  };
+}
+
+/** Records a decision, never failing the caller. */
+export function auditAccess(record: Omit<AccessAuditRecord, "at">) {
+  const full = { at: Math.floor(Date.now() / 1000), ...record };
+  audit.info("mention", full);
+  try {
+    auditSink?.(full);
+  } catch {
+    // The log is evidence, not a gate: a failed write never changes a verdict.
+  }
+}
+
+/** Per agent, events admitted under the owner's authority (the owner, an
+ * attested sibling or the owner's workflow), by id, so a deferred copy of one
+ * still starts; anyone else's is judged again under the live policy. */
+const ownerAdmitted = new Map<string, true>();
+const MAX_OWNER_ADMITTED = 4096;
 
 /** The gate every harness runs before a mention starts a turn: the agent's
- * owner, delegated authority, or a collaborator under its live policy. Each
- * decision is audited without the message's content. */
+ * owner, delegated authority, or a collaborator under its live policy at the
+ * channel the turn is delivered to. Each decision is audited without the
+ * message's content. */
 export async function admitMention(
   event: EventData,
-  agent: Readonly<{
-    key: string;
-    pubkey: string;
-    owner: string;
-    access?: AccessRead | undefined;
-  }>,
+  agent: GateAgent,
   workflow?: WorkflowCheck,
+  delivered?: string,
 ): Promise<MentionAuthority | MentionRefusal | undefined> {
-  const decided = await verdict(event, agent.owner, workflow, agent.access);
-  if (decided.authority === "collaborator") {
-    const keys = collaborators.get(event) ?? new Set();
-    keys.add(agent.key);
-    collaborators.set(event, keys);
+  const place = placeOf(event, agent, delivered);
+  const decided = await verdict(event, agent.owner, workflow, () =>
+    collaborator(event, agent.access, place, agent.guests === true),
+  );
+  if (decided.authority === "owner") {
+    if (ownerAdmitted.size >= MAX_OWNER_ADMITTED) ownerAdmitted.clear();
+    ownerAdmitted.set(`${agent.key}:${event.id}`, true);
   }
-  audit.info("mention", {
+  const h = event.tags.find((tag) => tag[0] === "h")?.[1];
+  auditAccess({
     agent: agent.key,
     author: event.pubkey,
-    // A one-to-one DM reaches the agent without naming it.
-    source: event.tags.some((tag) => tag[0] === "p" && tag[1] === agent.pubkey)
-      ? "channel_mention"
-      : "dm",
+    source: !place.known ? "unknown" : place.dm ? "dm" : "channel_mention",
     decision: admitted(decided.authority) ? "allowed" : "denied",
     reason: decided.reason,
     event: event.id,
+    ...(h !== undefined && { channel: h }),
+    ...(decided.grant !== undefined && { grant: decided.grant }),
     ...(decided.revision !== undefined && { revision: decided.revision }),
   });
   return decided.authority;
 }
 
-/** Whether a mention admitted earlier may still start: false once the policy
- * it was admitted under no longer allows its collaborator author, or can't be
- * read. Owner and delegated mentions are unaffected. */
+/** Whether a mention admitted earlier may still start. Stateless for anyone
+ * but the owner: judged again under the live policy at the channel it is
+ * delivered to, so a revoked person or channel drops it, and a copy that
+ * lost its signature proof fails closed. Owner and delegated mentions are
+ * unaffected. */
 export function stillAdmitted(
   event: EventData,
-  agent: Readonly<{ key: string; access?: AccessRead | undefined }>,
+  agent: GateAgent,
+  delivered?: string,
 ) {
-  if (!collaborators.get(event)?.has(agent.key)) return true;
-  try {
-    return allowsCollaborator(parseAccess(agent.access?.()), event.pubkey);
-  } catch {
-    return false;
-  }
+  if (event.pubkey === agent.owner) return true;
+  if (ownerAdmitted.has(`${agent.key}:${event.id}`)) return true;
+  const decided = collaborator(
+    event,
+    agent.access,
+    placeOf(event, agent, delivered),
+    agent.guests === true,
+  );
+  if (decided.authority === "collaborator") return true;
+  const h = event.tags.find((tag) => tag[0] === "h")?.[1];
+  auditAccess({
+    agent: agent.key,
+    author: event.pubkey,
+    source: "queue",
+    decision: "denied",
+    reason: "revoked",
+    event: event.id,
+    ...(h !== undefined && { channel: h }),
+    ...(decided.revision !== undefined && { revision: decided.revision }),
+  });
+  return false;
 }
 
 /** The workflow's creator is the owner or a profile-verified sibling.

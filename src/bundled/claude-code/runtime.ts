@@ -1332,12 +1332,13 @@ export class ClaudeRuntime {
         signal.throwIfAborted();
         if (current && !current()) return ignored?.();
       }
-      // Owner, delegated or allowlisted; re-read at each admission, so a
-      // deferred delivery is checked again under the policy saved then.
+      // Owner or delegated or a collaborator, who runs in a restricted session.
+      // Re-read at each admission, so a deferred delivery is checked again.
       const authority = await admitMention(
         trigger.event,
-        agent,
+        { ...agent, guests: true },
         workflowOf(reads, agent.pubkey),
+        channelId,
       );
       if (!admitted(authority)) return ignored?.(authority);
     }

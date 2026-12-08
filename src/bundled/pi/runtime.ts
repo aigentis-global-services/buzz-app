@@ -754,12 +754,13 @@ export class PiRuntime {
         signal.throwIfAborted();
         if (current && !current()) return ignored?.();
       }
-      // Owner, delegated or allowlisted; re-read at each admission, so a
-      // deferred delivery is checked again under the policy saved then.
+      // Owner or delegated; this harness has no restricted session, so its agents act only on their owner whatever the access policy says.
+      // Re-read at each admission, so a deferred delivery is checked again.
       const authority = await admitMention(
         trigger.event,
         agent,
         workflowOf(reads, agent.pubkey),
+        channelId,
       );
       if (!admitted(authority)) return ignored?.(authority);
     }

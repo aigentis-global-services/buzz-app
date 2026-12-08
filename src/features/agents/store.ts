@@ -14,7 +14,7 @@ import {
   type TimerState,
   type TimerWatch,
 } from "./attention";
-import { parseAccess, type AgentAccess } from "./access-policy";
+import { parseAccess, sharesAccess, type AgentAccess } from "./access-policy";
 import { AGENT_KEY, type AgentKey } from "./membership";
 import { loadedRoute, savedRoute } from "./synced-route";
 
@@ -143,7 +143,7 @@ export const recentEntries = (entries: readonly unknown[]) =>
 /** A saved policy, read fail-closed; kept only once it was ever changed. */
 const storedAccess = (value: unknown) => {
   const access = parseAccess(value);
-  return access.mode === "allowlist" || access.revision ? { access } : {};
+  return sharesAccess(access) ? { access } : {};
 };
 export type AgentRecord = Readonly<{
   /** Its membership's key (see `agentKey`): the agent's pubkey in its home

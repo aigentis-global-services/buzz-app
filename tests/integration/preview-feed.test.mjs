@@ -27,12 +27,10 @@ function run(...args) {
 }
 
 const feedUrl = (feed) =>
-  `https://github.com/block/buzz-app/releases/download/${feed}/latest.json`;
-const endpoint = feedUrl("preview-feed");
-const publicKeyBase64 =
-  "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDJDQjQ2RDZFMUEwOERFMTEKUldRUjNnZ2FibTIwTE10QkVaMzFyYkZlY0R4ajhmbFBjdncvNVRCYnNpSm9kaFNBaHQzemZlZHkK";
-// Inject a disposable public key into a copy of the promotion script, never into production.
-function fixture(dir, version = "0.0.0-preview.22", embedded = endpoint) {
+  `https://updates.colmenis.ai/desktop/${feed}/latest.json`;
+const endpoint = feedUrl("preview");
+// Supply a disposable public key through the environment, as release jobs do.
+function fixture(dir, version = "0.0.0-beta.22", embedded = endpoint) {
   const { privateKey, publicKey } = generateKeyPairSync("ed25519");
   const keyId = Buffer.from("12345678");
   const keyRecord = Buffer.concat([
@@ -43,11 +41,6 @@ function fixture(dir, version = "0.0.0-preview.22", embedded = endpoint) {
   const encodedKey = Buffer.from(
     `untrusted comment: test public key\n${keyRecord.toString("base64")}\n`,
   ).toString("base64");
-  const localScript = join(dir, "preview-feed.mjs");
-  writeFileSync(
-    localScript,
-    readFileSync(script, "utf8").replace(publicKeyBase64, encodedKey),
-  );
   const assetDir = join(dir, "assets");
   mkdirSync(assetDir);
   const installers = [
@@ -87,7 +80,7 @@ function fixture(dir, version = "0.0.0-preview.22", embedded = endpoint) {
   writeFileSync(binary, `compiled: ${embedded} ${encodedKey}`);
   const sign = (...options) => signFile(archive, ...options);
   const args = (action, current) => [
-    localScript,
+    script,
     action,
     version,
     assetDir,
@@ -95,9 +88,19 @@ function fixture(dir, version = "0.0.0-preview.22", embedded = endpoint) {
     binary,
     ...(current ? [current] : []),
   ];
-  const execute = (action, current) =>
-    spawnSync(process.execPath, args(action, current), { encoding: "utf8" });
+  const execute = (action, current, env = {}) =>
+    spawnSync(process.execPath, args(action, current), {
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        BUZZ_UPDATER_PUBLIC_KEY: encodedKey,
+        BUZZ_UPDATER_ENDPOINT: embedded,
+        BUZZ_UPDATER_ASSET_BASE_URL: `https://updates.colmenis.ai/desktop/releases/${version}`,
+        ...env,
+      },
+    });
   return {
+    encodedKey,
     assetDir,
     installers,
     archive,
@@ -121,25 +124,19 @@ test("preview candidate requires verified archive and updater-enabled binary wit
   assert.equal(data.platforms["darwin-aarch64"].signature, validSignature);
   assert.equal(
     data.platforms["darwin-aarch64"].url,
-    "https://github.com/block/buzz-app/releases/download/v0.0.0-preview.22/Colmenis_0.0.0-preview.22_aarch64.app.tar.gz",
+    "https://updates.colmenis.ai/desktop/releases/0.0.0-beta.22/Colmenis_0.0.0-beta.22_aarch64.app.tar.gz",
   );
   assert.equal(execute("verify").status, 0);
   const older = join(dir, "older.json");
-  writeFileSync(
-    older,
-    JSON.stringify({ ...data, version: "0.0.0-preview.23" }),
-  );
+  writeFileSync(older, JSON.stringify({ ...data, version: "0.0.0-beta.23" }));
   assert.match(execute("verify", older).stderr, /rollback/);
-  writeFileSync(
-    older,
-    JSON.stringify({ ...data, version: "0.0.0-preview.22" }),
-  );
+  writeFileSync(older, JSON.stringify({ ...data, version: "0.0.0-beta.22" }));
   assert.match(execute("verify", older).stderr, /differs/);
   data.platforms["darwin-aarch64"].url = "https://example.com/wrong";
   writeFileSync(manifest, JSON.stringify(data));
   assert.notEqual(execute("verify").status, 0);
   assert.notEqual(
-    run("generate", "0.0.0-preview.bad", assetDir, manifest, binary).status,
+    run("generate", "0.0.0-beta.bad", assetDir, manifest, binary).status,
     0,
   );
   writeFileSync(archive, "tampered archive");
@@ -150,7 +147,7 @@ test("preview candidate requires verified archive and updater-enabled binary wit
   assert.match(execute("verify").stderr, /Archive signature invalid/);
   // A signed archive can be replayed under another advertised version until
   // the signer and updater both enforce version binding in 2.12.x.
-  sign("99.0.0-preview.999");
+  sign("99.0.0-beta.999");
   assert.equal(execute("generate").status, 0);
   sign();
   const modifiedComment = Buffer.from(
@@ -167,6 +164,21 @@ test("preview candidate requires verified archive and updater-enabled binary wit
   sign();
   writeFileSync(binary, `compiled: ${endpoint}`);
   assert.match(execute("verify").stderr, /updater public key/);
+});
+
+test("the feed refuses to run without the release public key", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "preview-no-key-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const { assetDir, manifest, binary } = fixture(dir);
+  const env = { ...process.env };
+  delete env.BUZZ_UPDATER_PUBLIC_KEY;
+  const result = spawnSync(
+    process.execPath,
+    [script, "generate", "0.0.0-beta.22", assetDir, manifest, binary],
+    { encoding: "utf8", env },
+  );
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /BUZZ_UPDATER_PUBLIC_KEY/);
 });
 
 test("preview feed signs every desktop installer into its updater target", (t) => {
@@ -188,7 +200,7 @@ test("preview feed signs every desktop installer into its updater target", (t) =
     const name = installers[index].split("/").at(-1);
     assert.deepEqual(platforms[target], {
       signature: readFileSync(`${installers[index]}.sig`, "utf8").trim(),
-      url: `https://github.com/block/buzz-app/releases/download/v0.0.0-preview.22/${name}`,
+      url: `https://updates.colmenis.ai/desktop/releases/0.0.0-beta.22/${name}`,
     });
   });
   const [, , windows, deb] = installers;
@@ -211,20 +223,20 @@ test("preview rollback compares the complete canonical SemVer without number rou
   const candidate = JSON.parse(readFileSync(manifest, "utf8"));
   writeFileSync(
     current,
-    JSON.stringify({ ...candidate, version: "1.0.0-preview.21" }),
+    JSON.stringify({ ...candidate, version: "1.0.0-beta.21" }),
   );
   assert.match(execute("verify", current).stderr, /rollback/);
   writeFileSync(
     current,
-    JSON.stringify({ ...candidate, version: "0.0.0-preview.23" }),
+    JSON.stringify({ ...candidate, version: "0.0.0-beta.23" }),
   );
   assert.match(execute("verify", current).stderr, /rollback/);
   for (const invalid of [
-    "01.0.0-preview.22",
-    "0.0.0-preview.022",
-    "0.0.0-preview.0",
-    "0.0.0-preview.22.1",
-    "0.0.0-preview.bad",
+    "01.0.0-beta.22",
+    "0.0.0-beta.022",
+    "0.0.0-beta.0",
+    "0.0.0-beta.22.1",
+    "0.0.0-beta.bad",
   ]) {
     writeFileSync(current, JSON.stringify({ ...candidate, version: invalid }));
     assert.match(execute("verify", current).stderr, /Invalid preview version/);
@@ -234,7 +246,7 @@ test("preview rollback compares the complete canonical SemVer without number rou
 test("a preview replaces a stable release on the preview feed only when it sorts above it", (t) => {
   const dir = mkdtempSync(join(tmpdir(), "preview-over-stable-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
-  const { manifest, execute } = fixture(dir, "1.0.2-preview.301");
+  const { manifest, execute } = fixture(dir, "1.0.2-beta.301");
   assert.equal(execute("generate").status, 0);
   const candidate = JSON.parse(readFileSync(manifest, "utf8"));
   const current = join(dir, "current.json");
@@ -243,32 +255,22 @@ test("a preview replaces a stable release on the preview feed only when it sorts
     return execute("verify", current);
   };
   // Numeric, not lexical: .301 is above .99 and below .1000.
-  for (const older of [
-    "1.0.1",
-    "1.0.1-preview.999",
-    "0.9.99",
-    "1.0.2-preview.99",
-  ])
+  for (const older of ["1.0.1", "1.0.1-beta.999", "0.9.99", "1.0.2-beta.99"])
     assert.equal(against(older).status, 0, older);
   // A preview of X.Y.Z sorts below X.Y.Z itself, so it would be a rollback.
-  for (const newer of [
-    "1.0.2",
-    "1.0.3",
-    "1.0.2-preview.302",
-    "1.0.2-preview.1000",
-  ])
+  for (const newer of ["1.0.2", "1.0.3", "1.0.2-beta.302", "1.0.2-beta.1000"])
     assert.match(
       against(newer).stderr,
       /Refusing preview feed rollback/,
       newer,
     );
-  assert.match(against("1.0.2-beta.1").stderr, /Invalid preview version/);
+  assert.match(against("1.0.2-preview.1").stderr, /Invalid preview version/);
 });
 
 test("a preview of the feed's own stable version is refused as a rollback", (t) => {
   const dir = mkdtempSync(join(tmpdir(), "preview-under-stable-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
-  const { manifest, execute } = fixture(dir, "1.0.1-preview.301");
+  const { manifest, execute } = fixture(dir, "1.0.1-beta.301");
   assert.equal(execute("generate").status, 0);
   const current = join(dir, "current.json");
   writeFileSync(
@@ -287,15 +289,19 @@ test("a preview of the feed's own stable version is refused as a rollback", (t) 
 test("stable releases get their own feed; betas and previews never reach it", (t) => {
   const dir = mkdtempSync(join(tmpdir(), "stable-feed-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
-  const stable = feedUrl("stable-feed");
-  const { manifest, binary, execute } = fixture(dir, "1.0.0", stable);
+  const stable = feedUrl("stable");
+  const { manifest, binary, execute, encodedKey } = fixture(
+    dir,
+    "1.0.0",
+    stable,
+  );
   assert.equal(execute("generate").status, 0, execute("generate").stderr);
   const data = JSON.parse(readFileSync(manifest, "utf8"));
   assert.equal(data.version, "1.0.0");
   assert.equal(data.notes, "Colmenis 1.0.0 desktop");
   assert.equal(
     data.platforms["windows-x86_64"].url,
-    "https://github.com/block/buzz-app/releases/download/v1.0.0/Colmenis_1.0.0_x64_unsigned.exe",
+    "https://updates.colmenis.ai/desktop/releases/1.0.0/Colmenis_1.0.0_x64_unsigned.exe",
   );
   assert.equal(execute("verify").status, 0);
   const current = join(dir, "current.json");
@@ -305,26 +311,46 @@ test("stable releases get their own feed; betas and previews never reach it", (t
     /Refusing stable feed rollback/,
   );
   // A preview in the current stable feed is not comparable, so it is refused.
-  writeFileSync(
-    current,
-    JSON.stringify({ ...data, version: "0.0.0-preview.22" }),
-  );
+  writeFileSync(current, JSON.stringify({ ...data, version: "0.0.0-beta.22" }));
   assert.match(execute("verify", current).stderr, /Invalid stable version/);
   // A preview build checks the preview feed, so it cannot be served as stable.
-  writeFileSync(binary, `compiled: ${endpoint} ${publicKeyBase64}`);
+  writeFileSync(binary, `compiled: ${endpoint} ${encodedKey}`);
   assert.match(execute("verify").stderr, /updater endpoint/);
   mkdirSync(join(dir, "preview"));
   const preview = fixture(join(dir, "preview"), undefined, stable);
-  assert.match(preview.execute("verify").stderr, /updater endpoint/);
+  assert.match(
+    preview.execute("verify", undefined, { BUZZ_UPDATER_ENDPOINT: endpoint })
+      .stderr,
+    /updater endpoint/,
+  );
 });
 
-test("betas and malformed versions are never served on a feed", (t) => {
+test("the release job's feed and asset locations must match the version's channel", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "feed-locations-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const { execute } = fixture(dir);
+  assert.equal(execute("generate").status, 0);
+  assert.match(
+    execute("generate", undefined, { BUZZ_UPDATER_ENDPOINT: feedUrl("stable") })
+      .stderr,
+    /BUZZ_UPDATER_ENDPOINT/,
+  );
+  assert.match(
+    execute("generate", undefined, {
+      BUZZ_UPDATER_ASSET_BASE_URL:
+        "https://github.com/aigentis-global-services/buzz-app/releases/download/colmenis-v0.0.0-beta.22",
+    }).stderr,
+    /BUZZ_UPDATER_ASSET_BASE_URL/,
+  );
+});
+
+test("previews and malformed versions are never served on a feed", (t) => {
   const dir = mkdtempSync(join(tmpdir(), "beta-feed-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
-  for (const version of ["1.0.0-beta.1", "1.0", "01.0.0"]) {
+  for (const version of ["1.0.0-preview.1", "1.0", "01.0.0"]) {
     const sub = join(dir, version);
     mkdirSync(sub);
-    const { execute } = fixture(sub, version, feedUrl("stable-feed"));
+    const { execute } = fixture(sub, version, feedUrl("stable"));
     assert.match(execute("generate").stderr, /Invalid feed version/, version);
   }
 });

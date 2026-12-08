@@ -1,3 +1,4 @@
+import { OWNER_ONLY } from "../../features/agents/access-policy";
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import {
@@ -107,6 +108,7 @@ const agent: Agent = {
   skipped: {},
   timers: {},
   attentionEnabled: true,
+  access: OWNER_ONLY,
 };
 const echo = {
   key: "test/echo",

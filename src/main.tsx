@@ -14,6 +14,7 @@ import { useRejectUnclaimedDrops } from "./features/messages/use-file-drop";
 import { TooltipProvider } from "./shared/design-system/ui/Tooltip";
 import { clearReactDevMeasures } from "./features/developer/react-dev-timing";
 import { showStartupFailure, startupHandedToReact } from "./app/launch";
+import { persistAgentAccessLog } from "./shared/agent-access-log";
 
 // React dev builds otherwise fill the User Timing buffer without limit.
 if (import.meta.env.DEV) clearReactDevMeasures();
@@ -23,6 +24,9 @@ const container = document.getElementById("root");
 if (!container) {
   throw new Error('Missing <div id="root"> in index.html');
 }
+
+// Who each agent let in or refused, kept in the app's log folder.
+persistAgentAccessLog();
 
 // Agent storage is read before any service, since its reads are synchronous.
 // It settles, with localStorage at worst, so the window always starts.

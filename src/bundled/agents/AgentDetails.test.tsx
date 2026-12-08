@@ -1,3 +1,4 @@
+import { OWNER_ONLY } from "../../features/agents/access-policy";
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { stubAvatarBrowserApis } from "../../features/agents/avatar-testing";
@@ -81,6 +82,7 @@ it("keeps one provider footer across tabs and measures its changing height for t
     skipped: {},
     timers: {},
     attentionEnabled: true,
+    access: OWNER_ONLY,
   } satisfies Agent;
   const type = {
     key: agent.type,
@@ -242,6 +244,7 @@ it.each([
       skipped: {},
       timers: {},
       attentionEnabled: true,
+      access: OWNER_ONLY,
     } satisfies Agent;
     function RecoverySettings() {
       const login = useSyncExternalStore(session.subscribe, session.snapshot);
@@ -462,6 +465,7 @@ it("shows every affected community with unsaved shared settings and submits the 
     skipped: {},
     timers: {},
     attentionEnabled: true,
+    access: OWNER_ONLY,
   } satisfies Agent;
   const type = {
     key: agent.type,

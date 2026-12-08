@@ -52,7 +52,8 @@ import {
 } from "../../features/agent-harness/sections/compose";
 import type { SectionChoices } from "../../features/agent-harness/sections/choices";
 import {
-  mentionAuthority,
+  admitMention,
+  admitted,
   workflowOf,
 } from "../../features/agents/owner-attestation";
 import { compactAt } from "../../features/agents/compact-at";
@@ -753,12 +754,15 @@ export class PiRuntime {
         signal.throwIfAborted();
         if (current && !current()) return ignored?.();
       }
-      const authority = await mentionAuthority(
+      // Owner or delegated; this harness has no restricted session, so its agents act only on their owner whatever the access policy says.
+      // Re-read at each admission, so a deferred delivery is checked again.
+      const authority = await admitMention(
         trigger.event,
-        agent.owner,
+        agent,
         workflowOf(reads, agent.pubkey),
+        channelId,
       );
-      if (authority !== "owner") return ignored?.(authority);
+      if (!admitted(authority)) return ignored?.(authority);
     }
     signal.throwIfAborted();
     if (config(raw).scope === "community" && !reserved)

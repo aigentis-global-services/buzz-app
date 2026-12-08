@@ -14,6 +14,7 @@ import {
   type TimerState,
   type TimerWatch,
 } from "./attention";
+import { parseAccess, sharesAccess, type AgentAccess } from "./access-policy";
 import { AGENT_KEY, type AgentKey } from "./membership";
 import { loadedRoute, savedRoute } from "./synced-route";
 
@@ -139,6 +140,11 @@ export const recentEntries = (entries: readonly unknown[]) =>
         : [];
     })
     .slice(-10);
+/** A saved policy, read fail-closed; kept only once it was ever changed. */
+const storedAccess = (value: unknown) => {
+  const access = parseAccess(value);
+  return sharesAccess(access) ? { access } : {};
+};
 export type AgentRecord = Readonly<{
   /** Its membership's key (see `agentKey`): the agent's pubkey in its home
    * community. Saved as `pubkey`, which every record had before agents
@@ -157,6 +163,10 @@ export type AgentRecord = Readonly<{
    * tools. Absent means off, so an agent has no attention until its owner
    * turns it on. */
   attentionEnabled?: boolean;
+  /** Who besides its owner may instruct it. Plugin-independent, but kept with
+   * the config on the home record only. Absent means owner only, as for
+   * every agent saved before it existed. */
+  access?: AgentAccess;
   /** Run state of its timers, by slug. Not config, so it never leaves the device;
    * kept here so removing a timer or the agent removes its state with it. */
   timers?: Readonly<Record<string, TimerState>>;
@@ -370,6 +380,7 @@ function readRecord(
       : {}),
     timers,
     ...(record.attentionEnabled === true ? { attentionEnabled: true } : {}),
+    ...storedAccess(record.access),
   };
 }
 

@@ -41,7 +41,13 @@ import type {
   StepOrigin,
   WorkOutcome,
 } from "./local-activity";
-import type { MentionRefusal } from "./owner-attestation";
+import { accessGrant, OWNER_ONLY } from "./access-policy";
+import {
+  auditAccess,
+  knownAttestedOwner,
+  stillAdmitted,
+  type MentionRefusal,
+} from "./owner-attestation";
 import type { MentionPlacement } from "./mention-placement";
 import { threadReference } from "../relay/thread-reference";
 import { agentAudience } from "../relay/audience";
@@ -296,6 +302,33 @@ export type MentionDelivery =
         | "busy";
     }>;
 type WakeDropReason = Extract<WakeOutcome, { status: "dropped" }>["reason"];
+/** The most mentions one non-owner may have waiting for an agent at once. */
+export const GUEST_QUEUE_LIMIT = 3;
+/** How the classifier names an event's author: the owner, someone the live
+ * access policy authorizes where the event was posted, or anyone else. */
+function requesterRole(
+  agent: Agent,
+  event: RelayEvent,
+  dm: (event: RelayEvent) => boolean,
+  guests: boolean,
+): "owner" | "authorized" | "other" {
+  if (event.pubkey === agent.owner) return "owner";
+  // A harness without restricted sessions acts on nobody else.
+  if (!guests) return "other";
+  const channel = event.tags.find((tag) => tag[0] === "h")?.[1];
+  let direct: boolean;
+  try {
+    direct = dm(event);
+  } catch {
+    return "other";
+  }
+  return accessGrant(agent.access, event.pubkey, {
+    ...(direct ? { dm: true } : channel !== undefined ? { channel } : {}),
+  })
+    ? "authorized"
+    : "other";
+}
+
 type Job = {
   work?: ReturnType<LocalAgentActivity["begin"]>;
   trigger: Trigger;
@@ -2987,7 +3020,12 @@ export class AgentRunners {
             classifier,
             event: input.event,
             author: {
-              role: input.event.pubkey === agent.owner ? "owner" : "other",
+              role: requesterRole(
+                agent,
+                input.event,
+                (event) => this.host.dm(agent, event),
+                runner.type?.guestTurns === true,
+              ),
               name: this.host.displayName(agent, input.event.pubkey),
             },
             context: await this.host.context(agent, input.event),
@@ -3143,6 +3181,20 @@ export class AgentRunners {
     const agent = this.host.agent(runner.key);
     if (!agent) return false;
     const { trigger } = job;
+    // A collaborator's mention waiting to start stops once revoked.
+    if (trigger.type === "mention")
+      return stillAdmitted(
+        trigger.event,
+        {
+          key: agent.key,
+          pubkey: agent.pubkey,
+          owner: agent.owner,
+          access: () => agent.access,
+          dm: (event) => this.host.dm(agent, event as RelayEvent),
+          guests: runner.type?.guestTurns === true,
+        },
+        job.channelId ?? trigger.event.tags.find((tag) => tag[0] === "h")?.[1],
+      );
     if (addressed(trigger)) return true;
     if (
       trigger.type === "watch" ||
@@ -3241,6 +3293,44 @@ export class AgentRunners {
   }
 
   /** Queues `job`, or drops it when the lane is full; returns whether queued. */
+  /** Whether `job` is a non-owner's mention past the most they may have
+   * waiting at once: each queues at most `GUEST_QUEUE_LIMIT`, so nobody the
+   * owner let in can fill the agent's queue. The excess is dropped and
+   * audited. Every author but the owner counts, by verified authorship: only
+   * an agent whose owner attestation was already verified is exempt, and a
+   * claimed attestation or workflow mark exempts nobody. */
+  private overQueued(runner: Runner, queue: readonly Job[], job: Job) {
+    const { trigger } = job;
+    const agent = this.host.agent(runner.key);
+    // Only a type with restricted sessions runs anyone else's mention; the
+    // others' gates refuse them at once.
+    if (trigger.type !== "mention" || !agent || !runner.type?.guestTurns)
+      return false;
+    const author = trigger.event.pubkey;
+    const guest = (event: RelayEvent) =>
+      event.pubkey !== agent.owner && knownAttestedOwner(event) !== agent.owner;
+    if (!guest(trigger.event)) return false;
+    const waiting = queue.filter(
+      (queued) =>
+        queued.trigger.type === "mention" &&
+        queued.trigger.event.pubkey === author &&
+        guest(queued.trigger.event),
+    ).length;
+    if (waiting < GUEST_QUEUE_LIMIT) return false;
+    const channel =
+      job.channelId ?? trigger.event.tags.find((tag) => tag[0] === "h")?.[1];
+    auditAccess({
+      agent: agent.key,
+      author,
+      source: "queue",
+      decision: "denied",
+      reason: "queue_full",
+      event: trigger.event.id,
+      ...(channel !== undefined && { channel }),
+    });
+    return true;
+  }
+
   private enqueue(runner: Runner, job: Job) {
     // One message is one turn: a watch's, or the mention a plugin delivered
     // (`deliverMention`), whichever is queued first.
@@ -3257,6 +3347,7 @@ export class AgentRunners {
       rate.windowStart = now;
       rate.admitted = 0;
     }
+    if (this.overQueued(runner, queue, job)) return false;
     const interest = interestOf(job.trigger);
     if (
       !this.fits(
@@ -4118,6 +4209,10 @@ export class AgentRunners {
         relay: agent.relay,
         name: agent.name,
         owner: agent.owner,
+        // Read live, so an owner's edit decides the next mention. Owner-only
+        // by construction: only the owner's own service saves it.
+        access: () => this.host.agent(runner.key)?.access ?? OWNER_ONLY,
+        dm: (event: RelayEvent) => this.host.dm(agent, event),
         // What acts as the agent stops with it: a turn still working once it
         // is deleted, removed from this community or retyped can't.
         publish: async (

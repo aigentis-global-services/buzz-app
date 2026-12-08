@@ -1,3 +1,4 @@
+import { OWNER_ONLY } from "./access-policy";
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { expect, it } from "vitest";
@@ -16,6 +17,7 @@ const agent: Agent = {
   skipped: {},
   timers: {},
   attentionEnabled: true,
+  access: OWNER_ONLY,
   attention: {
     "interest/release-triage": {
       slug: "interest/release-triage",

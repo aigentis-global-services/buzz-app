@@ -76,6 +76,11 @@ import type { Mode } from "./agent-start";
 import { channelTemplates } from "../channel-templates/local";
 import { eventDto, type ReadFilter, type RelayEvent } from "../relay/events";
 import { keypair, message, signed } from "../relay/testing";
+import { OWNER_ONLY } from "./access-policy";
+import {
+  type AccessAuditRecord,
+  setAccessAuditSink,
+} from "./owner-attestation";
 import { createRelayReader } from "../relay/reader";
 import type { LiveBatch } from "../relay/incoming";
 import type { RelaySession } from "../relay/session";
@@ -130,7 +135,7 @@ import { NoTeamChannel, type TeamSent } from "./team-ops";
 import { importedTeamId } from "./config-channels";
 import { STANDALONE_DEADLINE_MS } from "../agent-harness/standalone";
 import { NoticesService, type ShownNotice } from "../notices/service";
-import { readTeams, writeTeams, type AgentRecord } from "./store";
+import { readRecords, readTeams, writeTeams, type AgentRecord } from "./store";
 import { createPluginRequests } from "../../plugins/requests";
 import {
   createDeviceSettings,
@@ -276,6 +281,8 @@ async function setup({
     | Pick<NonNullable<AgentType<Config>["sessionControls"]>, "state" | "run">
     | undefined,
   resumes = false,
+  /** Whether the type runs non-owners' turns in restricted sessions. */
+  guestTurns = false,
   supportsGuardedWake = undefined as AgentType<Config>["supportsGuardedWake"],
   /** Settings the type syncs across devices. */
   syncedSettings = undefined as AgentType<Config>["syncedSettings"],
@@ -443,6 +450,7 @@ async function setup({
         }
       : {}),
     ...(resumes ? { resumes } : {}),
+    ...(guestTurns ? { guestTurns: true as const } : {}),
     ...(syncedSettings ? { syncedSettings } : {}),
     ...(conversationFolders ? { conversationFolders } : {}),
     ...(conversationSections ? { conversationSections } : {}),
@@ -9597,6 +9605,108 @@ it("keeps local selection evidence stable across unrelated agent attention chang
   await service.save(hostedKey, { name: "Sea" });
   expect(service.local()).not.toBe(local);
   expect(service.local().hosted?.map((agent) => agent.name)).toEqual(["Sea"]);
+});
+
+it("saves who may instruct an agent, read live by its runs, but not a hosted agent's", async () => {
+  const { service, plugin, run, emit, storage } = await setup();
+  plugin.agents.register(cloud().type);
+  await service.create({ type: "example/cloud", name: "Sky" });
+  await service.create({ type: "example/echo", name: "Echo" });
+  const alice = keypair().pubkey;
+  await service.save(bot, {
+    access: { mode: "allowlist", allowed: [alice, viewer] },
+  });
+  const saved = {
+    mode: "allowlist",
+    allowed: [alice],
+    channels: [],
+    dmFromAnyone: false,
+    revision: 1,
+  };
+  expect(service.find(bot)?.access).toEqual(saved);
+  expect(readRecords(storage)[bot]?.access).toEqual(saved);
+  emit({
+    events: [
+      event("m", {
+        tags: [
+          ["h", channel],
+          ["p", bot],
+        ],
+      }),
+    ],
+    channelId: channel,
+  });
+  await vi.waitFor(() => expect(run).toHaveBeenCalled());
+  const handle = run.mock.calls[0]?.[0].agent;
+  expect(handle?.access?.()).toEqual(saved);
+  await service.save(bot, { access: { mode: "allowlist", allowed: [] } });
+  expect(handle?.access?.()).toEqual({ ...OWNER_ONLY, revision: 2 });
+  await expect(
+    service.save(hostedKey, {
+      access: { mode: "allowlist", allowed: [alice] },
+    }),
+  ).rejects.toThrow("save through its provider");
+});
+
+it("queues at most three mentions per non-owner, by verified authorship, dropping and auditing the rest", async () => {
+  const { run, emit } = await setup({ identities: [echo], guestTurns: true });
+  const records: AccessAuditRecord[] = [];
+  const stop = setAccessAuditSink((record) => records.push(record));
+  try {
+    await settle();
+    let unblock!: () => void;
+    const blocked = new Promise<void>((resolve) => {
+      unblock = resolve;
+    });
+    run.mockImplementationOnce(() => blocked);
+    const named = (
+      id: string,
+      pubkey: string,
+      created_at: number,
+      claims: string[][] = [],
+    ) =>
+      event(id, {
+        pubkey,
+        created_at,
+        tags: [["h", channel], ["p", bot], ...claims],
+      });
+    emit({ events: [named("first", viewer, 100)] });
+    await vi.waitFor(() => expect(run).toHaveBeenCalledTimes(1));
+    const guest = keypair().pubkey;
+    emit({
+      // A claimed owner attestation or workflow mark, unverified, exempts
+      // nobody from the count.
+      events: Array.from({ length: 5 }, (_, i) =>
+        named(
+          `guest${i}`,
+          guest,
+          101 + i,
+          i < 2
+            ? []
+            : i % 2
+              ? [["auth", viewer, "", "ab".repeat(64)]]
+              : [["buzz:workflow", "true"]],
+        ),
+      ),
+    });
+    // The owner is never capped.
+    emit({ events: [named("own", viewer, 200)] });
+    await settle();
+    unblock();
+    await vi.waitFor(() => expect(run).toHaveBeenCalledTimes(5));
+    await settle();
+    expect(run).toHaveBeenCalledTimes(5);
+    expect(
+      records
+        .filter((record) => record.reason === "queue_full")
+        .map((record) => [record.event, record.author, record.decision]),
+    ).toEqual([
+      ["guest3".padEnd(64, "0"), guest, "denied"],
+      ["guest4".padEnd(64, "0"), guest, "denied"],
+    ]);
+  } finally {
+    stop();
+  }
 });
 
 it("fires a due timer once, then again an interval after it ran", async () => {

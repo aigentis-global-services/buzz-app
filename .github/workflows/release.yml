@@ -98,9 +98,9 @@ jobs:
       !inputs.promote_version && (inputs.candidates || github.ref == 'refs/heads/main')
     uses: ./.github/workflows/desktop-build.yml
     permissions:
+      actions: read
       contents: write
       id-token: write
-    secrets: inherit
     with:
       candidates: ${{ inputs.candidates == true }}
       preview_version: ${{ needs.source.outputs.version }}

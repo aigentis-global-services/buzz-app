@@ -335,10 +335,17 @@ test("successful preview publication promotes automatically; manual recovery byp
   const workflow = parse(read(".github/workflows/release.yml"));
   const { desktop, promote_preview: promotion } = workflow.jobs;
   assert.match(desktop.if, /!inputs\.promote_version/);
-  assert.deepEqual(
-    parse(read(".github/workflows/desktop-build.yml")).jobs.publish.needs,
-    ["build", "windows", "linux", "updater_signatures"],
-  );
+  // Upstream's preview channel is dormant in the Colmenis fork.
+  for (const job of [desktop, promotion])
+    assert.match(job.if, /github\.repository == 'block\/buzz-app'/);
+  // Publication follows every platform: through the signer, which needs them all.
+  const build = parse(read(".github/workflows/desktop-build.yml")).jobs;
+  assert.deepEqual(build.publish.needs, ["build", "updater_signatures"]);
+  assert.deepEqual(build.updater_signatures.needs, [
+    "build",
+    "windows",
+    "linux",
+  ]);
   assert.deepEqual(promotion.needs, ["desktop"]);
   assert.match(promotion.if, /!cancelled\(\)/);
   assert.match(promotion.if, /!inputs\.candidates/);
@@ -362,11 +369,27 @@ test("successful preview publication promotes automatically; manual recovery byp
     promotionStep.env.VERSION,
     `\${{ inputs.promote_version || needs.desktop.outputs.version }}`,
   );
+  // The feed is verified (downgrade guard, then signatures and embedded
+  // configuration) before anything is written to the bucket, and the
+  // manifest is written after every object it references.
   const promote = read("scripts/promote-updater-feed.sh");
+  const order = [
+    "node scripts/feed-version-guard.mjs",
+    "node scripts/preview-feed.mjs generate",
+    "node scripts/preview-feed.mjs verify",
+    'aws s3api put-object --bucket "$FEED_BUCKET" --key "$key"',
+    'aws s3api put-object --bucket "$FEED_BUCKET" --key "$feed_key"',
+    "aws cloudfront create-invalidation",
+  ].map((command) => promote.indexOf(command));
   assert.ok(
-    promote.indexOf("scripts/preview-feed.mjs verify") <
-      promote.indexOf('gh release upload "$feed"'),
+    order.every((index) => index >= 0),
+    String(order),
   );
+  assert.deepEqual(
+    order,
+    [...order].sort((a, b) => a - b),
+  );
+  assert.equal(promote.indexOf("gh release upload"), -1);
   const cleanupStep = promotion.steps.at(-1);
   assert.equal(
     cleanupStep.run,

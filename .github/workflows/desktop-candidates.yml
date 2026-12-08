@@ -1,0 +1,56 @@
+name: Desktop candidates
+run-name: Desktop candidates for ${{ github.head_ref || github.ref_name }}
+
+# Builds unpublished macOS, Windows and Linux candidates without the updater,
+# for review and acceptance. Runs on a pull request labelled
+# desktop-candidates, or by dispatch. Never reads the updater key, never
+# requests an OIDC token and never publishes; artifacts stay on the run.
+on:
+  pull_request:
+    types: [labeled, synchronize]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-candidates-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  source:
+    if: >-
+      github.repository == 'aigentis-global-services/buzz-app' &&
+      (github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'desktop-candidates'))
+    name: Derive candidate version
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Derive the candidate version
+        id: version
+        env:
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          base=$(node -p 'require("./src-tauri/tauri.conf.json").version')
+          [[ "$base" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Unexpected version $base"; exit 1; }
+          echo "version=$base-preview.$RUN_NUMBER" >> "$GITHUB_OUTPUT"
+
+  desktop:
+    needs: source
+    uses: ./.github/workflows/desktop-build.yml
+    # A caller must grant the most any called job declares, even skipped ones.
+    # With candidates: true the publish and signing jobs never run, and the
+    # signing role trusts only the colmenis-desktop-release environment, which
+    # deploys only from colmenis-v* tags, so a pull request cannot reach the key.
+    permissions:
+      actions: read
+      contents: write
+      id-token: write
+    with:
+      candidates: true
+      preview_version: ${{ needs.source.outputs.version }}

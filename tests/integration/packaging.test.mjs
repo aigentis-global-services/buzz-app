@@ -70,7 +70,7 @@ function selected(
     "format",
     "needs",
     "cancelled",
-    `return (${job.if})`,
+    `return (${job.if.replace(/^\s*\$\{\{(.*)\}\}\s*$/s, "$1")})`,
   )({ ref, repository }, inputs, format, needs, () => false);
 }
 
@@ -135,94 +135,146 @@ test("previews build main daily and after each stable release, with one version 
   assert.equal(build.env.PREVIEW_VERSION, `\${{ inputs.preview_version }}`);
 });
 
+const colmenis = "aigentis-global-services/buzz-app";
+
 test("all-platform releases preserve candidate isolation and read-only installer jobs", () => {
-  const caller = parse(read(".github/workflows/release.yml"));
-  assert.equal(caller.on.workflow_dispatch.inputs.candidates.default, false);
+  // Upstream's preview caller stays in the fork but never runs here.
+  const upstream = parse(read(".github/workflows/release.yml"));
+  for (const name of ["source", "desktop", "promote_preview"]) {
+    const job = upstream.jobs[name];
+    assert.match(job.if, /github\.repository == 'block\/buzz-app'/, name);
+    assert.equal(
+      selected(job, {}, "refs/heads/main", colmenis, {
+        source: { result: "success" },
+        desktop: { result: "success" },
+      }),
+      false,
+      name,
+    );
+  }
+
+  // Candidates: every platform from a labelled pull request or a dispatch,
+  // without the updater, never published.
+  const caller = parse(read(".github/workflows/desktop-candidates.yml"));
+  assert.deepEqual(caller.on, {
+    pull_request: { types: ["labeled", "synchronize"] },
+    workflow_dispatch: null,
+  });
   assert.equal(caller.permissions.contents, "read");
-  // The preview caller builds main, or Windows/Linux candidates from any branch.
-  const { desktop } = caller.jobs;
+  const { source, desktop } = caller.jobs;
+  assert.match(source.if, new RegExp(`github\\.repository == '${colmenis}'`));
+  assert.match(
+    source.if,
+    /github\.event_name == 'workflow_dispatch' \|\| contains\(github\.event\.pull_request\.labels\.\*\.name, 'desktop-candidates'\)/,
+  );
   assert.equal(desktop.uses, "./.github/workflows/desktop-build.yml");
-  assert.equal(desktop.with.candidates, `\${{ inputs.candidates == true }}`);
-  assert.equal(selected(desktop), true);
+  assert.equal(desktop.with.candidates, true);
+  assert.equal(desktop.with.release_version, undefined);
   assert.equal(
-    selected(desktop, { candidates: false, promote_version: "" }),
-    true,
+    desktop.with.preview_version,
+    `\${{ needs.source.outputs.version }}`,
   );
-  assert.equal(
-    selected(desktop, { promote_version: "0.0.0-preview.42" }),
-    false,
-  );
-  assert.equal(
-    selected(desktop, {}, "refs/heads/main", "fork/buzz-app"),
-    false,
-  );
-  assert.equal(
-    selected(desktop, { candidates: true }, "refs/heads/feature"),
-    true,
-  );
-  assert.equal(selected(desktop, {}, "refs/heads/feature"), false);
+  // Releases: the same workflow from the colmenis-v tag, never as candidates.
+  const stable = parse(read(".github/workflows/desktop-stable.yml")).jobs
+    .desktop;
+  assert.equal(stable.uses, "./.github/workflows/desktop-build.yml");
+  assert.equal(stable.with.candidates, undefined);
 
   const workflow = parse(read(".github/workflows/desktop-build.yml"));
   assert.equal(workflow.permissions.contents, "read");
   const { jobs } = workflow;
-  for (const job of [
-    jobs.build,
-    jobs.windows,
-    jobs.linux,
-    jobs.updater_signatures,
-  ]) {
-    assert.equal(selected(job), true);
+  const ours = (job, inputs = {}, ref = "refs/heads/main") =>
+    selected(job, inputs, ref, colmenis);
+  // Every platform builds for candidates (any ref) and releases (their tag),
+  // and nothing runs outside the Colmenis repository.
+  for (const job of [jobs.build, jobs.windows, jobs.linux]) {
+    assert.equal(ours(job, { candidates: true }, "refs/heads/feature"), true);
     assert.equal(
-      selected(job, { candidates: false, release_version: "" }),
+      ours(job, { release_version: "1.0.0" }, "refs/tags/colmenis-v1.0.0"),
       true,
     );
-    assert.equal(
-      selected(job, { release_version: "1.0.0" }, "refs/tags/v1.0.0"),
-      true,
-    );
+    assert.equal(selected(job, {}, "refs/heads/main", "block/buzz-app"), false);
     assert.equal(selected(job, {}, "refs/heads/main", "fork/buzz-app"), false);
   }
-  for (const job of [jobs.build, jobs.updater_signatures])
-    assert.equal(selected(job, { candidates: true }), false);
-  // The only job holding the updater key signs only main or the release's own tag.
-  for (const [inputs, ref] of [
+  // The only job holding the updater key signs only the release's own tag.
+  const signer = jobs.updater_signatures;
+  for (const release_version of ["1.0.0", "1.0.0-beta.1"])
+    assert.equal(
+      ours(
+        signer,
+        { release_version },
+        `refs/tags/colmenis-v${release_version}`,
+      ),
+      true,
+    );
+  for (const [inputs, ref, repository = colmenis] of [
+    [{ candidates: true }, "refs/heads/main"],
+    [
+      { candidates: true, release_version: "1.0.0" },
+      "refs/tags/colmenis-v1.0.0",
+    ],
     [{}, "refs/heads/feature"],
-    [{}, "refs/tags/v1.0.0"],
+    [{}, "refs/tags/colmenis-v1.0.0"],
     [{ release_version: "1.0.0" }, "refs/heads/main"],
-    [{ release_version: "1.0.0" }, "refs/tags/v1.0.1"],
+    [{ release_version: "1.0.0" }, "refs/tags/v1.0.0"],
+    [{ release_version: "1.0.0" }, "refs/tags/colmenis-v1.0.1"],
+    [
+      { release_version: "1.0.0" },
+      "refs/tags/colmenis-v1.0.0",
+      "block/buzz-app",
+    ],
   ])
-    assert.equal(selected(jobs.updater_signatures, inputs, ref), false);
-  assert.deepEqual(jobs.updater_signatures.needs, ["windows", "linux"]);
-  // Candidate-only runs omit the updater; previews check the preview feed and
-  // stable or beta releases the stable feed, with the same key.
+    assert.equal(selected(signer, inputs, ref, repository), false);
+  assert.deepEqual(signer.needs, ["build", "windows", "linux"]);
+  assert.equal(signer.environment, "colmenis-desktop-release");
+  // No other job can mint an OIDC token or read a secret.
+  for (const [name, job] of Object.entries(jobs)) {
+    assert.equal(
+      job.permissions?.["id-token"] === "write",
+      name === "updater_signatures",
+      name,
+    );
+    assert.ok(!JSON.stringify(job).includes("secrets."), name);
+  }
+  // Candidate-only runs omit the updater; stable releases check the stable
+  // feed and betas the preview feed on updates.colmenis.ai, with one key from
+  // a repository variable, never a key embedded in the workflow.
+  const vars = { COLMENIS_UPDATER_PUBLIC_KEY: "fixture-key" };
   const value = (name, inputs) =>
     new Function(
       "inputs",
+      "vars",
+      "contains",
       `return (${workflow.env[name].replace(/^\$\{\{(.*)\}\}$/s, "$1")})`,
-    )(inputs);
+    )(inputs, vars, (haystack, needle) => haystack.includes(needle));
   for (const name of ["BUZZ_UPDATER_PUBLIC_KEY", "BUZZ_UPDATER_ENDPOINT"])
-    assert.equal(value(name, { candidates: true }), "");
-  const key = value("BUZZ_UPDATER_PUBLIC_KEY", {});
-  assert.ok(key.startsWith("dW50"));
-  assert.equal(
-    value("BUZZ_UPDATER_PUBLIC_KEY", { release_version: "1.0.0" }),
-    key,
-  );
-  const feed = (name) =>
-    `https://github.com/block/buzz-app/releases/download/${name}/latest.json`;
-  assert.equal(value("BUZZ_UPDATER_ENDPOINT", {}), feed("preview-feed"));
-  assert.equal(
-    value("BUZZ_UPDATER_ENDPOINT", { release_version: "" }),
-    feed("preview-feed"),
-  );
+    assert.equal(value(name, { candidates: true, release_version: "" }), "");
   for (const release_version of ["1.0.0", "1.0.0-beta.1"])
     assert.equal(
-      value("BUZZ_UPDATER_ENDPOINT", { release_version }),
-      feed("stable-feed"),
+      value("BUZZ_UPDATER_PUBLIC_KEY", { candidates: false, release_version }),
+      "fixture-key",
     );
+  const feed = (name) =>
+    `https://updates.colmenis.ai/desktop/${name}/latest.json`;
+  assert.equal(
+    value("BUZZ_UPDATER_ENDPOINT", {
+      candidates: false,
+      release_version: "1.0.0",
+    }),
+    feed("stable"),
+  );
+  assert.equal(
+    value("BUZZ_UPDATER_ENDPOINT", {
+      candidates: false,
+      release_version: "1.0.0-beta.1",
+    }),
+    feed("preview"),
+  );
   assert.equal(workflow.env.RELEASE_VERSION, `\${{ inputs.release_version }}`);
 
-  const downloads = jobs.publish.steps.filter((step) =>
+  // The signer downloads each platform's build artifact by its uploaded name;
+  // publication downloads only the signer's verified bundle.
+  const downloads = signer.steps.filter((step) =>
     step.uses?.startsWith("actions/download-artifact@"),
   );
   assert.deepEqual(
@@ -232,105 +284,121 @@ test("all-platform releases preserve candidate isolation and read-only installer
       "build-assets/macos-x64",
       "build-assets/windows",
       "build-assets/linux",
-      "build-assets/signatures",
     ],
   );
-  assert.deepEqual(jobs.build.strategy.matrix.include, [
-    { target: "aarch64-apple-darwin", arch: "aarch64", lipo: "arm64" },
-    { target: "x86_64-apple-darwin", arch: "x64", lipo: "x86_64" },
-  ]);
+  // One macOS runner builds Apple Silicon, then Intel, in order; no matrix, so
+  // a run needs a single hosted macOS runner.
+  assert.equal(jobs.build.strategy, undefined);
+  assert.equal(jobs.build["runs-on"], "macos-latest");
   const build = jobs.build.steps.find(
-    (step) => step.name === "Build unsigned app and DMG",
+    (step) => step.name === "Build, verify and stage each architecture",
   ).run;
-  assert.match(build, /target-libdir --target "\$TARGET"/);
-  assert.match(build, /pnpm tauri build .*--target "\$TARGET"/);
-  // Each leg checks the app and every bundled helper against its own architecture.
-  const verification = jobs.build.steps.find(
-    (step) => step.name === "Verify release DMG",
+  const legs = build.split("\n").filter((line) => /^build_leg /.test(line));
+  assert.deepEqual(legs, [
+    "build_leg aarch64-apple-darwin aarch64 arm64",
+    "build_leg x86_64-apple-darwin x64 x86_64",
+  ]);
+  assert.match(build, /^set -euo pipefail$/m);
+  const leg = build.slice(
+    build.indexOf("build_leg() {"),
+    build.indexOf(legs[0]),
   );
-  assert.match(verification.env.LIPO_ARCH, /^\$\{\{ matrix\.lipo \}\}$/);
-  for (const binary of [
-    "$app/Contents/MacOS/Colmenis",
-    "$goose",
-    "$command",
-    "$cli",
-  ])
+  assert.match(leg, /target-libdir --target "\$target"/);
+  assert.match(leg, /pnpm tauri build .*--target "\$target"/);
+  // Each leg checks the app and every bundled helper against its own architecture.
+  assert.ok(
+    leg.includes(
+      'exe="$app/Contents/MacOS/$(/usr/libexec/PlistBuddy -c \'Print :CFBundleExecutable\' "$app/Contents/Info.plist")"',
+    ),
+  );
+  assert.ok(leg.includes("for tool in goose-acp buzz-agent-command buzz; do"));
+  for (const binary of ["$exe", "$bin"])
     assert.ok(
-      verification.run.includes(
-        `test "$(lipo -archs "${binary}")" = "$LIPO_ARCH"`,
-      ),
+      leg.includes(`test "$(lipo -archs "${binary}")" = "$lipo"`),
       binary,
     );
-  assert.doesNotMatch(verification.run, /arm64|x86_64/);
-  const macos = jobs.build.steps.at(-1).with.name;
+  assert.doesNotMatch(leg, /arm64|x86_64/);
+  // Each leg stages its own directory under the asset names the signer expects.
+  assert.ok(leg.includes('local out="release-assets/macos-$arch"'));
+  for (const asset of [
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: shell text from the workflow, not evaluated.
+    '"$out/Colmenis_${VERSION}_${arch}.dmg"',
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: shell text from the workflow, not evaluated.
+    'archive="$PWD/$out/Colmenis_${VERSION}_${arch}.app.tar.gz"',
+  ])
+    assert.ok(leg.includes(asset), asset);
+  const uploads = jobs.build.steps.filter((step) =>
+    step.uses?.startsWith("actions/upload-artifact@"),
+  );
+  assert.deepEqual(
+    uploads.map(({ with: w }) => [w.name, w.path, w["if-no-files-found"]]),
+    [
+      ["macos-aarch64", "release-assets/macos-aarch64/", "error"],
+      ["macos-x64", "release-assets/macos-x64/", "error"],
+    ],
+  );
   assert.deepEqual(
     downloads.map((step) => step.with.name),
     [
-      ...jobs.build.strategy.matrix.include.map(({ arch }) =>
-        macos.replace(/\$\{\{ matrix\.arch \}\}/, arch),
-      ),
-      ...[jobs.windows, jobs.linux, jobs.updater_signatures].map(
-        (job) => job.steps.at(-1).with.name,
-      ),
+      ...uploads.map((step) => step.with.name),
+      ...[jobs.windows, jobs.linux].map((job) => job.steps.at(-1).with.name),
     ],
   );
+  assert.deepEqual(
+    jobs.publish.steps
+      .filter((step) => step.uses?.startsWith("actions/download-artifact@"))
+      .map((step) => step.with.name),
+    [signer.steps.at(-1).with.name],
+  );
   const publication = jobs.publish.steps.at(-1).run;
-  assert.match(
-    publication,
-    /gh release create "v\$VERSION" release-assets\/\*/,
-  );
-  assert.match(
-    publication,
-    /--target "\$SOURCE_SHA" --prerelease --latest=false/,
-  );
+  assert.match(publication, /tag="colmenis-v\$VERSION"/);
+  assert.match(publication, /gh release create "\$tag" release-assets\/\*/);
+  assert.match(publication, /--verify-tag --prerelease --latest=false/);
+  assert.match(publication, /--verify-tag --latest /);
+  assert.doesNotMatch(publication, /--target/);
 
-  assert.match(workflow.jobs.build.if, /!inputs\.candidates/);
-  assert.deepEqual(workflow.jobs.publish.needs, [
-    "build",
-    "windows",
-    "linux",
-    "updater_signatures",
-  ]);
-  assert.equal(
-    workflow.jobs.publish.if,
-    undefined,
-    "default success dependency must skip publisher when macOS is skipped",
-  );
+  // Publication needs every platform through the signer and, with no status
+  // function in its condition, is skipped whenever one of them is.
+  assert.deepEqual(jobs.publish.needs, ["build", "updater_signatures"]);
+  assert.equal(jobs.publish.if, `\${{ !inputs.candidates }}`);
+  assert.equal(selected(jobs.publish, { candidates: true }), false);
   for (const platform of ["windows", "linux"]) {
     const job = workflow.jobs[platform];
-    assert.equal(
-      selected(job, { candidates: true }, "refs/heads/feature"),
-      true,
-    );
     assert.equal(job.permissions, undefined);
     assert.ok(
       job.steps.some((step) =>
         step.uses?.startsWith("actions/upload-artifact@"),
       ),
     );
-    assert.ok(!JSON.stringify(job).includes("secrets."));
   }
+  assert.deepEqual(jobs.build.permissions, { contents: "read" });
 });
 
 test("Huddle release provisioning passes microphone entitlements to the actual signer and installs Opus", () => {
   const workflow = parse(read(".github/workflows/desktop-build.yml"));
-  const signer = workflow.jobs.build.steps.find((step) =>
-    step.uses?.startsWith("block/apple-codesign-action@"),
-  );
-  assert.equal(
-    signer.with["entitlements-plist-path"],
-    "src-tauri/entitlements.plist",
-  );
+  // Tauri is the macOS signer (ad hoc); it applies bundle.macOS.entitlements.
+  const config = JSON.parse(read("src-tauri/tauri.conf.json"));
+  const entitlements = `src-tauri/${config.bundle.macOS.entitlements}`;
+  assert.equal(entitlements, "src-tauri/entitlements.plist");
   assert.match(
-    read(signer.with["entitlements-plist-path"]),
+    read(entitlements),
     /<key>com.apple.security.device.audio-input<\/key>\s*<true\/>/,
   );
-  const verification = workflow.jobs.build.steps.find(
-    (step) => step.name === "Verify release DMG",
+  const build = workflow.jobs.build.steps.find(
+    (step) => step.name === "Build, verify and stage each architecture",
   ).run;
-  assert.match(verification, /SIGNED_DMG/);
-  assert.match(verification, /codesign --display --entitlements/);
-  assert.match(verification, /Print :com.apple.security.device.audio-input/);
+  assert.match(build, /pnpm tauri build /);
+  assert.match(build, /"signingIdentity":"-"/);
+  assert.doesNotMatch(build, /entitlements/);
+  assert.ok(
+    workflow.jobs.build.steps.every(
+      (step) => !step.uses?.startsWith("block/apple-codesign-action@"),
+    ),
+  );
+  // The same step mounts each DMG and verifies the app it ships.
+  assert.match(build, /hdiutil attach "\$dmg"/);
+  assert.match(build, /codesign --verify --deep --strict/);
+  assert.match(build, /Print :NSMicrophoneUsageDescription/);
   const dependencies = workflow.jobs.linux.steps.find(
     (step) => step.name === "Install build and packaging dependencies",
   ).run;

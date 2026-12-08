@@ -1,15 +1,15 @@
 name: Desktop stable release
 run-name: Publish ${{ github.ref_name }}
 
-# Publishes a stable (vX.Y.Z, marked Latest) or beta (vX.Y.Z-beta.N, a
-# prerelease) GitHub release from its protected tag. Serving a stable release
-# to installed apps is a separate step: desktop-stable-feed.yml.
+# Publishes a stable (colmenis-vX.Y.Z, marked Latest) or beta
+# (colmenis-vX.Y.Z-beta.N, a prerelease) GitHub release from its protected tag.
+# Serving a release to installed apps is a separate step: desktop-stable-feed.yml.
+# Upstream v* tags never trigger this, so a Block tag pushed by mistake cannot
+# start a Colmenis release.
 on:
   push:
     tags:
-      - "v[0-9]*"
-      # Previews' own tags; release.yml creates them and they never trigger this.
-      - "!v*-preview.*"
+      - "colmenis-v[0-9]*"
 
 permissions:
   contents: read
@@ -20,7 +20,7 @@ concurrency:
 
 jobs:
   source:
-    if: github.repository == 'block/buzz-app'
+    if: github.repository == 'aigentis-global-services/buzz-app'
     name: Verify release tag
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -36,19 +36,21 @@ jobs:
           SOURCE_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
-          [[ "$TAG" =~ ^v((0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-beta\.[1-9][0-9]*)?)$ ]] ||
-            { echo "::error::$TAG is not a release tag (vX.Y.Z or vX.Y.Z-beta.N)"; exit 1; }
+          [[ "$TAG" =~ ^colmenis-v((0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-beta\.[1-9][0-9]*)?)$ ]] ||
+            { echo "::error::$TAG is not a release tag (colmenis-vX.Y.Z or colmenis-vX.Y.Z-beta.N)"; exit 1; }
           version="${BASH_REMATCH[1]}"
           # Anyone with write access can push an unprotected tag, so publish only
-          # while an active ruleset restricts v* tags (previews' own excepted).
+          # while an active ruleset restricts colmenis-v* tags.
           protected=''
           for id in $(gh api "repos/$GH_REPO/rulesets" --jq '.[] | select(.target == "tag" and .enforcement == "active") | .id'); do
             protected+=$(gh api "repos/$GH_REPO/rulesets/$id" --jq '
-              select((.conditions.ref_name.include | index("refs/tags/v*")) != null
-                and (.conditions.ref_name.exclude - ["refs/tags/v*-preview.*"]) == []
+              select((.conditions.ref_name.include | index("refs/tags/colmenis-v*")) != null
+                and (.conditions.ref_name.exclude // []) == []
+                and .current_user_can_bypass == "never"
+                and ((.bypass_actors // []) - [{"actor_id": 5, "actor_type": "RepositoryRole", "bypass_mode": "always"}]) == []
                 and ([.rules[].type] | sort) == ["creation", "deletion", "non_fast_forward", "update"]) | .id')
           done
-          [[ -n "$protected" ]] || { echo '::error::No active tag ruleset restricts creation, update and deletion of refs/tags/v*'; exit 1; }
+          [[ -n "$protected" ]] || { echo '::error::No active tag ruleset restricts creation, update and deletion of refs/tags/colmenis-v*'; exit 1; }
           # The tag must point at the commit this run builds.
           tagged=$(gh api "repos/$GH_REPO/commits/refs/tags/$TAG" --jq .sha)
           [[ "$tagged" == "$SOURCE_SHA" ]] || { echo "::error::$TAG is at $tagged, not $SOURCE_SHA"; exit 1; }
@@ -61,8 +63,8 @@ jobs:
     needs: source
     uses: ./.github/workflows/desktop-build.yml
     permissions:
+      actions: read
       contents: write
       id-token: write
-    secrets: inherit
     with:
       release_version: ${{ needs.source.outputs.version }}

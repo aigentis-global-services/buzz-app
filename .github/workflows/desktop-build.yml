@@ -1,21 +1,27 @@
 name: Desktop build
 
 # Builds, verifies and publishes every desktop platform for its callers:
-# release.yml (previews and Windows/Linux candidates) and desktop-stable.yml
-# (stable and beta tags). Callers choose the source ref; this checks it.
+# desktop-stable.yml (colmenis-v stable and beta tags) and desktop-candidates.yml
+# (unpublished candidates). Callers choose the source ref; this checks it.
+#
+# Colmenis fork (REQ-004): no Apple Developer ID or Windows code-signing
+# certificate yet, so macOS apps are ad-hoc signed and not notarized and the
+# Windows installer is unsigned. The Tauri updater key lives in AWS Secrets
+# Manager and is read only by updater_signatures, through GitHub OIDC, in the
+# colmenis-desktop-release environment.
 on:
   workflow_call:
     inputs:
       candidates:
-        description: Build Windows/Linux candidates only (no publishing or macOS signing)
+        description: Build unpublished candidates for every platform (no updater, no publishing)
         type: boolean
         default: false
       release_version:
-        description: Stable or beta version (X.Y.Z or X.Y.Z-beta.N) built from its v tag; empty builds a preview from main
+        description: Stable or beta version (X.Y.Z or X.Y.Z-beta.N) built from its colmenis-v tag; empty builds a candidate
         type: string
         default: ""
       preview_version:
-        description: Preview version (X.Y.Z-preview.N) for every platform; required without release_version
+        description: Candidate version (X.Y.Z-preview.N) for every platform; required without release_version
         type: string
         default: ""
     outputs:
@@ -33,34 +39,34 @@ env:
   BUZZ_NSEC_BACKUP_SERVICE_URL: ${{ !vars.BUZZ_BUILD_FEDERATED_IDENTITY_CONFIG && 'https://builderlab.colmenis.ai/api/goose' || '' }}
   BUZZ_NSEC_BACKUP_NAMESPACE: ${{ !vars.BUZZ_BUILD_FEDERATED_IDENTITY_CONFIG && 'backup/bb-public/production' || '' }}
   # Public verification inputs; the native build and plugins.updater must match.
-  # Candidate-only runs build without the updater. Stable and beta builds check
-  # the stable feed, previews the preview feed; both trust the same key.
-  BUZZ_UPDATER_PUBLIC_KEY: ${{ !inputs.candidates && 'dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDJDQjQ2RDZFMUEwOERFMTEKUldRUjNnZ2FibTIwTE10QkVaMzFyYkZlY0R4ajhmbFBjdncvNVRCYnNpSm9kaFNBaHQzemZlZHkK' || '' }}
-  BUZZ_UPDATER_ENDPOINT: ${{ !inputs.candidates && (inputs.release_version && 'https://github.com/block/buzz-app/releases/download/stable-feed/latest.json' || 'https://github.com/block/buzz-app/releases/download/preview-feed/latest.json') || '' }}
+  # Candidate runs build without the updater (build.rs disables it unless both
+  # are set). Stable builds check the stable feed, betas the preview feed; both
+  # trust the Colmenis updater key, whose public half is the repository
+  # variable COLMENIS_UPDATER_PUBLIC_KEY (minisign, base64 as tauri signer prints it).
+  BUZZ_UPDATER_PUBLIC_KEY: ${{ !inputs.candidates && vars.COLMENIS_UPDATER_PUBLIC_KEY || '' }}
+  # The endpoint is baked into every install and cannot be re-pointed, so it is
+  # a host aiGentis owns (S3 + CloudFront), never a repository URL.
+  BUZZ_UPDATER_ENDPOINT: ${{ !inputs.candidates && (contains(inputs.release_version, '-') && 'https://updates.colmenis.ai/desktop/preview/latest.json' || 'https://updates.colmenis.ai/desktop/stable/latest.json') || '' }}
   # Read by scripts/candidate-version.mjs; an empty RELEASE_VERSION selects PREVIEW_VERSION.
   RELEASE_VERSION: ${{ inputs.release_version }}
   PREVIEW_VERSION: ${{ inputs.preview_version }}
 
 jobs:
+  # One runner builds Apple Silicon, then Intel: hosted macOS capacity grants a
+  # single runner far more reliably than two at once (same as desktop-dev-build).
   build:
-    if: github.repository == 'block/buzz-app' && !inputs.candidates
-    name: Build, sign, and notarize (${{ matrix.arch }})
+    if: github.repository == 'aigentis-global-services/buzz-app'
+    name: Build and ad-hoc sign macOS (aarch64 + x64)
     runs-on: macos-latest
-    strategy:
-      matrix:
-        include:
-          - { target: aarch64-apple-darwin, arch: aarch64, lipo: arm64 }
-          - { target: x86_64-apple-darwin, arch: x64, lipo: x86_64 }
-    timeout-minutes: 120
+    # Two sequential release builds; each took up to ~75 minutes alone.
+    timeout-minutes: 180
     permissions:
       contents: read
-      id-token: write
     outputs:
       version: ${{ steps.version.outputs.version }}
     env:
       CI: "true"
       CARGO_TERM_COLOR: always
-      TARGET: ${{ matrix.target }}
     steps:
       # Unset builds trust only the built-in sign-in server and an empty value
       # opts out, so add the repository's servers only when it names some.
@@ -74,20 +80,17 @@ jobs:
           delimiter="FI_${RANDOM}${RANDOM}${RANDOM}"
           [[ "$SERVERS" != *"$delimiter"* ]]
           printf 'BUZZ_BUILD_FEDERATED_IDENTITY_CONFIG<<%s\n%s\n%s\n' "$delimiter" "$SERVERS" "$delimiter" >> "$GITHUB_ENV"
-      - name: Require the release source and signing configuration
+      - name: Require the release source and updater configuration
         env:
           SOURCE_REF: ${{ github.ref }}
-          SIGNING_ROLE: ${{ secrets.OSX_CODESIGN_ROLE }}
-          SIGNING_BUCKET: ${{ secrets.CODESIGN_S3_BUCKET }}
-          UPDATER_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          UPDATER_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          CANDIDATES: ${{ inputs.candidates }}
         run: |
-          # Previews build main; stable and beta releases build their own tag.
-          expected=refs/heads/main
-          [[ -z "$RELEASE_VERSION" ]] || expected="refs/tags/v$RELEASE_VERSION"
-          test "$SOURCE_REF" = "$expected" || { echo "::error::This release must run from $expected"; exit 1; }
-          test -n "$SIGNING_ROLE" && test -n "$SIGNING_BUCKET" || { echo '::error::Set OSX_CODESIGN_ROLE and CODESIGN_S3_BUCKET'; exit 1; }
-          test -n "$UPDATER_KEY" && test -n "$UPDATER_PASSWORD" || { echo '::error::Set TAURI_SIGNING_PRIVATE_KEY and TAURI_SIGNING_PRIVATE_KEY_PASSWORD'; exit 1; }
+          # Releases build their own colmenis-v tag; candidates build any ref.
+          if [[ "$CANDIDATES" != true ]]; then
+            expected="refs/tags/colmenis-v$RELEASE_VERSION"
+            test "$SOURCE_REF" = "$expected" || { echo "::error::This release must run from $expected"; exit 1; }
+            test -n "$BUZZ_UPDATER_PUBLIC_KEY" || { echo '::error::Set the COLMENIS_UPDATER_PUBLIC_KEY repository variable'; exit 1; }
+          fi
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -97,16 +100,15 @@ jobs:
       # only the runner's (Apple Silicon) standard library. Add the Intel one to
       # that toolchain and keep nested builds on it.
       - name: Select pinned Rust with the Intel standard library
-        if: matrix.arch == 'x64'
         run: |
           version=$(rustc --version | cut -d' ' -f2)
-          rustup toolchain install "$version" --profile minimal --target "$TARGET"
+          rustup toolchain install "$version" --profile minimal --target x86_64-apple-darwin
           echo "RUSTUP_TOOLCHAIN=$version" >> "$GITHUB_ENV"
           echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
-      # Previews from main save; stable and beta tags only restore main's cache.
+      # Release tags and candidates only restore main's cache.
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
         with:
-          key: macos-prerelease-${{ matrix.arch }}
+          key: macos-prerelease
           cache-all-crates: true
           save-if: ${{ github.ref == 'refs/heads/main' }}
 
@@ -114,111 +116,106 @@ jobs:
         id: version
         run: node scripts/candidate-version.mjs
 
-      - name: Build unsigned app and DMG
+      # No Apple Developer ID yet: sign ad hoc ("-") so the bundle is sealed and
+      # runs on Apple Silicon, but it is neither Developer ID signed nor notarized.
+      # Each architecture is built, verified and staged before the next starts;
+      # any failure fails the job, because a release needs both.
+      - name: Build, verify and stage each architecture
         env:
           TAURI_BUNDLER_DMG_IGNORE_CI: "true"
-        run: |
-          # Fail fast if the selected Rust lacks this target's standard library.
-          test -d "$(rustc --print target-libdir --target "$TARGET")" || { echo "::error::Rust has no $TARGET standard library"; exit 1; }
-          rm -rf "target/$TARGET/release/bundle"
-          pnpm tauri build --ci --no-sign --bundles dmg --target "$TARGET" --config "$RUNNER_TEMP/candidate.json" -- --locked
-
-      - name: Locate unsigned DMG
-        id: unsigned
-        run: |
-          shopt -s nullglob
-          dmgs=("target/$TARGET/release/bundle/dmg/"*.dmg)
-          test "${#dmgs[@]}" -eq 1 || { echo '::error::Expected exactly one DMG'; exit 1; }
-          echo "path=${dmgs[0]}" >> "$GITHUB_OUTPUT"
-
-      - name: Sign and notarize
-        id: codesign
-        uses: block/apple-codesign-action@679535d1ab7c5a7c18e6f9afcba3464512cc3dde # v1.1.0
-        with:
-          osx-codesign-role: ${{ secrets.OSX_CODESIGN_ROLE }}
-          codesign-s3-bucket: ${{ secrets.CODESIGN_S3_BUCKET }}
-          unsigned-artifact-path: ${{ steps.unsigned.outputs.path }}
-          entitlements-plist-path: src-tauri/entitlements.plist
-          artifact-name: buzz-app-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.lipo }}
-
-      - name: Verify release DMG
-        env:
-          SIGNED_DMG: ${{ steps.codesign.outputs.signed-dmg-path }}
-          LIPO_ARCH: ${{ matrix.lipo }}
-        run: |
-          app_dir=$(mktemp -d "$RUNNER_TEMP/verify-release.XXXXXX")
-          hdiutil attach "$SIGNED_DMG" -readonly -nobrowse -mountpoint "$app_dir" >/dev/null
-          trap 'hdiutil detach "$app_dir" >/dev/null' EXIT
-          app="$app_dir/Colmenis.app"
-          codesign --verify --deep --strict --verbose=2 \
-            -R '=anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.6] exists and certificate leaf[field.1.2.840.113635.100.6.1.13] exists and certificate leaf[subject.OU] = EYF346PHUG' "$app"
-          spctl --assess --type execute --verbose=4 "$app"
-          xcrun stapler validate "$app"
-          test "$(lipo -archs "$app/Contents/MacOS/Colmenis")" = "$LIPO_ARCH" || { echo "::error::Colmenis is not $LIPO_ARCH"; exit 1; }
-          # Promotion inspects only the Apple Silicon executable, so check each leg here.
-          for value in "$BUZZ_UPDATER_PUBLIC_KEY" "$BUZZ_UPDATER_ENDPOINT"; do
-            grep -aqF "$value" "$app/Contents/MacOS/Colmenis" || { echo '::error::Colmenis does not embed the updater configuration'; exit 1; }
-          done
-          test -n "$(/usr/libexec/PlistBuddy -c 'Print :NSMicrophoneUsageDescription' "$app/Contents/Info.plist")"
-          codesign --display --entitlements :- "$app" > "$RUNNER_TEMP/signed-entitlements.plist"
-          test "$(/usr/libexec/PlistBuddy -c 'Print :com.apple.security.device.audio-input' "$RUNNER_TEMP/signed-entitlements.plist")" = true || { echo '::error::Signed app is missing microphone entitlement'; exit 1; }
-          test "$(/usr/libexec/PlistBuddy -c 'Print :com.apple.security.cs.disable-library-validation' "$RUNNER_TEMP/signed-entitlements.plist")" = true || { echo '::error::Signed app is missing library-validation exemption needed for MeshLLM runtimes'; exit 1; }
-          goose="$app/Contents/Resources/bin/goose-acp"
-          test -x "$goose" || { echo '::error::Signed app is missing goose-acp'; exit 1; }
-          test "$(lipo -archs "$goose")" = "$LIPO_ARCH" || { echo "::error::goose-acp is not $LIPO_ARCH"; exit 1; }
-          codesign --verify --strict --verbose=2 \
-            -R '=anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.6] exists and certificate leaf[field.1.2.840.113635.100.6.1.13] exists and certificate leaf[subject.OU] = EYF346PHUG' "$goose"
-          command="$app/Contents/Resources/bin/buzz-agent-command"
-          test -x "$command" || { echo '::error::Signed app is missing buzz-agent-command'; exit 1; }
-          test "$(lipo -archs "$command")" = "$LIPO_ARCH" || { echo "::error::buzz-agent-command is not $LIPO_ARCH"; exit 1; }
-          codesign --verify --strict --verbose=2 \
-            -R '=anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.6] exists and certificate leaf[subject.OU] = EYF346PHUG' "$command"
-          cli="$app/Contents/Resources/bin/buzz"
-          test -x "$cli" || { echo '::error::Signed app is missing buzz'; exit 1; }
-          test "$(lipo -archs "$cli")" = "$LIPO_ARCH" || { echo "::error::buzz is not $LIPO_ARCH"; exit 1; }
-          codesign --verify --strict --verbose=2 \
-            -R '=anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.6] exists and certificate leaf[field.1.2.840.113635.100.6.1.13] exists and certificate leaf[subject.OU] = EYF346PHUG' "$cli"
-          codesign --display --verbose=2 "$cli" 2>&1 | grep 'flags=.*runtime' > /dev/null || { echo '::error::buzz lacks the hardened runtime'; exit 1; }
-          "$cli" --help > /dev/null || { echo '::error::Signed buzz does not run'; exit 1; }
-
-      - name: Stage release assets and checksums
-        env:
-          SIGNED_DMG: ${{ steps.codesign.outputs.signed-dmg-path }}
           VERSION: ${{ steps.version.outputs.version }}
-          ARCH: ${{ matrix.arch }}
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          CANDIDATES: ${{ inputs.candidates }}
         run: |
           set -euo pipefail
-          mkdir release-assets
-          cp "$SIGNED_DMG" "release-assets/Colmenis_${VERSION}_${ARCH}.dmg"
+          echo '{"bundle":{"macOS":{"signingIdentity":"-"}}}' > "$RUNNER_TEMP/adhoc-signing.json"
+          build_leg() {
+            local target=$1 arch=$2 lipo=$3
+            echo "::group::Build $target"
+            # Fail fast if the selected Rust lacks this target's standard library.
+            test -d "$(rustc --print target-libdir --target "$target")" || { echo "::error::Rust has no $target standard library"; exit 1; }
+            rm -rf "target/$target/release/bundle"
+            pnpm tauri build --ci --bundles app,dmg --target "$target" \
+              --config "$RUNNER_TEMP/candidate.json" --config "$RUNNER_TEMP/adhoc-signing.json" -- --locked
+            echo "::endgroup::"
 
-          # Package the verified, Apple-signed and stapled app from the release DMG.
-          app_dir=$(mktemp -d "$RUNNER_TEMP/updater-app.XXXXXX")
-          hdiutil attach "$SIGNED_DMG" -readonly -nobrowse -mountpoint "$app_dir" >/dev/null
-          trap 'hdiutil detach "$app_dir" >/dev/null' EXIT
-          app="$app_dir/Colmenis.app"
-          test -d "$app" || { echo '::error::Signed DMG contains no app'; exit 1; }
-          archive="$PWD/release-assets/Colmenis_${VERSION}_${ARCH}.app.tar.gz"
-          # ditto copies the complete signed bundle (including symlinks and metadata).
-          staged_app=$(mktemp -d "$RUNNER_TEMP/updater-staging.XXXXXX")
-          ditto "$app" "$staged_app/Colmenis.app"
-          codesign --verify --deep --strict "$staged_app/Colmenis.app"
-          (cd "$staged_app" && COPYFILE_DISABLE=1 tar -czf "$archive" 'Colmenis.app')
-          pnpm tauri signer sign "$archive"
-          test -s "$archive" && test -s "$archive.sig" || { echo '::error::Updater signing failed'; exit 1; }
-          (cd release-assets && shasum -a 256 ./*.dmg ./*.tar.gz > SHA256SUMS)
+            shopt -s nullglob
+            local dmgs=("target/$target/release/bundle/dmg/"*.dmg)
+            shopt -u nullglob
+            test "${#dmgs[@]}" -eq 1 || { echo "::error::Expected exactly one $arch DMG"; exit 1; }
+            local dmg="${dmgs[0]}"
 
+            # Verify the DMG contents and record the Gatekeeper assessment.
+            local app_dir
+            app_dir=$(mktemp -d "$RUNNER_TEMP/verify-release.XXXXXX")
+            hdiutil attach "$dmg" -readonly -nobrowse -mountpoint "$app_dir" >/dev/null
+            local apps=("$app_dir"/*.app)
+            test "${#apps[@]}" -eq 1 || { echo "::error::Expected exactly one app in the $arch DMG"; exit 1; }
+            local app="${apps[0]}" app_name
+            app_name=$(basename "$app")
+            local exe
+            exe="$app/Contents/MacOS/$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")"
+            codesign --verify --deep --strict --verbose=2 "$app"
+            [[ "$(codesign --display --verbose=2 "$app" 2>&1)" == *Signature=adhoc* ]] || { echo "::error::The $arch app is not ad-hoc signed"; exit 1; }
+            test "$(lipo -archs "$exe")" = "$lipo" || { echo "::error::The $arch app executable is not $lipo"; exit 1; }
+            if [[ "$CANDIDATES" != true ]]; then
+              # Promotion inspects only the Apple Silicon executable, so check each leg here.
+              for value in "$BUZZ_UPDATER_PUBLIC_KEY" "$BUZZ_UPDATER_ENDPOINT"; do
+                grep -aqF "$value" "$exe" || { echo "::error::The $arch app does not embed the updater configuration"; exit 1; }
+              done
+            fi
+            test -n "$(/usr/libexec/PlistBuddy -c 'Print :NSMicrophoneUsageDescription' "$app/Contents/Info.plist")"
+            local tool bin
+            for tool in goose-acp buzz-agent-command buzz; do
+              bin="$app/Contents/Resources/bin/$tool"
+              test -x "$bin" || { echo "::error::The $arch app is missing $tool"; exit 1; }
+              test "$(lipo -archs "$bin")" = "$lipo" || { echo "::error::$tool is not $lipo"; exit 1; }
+            done
+            # The runner is Apple Silicon; Rosetta runs the Intel CLI.
+            "$app/Contents/Resources/bin/buzz" --help > /dev/null || { echo "::error::The $arch buzz does not run"; exit 1; }
+            # Evidence for the Developer ID decision: Gatekeeper rejects ad-hoc apps.
+            {
+              echo "### Gatekeeper assessment (${lipo})"
+              echo '```'
+              spctl --assess --type execute --verbose=4 "$app" 2>&1 || true
+              codesign --display --verbose=2 "$app" 2>&1 | grep -E '^(Signature|Authority|TeamIdentifier|Format)' || true
+              echo '```'
+            } | tee -a "$GITHUB_STEP_SUMMARY"
+
+            # Stage the DMG and the unsigned updater archive; updater_signatures signs it.
+            local out="release-assets/macos-$arch"
+            mkdir -p "$out"
+            cp "$dmg" "$out/Colmenis_${VERSION}_${arch}.dmg"
+            local archive="$PWD/$out/Colmenis_${VERSION}_${arch}.app.tar.gz" staged_app
+            # ditto copies the complete signed bundle (including symlinks and metadata).
+            staged_app=$(mktemp -d "$RUNNER_TEMP/updater-staging.XXXXXX")
+            ditto "$app" "$staged_app/$app_name"
+            hdiutil detach "$app_dir" >/dev/null
+            codesign --verify --deep --strict "$staged_app/$app_name"
+            (cd "$staged_app" && COPYFILE_DISABLE=1 tar -czf "$archive" "$app_name")
+            printf '%s\n' "$GITHUB_SHA" > "$out/SOURCE_COMMIT"
+            (cd "$out" && shasum -a 256 ./*.dmg ./*.tar.gz > SHA256SUMS)
+          }
+          build_leg aarch64-apple-darwin aarch64 arm64
+          build_leg x86_64-apple-darwin x64 x86_64
+
+      # Artifact names are unchanged, so updater_signatures and publish need no edit.
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: signed-macos-${{ matrix.arch }}
-          path: release-assets/
+          name: macos-aarch64
+          path: release-assets/macos-aarch64/
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: macos-x64
+          path: release-assets/macos-x64/
           if-no-files-found: error
           retention-days: 7
 
   publish:
     name: Publish GitHub release
-    needs: [build, windows, linux, updater_signatures]
+    needs: [build, updater_signatures]
+    if: ${{ !inputs.candidates }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -226,48 +223,24 @@ jobs:
     steps:
       - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         with:
-          name: signed-macos-aarch64
-          path: build-assets/macos-aarch64
-      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
-        with:
-          name: signed-macos-x64
-          path: build-assets/macos-x64
-      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
-        with:
-          name: windows-x64-candidate
-          path: build-assets/windows
-      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
-        with:
-          name: linux-x64-candidates
-          path: build-assets/linux
-      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
-        with:
-          name: windows-linux-updater-signatures
-          path: build-assets/signatures
-      - name: Verify and assemble release assets
+          name: signed-release-assets
+          path: release-assets
+      - name: Verify release assets
         env:
           VERSION: ${{ needs.build.outputs.version }}
           SOURCE_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
-          for platform in macos-aarch64 macos-x64 windows linux; do
-            (cd "build-assets/$platform" && sha256sum --check SHA256SUMS)
-          done
+          cd release-assets
+          sha256sum --check SHA256SUMS
+          test "$(cat SOURCE_COMMIT)" = "$SOURCE_SHA" || { echo '::error::Assets were built from another commit'; exit 1; }
           # Exact names also reject artifacts built as a different version.
-          mkdir release-assets
-          for arch in aarch64 x64; do
-            for asset in dmg app.tar.gz app.tar.gz.sig; do
-              cp "build-assets/macos-$arch/Colmenis_${VERSION}_$arch.$asset" release-assets/
-            done
+          for asset in aarch64.dmg x64.dmg aarch64.app.tar.gz x64.app.tar.gz x64_unsigned.exe amd64.deb x86_64.AppImage; do
+            test -s "Colmenis_${VERSION}_$asset" || { echo "::error::Missing Colmenis_${VERSION}_$asset"; exit 1; }
           done
-          cp "build-assets/windows/Colmenis_${VERSION}_x64_unsigned.exe" release-assets/
-          cp "build-assets/linux/Colmenis_${VERSION}_amd64.deb" release-assets/
-          cp "build-assets/linux/Colmenis_${VERSION}_x86_64.AppImage" release-assets/
-          for installer in x64_unsigned.exe amd64.deb x86_64.AppImage; do
-            cp "build-assets/signatures/Colmenis_${VERSION}_${installer}.sig" release-assets/
+          for asset in aarch64.app.tar.gz x64.app.tar.gz x64_unsigned.exe amd64.deb x86_64.AppImage; do
+            test -s "Colmenis_${VERSION}_$asset.sig" || { echo "::error::Missing updater signature for $asset"; exit 1; }
           done
-          printf '%s\n' "$SOURCE_SHA" > release-assets/SOURCE_COMMIT
-          (cd release-assets && sha256sum ./Colmenis_* > SHA256SUMS)
       - name: Publish desktop release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -275,40 +248,37 @@ jobs:
           SOURCE_SHA: ${{ github.sha }}
           VERSION: ${{ needs.build.outputs.version }}
         run: |
-          platforms='Includes Apple Silicon and Intel macOS (signed and notarized), Windows x64 (unsigned NSIS installer), and Linux x64 (Ubuntu 24.04 deb and AppImage).'
-          # Previews create their tag at the built commit. Stable and beta
-          # releases publish on their existing protected tag and never create one.
+          tag="colmenis-v$VERSION"
+          platforms='Includes Apple Silicon and Intel macOS (ad-hoc signed, not notarized), Windows x64 (unsigned NSIS installer), and Linux x64 (Ubuntu 24.04 deb and AppImage).'
+          # Releases publish on their existing protected tag and never create one.
           case "$VERSION" in
-            *-preview.*)
-              options=(--target "$SOURCE_SHA" --prerelease --latest=false --title "Colmenis $VERSION (desktop preview)")
-              notes="Desktop preview from commit $SOURCE_SHA, built by Actions run $GITHUB_RUN_ID. $platforms Windows/Linux still require desktop acceptance. Updater-enabled installs update from the preview feed." ;;
             *-beta.*)
               options=(--verify-tag --prerelease --latest=false --title "Colmenis $VERSION (beta)")
-              notes="Desktop beta from commit $SOURCE_SHA, built by Actions run $GITHUB_RUN_ID. $platforms Betas are never served on the stable feed; installs update to the next promoted stable release." ;;
+              notes="Colmenis desktop beta from commit $SOURCE_SHA, built by Actions run $GITHUB_RUN_ID. $platforms Installs update once it is promoted to the preview feed on updates.colmenis.ai." ;;
             *)
               options=(--verify-tag --latest --title "Colmenis $VERSION")
-              notes="Colmenis desktop $VERSION from commit $SOURCE_SHA, built by Actions run $GITHUB_RUN_ID. $platforms Updater-enabled installs update from the stable feed once a release is promoted to it." ;;
+              notes="Colmenis desktop $VERSION from commit $SOURCE_SHA, built by Actions run $GITHUB_RUN_ID. $platforms Installs update once it is promoted to the stable feed on updates.colmenis.ai." ;;
           esac
           # GitHub can fail one call of several (500 publishing the uploaded
           # draft). Delete a draft a failed try left, then try again. A
-          # published v$VERSION may be an earlier attempt's, already in a
+          # published release may be an earlier attempt's, already in a
           # feed, so it is never deleted. Deleting a draft keeps its tag.
           for try in 1 2 3; do
-            gh release create "v$VERSION" release-assets/* "${options[@]}" --notes "$notes" &&
+            gh release create "$tag" release-assets/* "${options[@]}" --notes "$notes" &&
               exit 0
             test "$try" -lt 3 || exit 1
-            draft=$(gh release view "v$VERSION" --json isDraft --jq .isDraft) || draft=
+            draft=$(gh release view "$tag" --json isDraft --jq .isDraft) || draft=
             case "$draft" in
-              true) gh release delete "v$VERSION" --yes || true ;;
+              true) gh release delete "$tag" --yes || true ;;
               false)
-                echo "::error::v$VERSION is already published; leaving it in place."
+                echo "::error::$tag is already published; leaving it in place."
                 exit 1 ;;
             esac
             sleep $((try * 15))
           done
 
   windows:
-    if: github.repository == 'block/buzz-app'
+    if: github.repository == 'aigentis-global-services/buzz-app'
     name: Windows x64 installer (unsigned)
     runs-on: windows-2025
     timeout-minutes: 120
@@ -409,7 +379,7 @@ jobs:
           retention-days: 7
 
   linux:
-    if: github.repository == 'block/buzz-app'
+    if: github.repository == 'aigentis-global-services/buzz-app'
     name: Linux x64 installers
     runs-on: ubuntu-latest
     # Shipped old-Buzz recipe, without its mesh/Kubernetes/updater dependencies.
@@ -513,19 +483,61 @@ jobs:
           retention-days: 7
 
   updater_signatures:
-    # Installer jobs never receive the signing key; sign their verified bytes here.
+    # The only job that reads the updater key and the only one with
+    # id-token: write. Build jobs never receive it; this signs their verified bytes.
     if: >-
-      github.repository == 'block/buzz-app' && !inputs.candidates &&
-      github.ref == (inputs.release_version && format('refs/tags/v{0}', inputs.release_version) || 'refs/heads/main')
-    name: Sign Windows and Linux updater installers
-    needs: [windows, linux]
+      github.repository == 'aigentis-global-services/buzz-app' && !inputs.candidates &&
+      github.ref == format('refs/tags/colmenis-v{0}', inputs.release_version)
+    name: Sign updater artifacts
+    needs: [build, windows, linux]
     runs-on: ubuntu-latest
+    # Required reviewers approve every key read; the role trusts only this environment's OIDC subject.
+    environment: colmenis-desktop-release
     timeout-minutes: 15
+    permissions:
+      # Reads the environment's protection rules.
+      actions: read
+      contents: read
+      id-token: write
     steps:
+      # GitHub creates a missing environment without protection, so check it
+      # rather than trust that it was set up (REQ-004 security review).
+      - name: Require a protected release environment limited to colmenis-v tags
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          environment="repos/$GH_REPO/environments/colmenis-desktop-release"
+          protected=$(gh api "$environment" --jq '
+            ([.protection_rules[] | select(.type == "required_reviewers") | .reviewers | length] | add // 0) > 0
+            and ([.protection_rules[] | select(.type == "required_reviewers") | .prevent_self_review] | all)
+            and .can_admins_bypass == false
+            and .deployment_branch_policy.custom_branch_policies == true')
+          [[ "$protected" == true ]] ||
+            { echo '::error::colmenis-desktop-release needs required reviewers with prevent self-review, no admin bypass and a custom deployment policy'; exit 1; }
+          policies=$(gh api "$environment/deployment-branch-policies" --jq '[.branch_policies[] | "\(.type):\(.name)"] | sort | join(",")')
+          [[ "$policies" == "tag:colmenis-v*" ]] || { echo "::error::colmenis-desktop-release must deploy only from tag:colmenis-v*, not $policies"; exit 1; }
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup
+      # Only the pinned Tauri CLI runs next to the key: no project install.
+      - name: Install the pinned Tauri CLI only
+        run: |
+          set -euo pipefail
+          version=$(node -p 'require("./package.json").devDependencies["@tauri-apps/cli"] ?? require("./package.json").dependencies["@tauri-apps/cli"]')
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::@tauri-apps/cli must be pinned exactly, not $version"; exit 1; }
+          mkdir "$RUNNER_TEMP/tauri-cli"
+          npm install --prefix "$RUNNER_TEMP/tauri-cli" --no-save --ignore-scripts --no-audit --no-fund "@tauri-apps/cli@$version"
+          echo "$RUNNER_TEMP/tauri-cli/node_modules/.bin" >> "$GITHUB_PATH"
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: macos-aarch64
+          path: build-assets/macos-aarch64
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: macos-x64
+          path: build-assets/macos-x64
       - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         with:
           name: windows-x64-candidate
@@ -534,24 +546,52 @@ jobs:
         with:
           name: linux-x64-candidates
           path: build-assets/linux
-      - name: Sign verified installers
+      - name: Assemble verified assets
         env:
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          VERSION: ${{ needs.build.outputs.version }}
         run: |
           set -euo pipefail
-          for platform in windows linux; do
+          mkdir release-assets
+          for platform in macos-aarch64 macos-x64 windows linux; do
             (cd "build-assets/$platform" && sha256sum --check SHA256SUMS)
+            test "$(cat "build-assets/$platform/SOURCE_COMMIT")" = "$GITHUB_SHA" || { echo "::error::$platform was built from another commit"; exit 1; }
+            find "build-assets/$platform" -maxdepth 1 -name "Colmenis_${VERSION}_*" -exec cp {} release-assets/ \;
           done
-          mkdir signatures
-          for installer in build-assets/windows/*.exe build-assets/linux/*.deb build-assets/linux/*.AppImage; do
-            pnpm tauri signer sign "$installer"
-            test -s "$installer.sig" || { echo '::error::Updater signing failed'; exit 1; }
-            mv "$installer.sig" signatures/
+          printf '%s\n' "$GITHUB_SHA" > release-assets/SOURCE_COMMIT
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ vars.COLMENIS_RELEASE_SIGNING_ROLE_ARN }}
+          role-session-name: desktop-updater-${{ github.run_id }}
+          role-duration-seconds: 900
+          aws-region: us-east-2
+      # The key and password stay in this step's process environment: never in
+      # a file, $GITHUB_ENV or an output, and masked before anything can print them.
+      - name: Sign updater artifacts with the Colmenis key
+        env:
+          KEY_SECRET_ID: ${{ vars.COLMENIS_UPDATER_KEY_SECRET_ID }}
+          PASSWORD_SECRET_ID: ${{ vars.COLMENIS_UPDATER_PASSWORD_SECRET_ID }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          set -euo pipefail
+          test -n "$KEY_SECRET_ID" && test -n "$PASSWORD_SECRET_ID" ||
+            { echo '::error::Set COLMENIS_UPDATER_KEY_SECRET_ID and COLMENIS_UPDATER_PASSWORD_SECRET_ID'; exit 1; }
+          secret() { aws secretsmanager get-secret-value --secret-id "$1" --query SecretString --output text; }
+          TAURI_SIGNING_PRIVATE_KEY=$(secret "$KEY_SECRET_ID")
+          while IFS= read -r line; do [[ -n "$line" ]] && echo "::add-mask::$line"; done <<< "$TAURI_SIGNING_PRIVATE_KEY"
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD=$(secret "$PASSWORD_SECRET_ID")
+          echo "::add-mask::$TAURI_SIGNING_PRIVATE_KEY_PASSWORD"
+          export TAURI_SIGNING_PRIVATE_KEY TAURI_SIGNING_PRIVATE_KEY_PASSWORD
+          for asset in aarch64.app.tar.gz x64.app.tar.gz x64_unsigned.exe amd64.deb x86_64.AppImage; do
+            artifact="release-assets/Colmenis_${VERSION}_$asset"
+            test -s "$artifact" || { echo "::error::Missing $artifact"; exit 1; }
+            tauri signer sign "$artifact" > /dev/null
+            test -s "$artifact.sig" || { echo "::error::Updater signing failed for $asset"; exit 1; }
           done
+          unset TAURI_SIGNING_PRIVATE_KEY TAURI_SIGNING_PRIVATE_KEY_PASSWORD
+          (cd release-assets && sha256sum ./Colmenis_* > SHA256SUMS)
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: windows-linux-updater-signatures
-          path: signatures/
+          name: signed-release-assets
+          path: release-assets/
           if-no-files-found: error
           retention-days: 7

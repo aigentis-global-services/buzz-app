@@ -323,11 +323,20 @@ test("required gate executes its real shell and rejects every unsuccessful lane"
         `${lane}: \${{ needs.${lane === "FIXTURE" ? "browser_fixture" : lane.toLowerCase()}.result }}`,
       ),
     );
-  const script = required.match(/^ {8}run: \|\n((?: {10}.+\n?)+)/m)?.[1];
-  assert.ok(script, "required shell must exist");
-  const execute = (results) =>
-    spawnSync("bash", ["-e", "-c", script], {
-      env: { PATH: process.env.PATH, ...results },
+  assert.match(
+    required,
+    new RegExp(
+      `^ {8}run: node scripts/ci-required\\.mjs ${lanes.join(" ")}$`,
+      "m",
+    ),
+  );
+  // Strict events (push to main, schedule) never consult the jobs API, so the
+  // real gate runs offline here. The pull-request exception for macOS lanes
+  // that never got a runner is covered in ci-required.test.mjs.
+  const execute = (results, event = "push") =>
+    spawnSync(process.execPath, ["scripts/ci-required.mjs", ...lanes], {
+      cwd: fileURLToPath(new URL("../..", import.meta.url)),
+      env: { PATH: process.env.PATH, GITHUB_EVENT_NAME: event, ...results },
       encoding: "utf8",
       timeout: 5000,
     });
@@ -340,6 +349,14 @@ test("required gate executes its real shell and rejects every unsuccessful lane"
       assert.equal(execute(results).status, 1, `${lane}=${result} must fail`);
     }
   }
+  for (const lane of lanes.filter(
+    (lane) => !["MEDIA_RECORDER", "AGENT_PROTECTION"].includes(lane),
+  ))
+    assert.equal(
+      execute({ ...success, [lane]: "cancelled" }, "pull_request").status,
+      1,
+      `${lane}=cancelled must fail on pull requests`,
+    );
 });
 
 test("image verification rejects version/image mismatch and never silently omits an engine", () => {

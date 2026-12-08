@@ -23,6 +23,7 @@ use browser::{
     browser_action, browser_attach, browser_detach, browser_navigate, browser_set_bounds,
     browser_set_media_suspended, browser_status,
 };
+mod agent_access_log;
 mod agent_state;
 mod app_agents;
 mod build_identity;
@@ -806,6 +807,7 @@ fn commands<R: tauri::Runtime>() -> impl Fn(tauri::ipc::Invoke<R>) -> bool + Sen
         federated_identity::socket::relay_socket_send,
         federated_identity::socket::relay_socket_close,
         draft_diagnostics::draft_diagnostics_save,
+        agent_access_log::agent_access_log_append,
         web_inspector::web_inspector,
         build_identity::get_build_identity,
         relay_sign,

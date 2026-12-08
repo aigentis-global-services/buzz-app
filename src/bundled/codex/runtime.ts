@@ -26,7 +26,8 @@ import type { WorkOutcome } from "../../features/agents/local-activity";
 import type { AgentProtection } from "../../features/agent-protection/service";
 import { nativeProtectionBridge } from "../../features/agent-protection/native-bridge";
 import {
-  mentionAuthority,
+  admitMention,
+  admitted,
   workflowOf,
 } from "../../features/agents/owner-attestation";
 import {
@@ -2485,12 +2486,15 @@ export class CodexRuntime {
       if (delivery.current && !delivery.current()) return delivery.ignored?.();
     }
     if (trigger.type === "mention") {
-      const authority = await mentionAuthority(
+      // Owner or delegated; this harness has no restricted session, so its agents act only on their owner whatever the access policy says.
+      // Re-read at each admission, so a deferred delivery is checked again.
+      const authority = await admitMention(
         trigger.event,
-        agent.owner,
+        agent,
         workflowOf(reads, agent.pubkey),
+        delivery.channelId,
       );
-      if (authority !== "owner") return delivery.ignored?.(authority);
+      if (!admitted(authority)) return delivery.ignored?.(authority);
     }
     delivery.signal.throwIfAborted();
     if (!reads) throw new Error("Connect to the agent's community first");

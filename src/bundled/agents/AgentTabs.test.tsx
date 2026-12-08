@@ -1,3 +1,4 @@
+import { OWNER_ONLY } from "../../features/agents/access-policy";
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { act, cleanup, render, screen } from "@testing-library/react";
@@ -82,6 +83,7 @@ function editingFixture(split: boolean, save = vi.fn(async () => {})) {
     skipped: {},
     timers: {},
     attentionEnabled: true,
+    access: OWNER_ONLY,
   } satisfies Agent;
   const type = {
     tabs: [
@@ -130,10 +132,11 @@ it.each(["here", "hosted"] as const)(
       view.rerender(
         <AgentTabs {...props} agent={{ ...props.agent, place }} type={type} />,
       );
-      expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
-        "Memory",
-        "Settings",
-      ]);
+      expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(
+        place === "here"
+          ? ["Memory", "Access", "Settings"]
+          : ["Memory", "Settings"],
+      );
       expect(screen.queryByRole("tab", { name: "Identity" })).toBeNull();
     }
     expect(screen.getByRole("tab", { name: "Memory" })).toHaveAttribute(
@@ -401,6 +404,7 @@ it.each(["here", "hosted"] as const)(
       skipped: {},
       timers: {},
       attentionEnabled: true,
+      access: OWNER_ONLY,
     };
     render(
       <AgentTabs
@@ -473,6 +477,7 @@ it("leaves History out of the agent page tabs", () => {
     skipped: {},
     timers: {},
     attentionEnabled: true,
+    access: OWNER_ONLY,
   };
   const history = { read: async () => [], sides: [], revise: vi.fn() };
   render(
@@ -541,6 +546,7 @@ it("places plugin tabs after Activity and before Settings", () => {
   expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
     "Identity",
     "Memory",
+    "Access",
     "Activity",
     "Watching",
     "Settings",

@@ -71,6 +71,16 @@ configuration and branding so upstream merges stay cheap:
   environment (`scripts/build-profile-env.sh`) and fails a build whose binary
   lacks the dev descriptor (`"id":"colmenis-dev"`, `relay.dev.colmenis.ai`).
   `colmenis-pilot-v0.1.0` was built without it and signed in to production.
+- Per-agent access control (`src/features/agents/access-policy.ts`): a local
+  agent's owner can let chosen people, members of chosen channels or, with a
+  separate switch, anyone who DMs it ask it for work. Only the Claude Code
+  runtime admits them, each turn in its own restricted Claude process
+  (`src/bundled/claude-code/guest.ts`): no built-in tools, settings, user MCP
+  servers, plugins, skills, hooks or memory, and a default-deny allowlist of
+  Buzz tools held to the turn's channel (`src/buzz-mcp/guest.ts`). At most
+  three queued requests per non-owner. Every decision, without message
+  content, is appended to `agent-access.log` in the app log directory
+  (`src-tauri/src/agent_access_log.rs`).
 - Desktop release pipeline (REQ-004): release workflows run only in
   `aigentis-global-services/buzz-app`, from protected `colmenis-v*` tags, and
   publish `Colmenis_*` artifacts. macOS apps are ad-hoc signed (no Developer ID

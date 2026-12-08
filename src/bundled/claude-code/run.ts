@@ -21,6 +21,7 @@ export const claudeRun = (
   | "models"
   | "sessionAdmission"
   | "invocationRouting"
+  | "guestTurns"
   | "supportsGuardedWake"
   | "sessionControls"
   | "run"
@@ -33,6 +34,7 @@ export const claudeRun = (
   supportsGuardedWake: true,
   sessionAdmission: true,
   invocationRouting: true,
+  guestTurns: true,
   models: (agent) => runtime.models(agent.key, agent.config),
   sessionControls: {
     scope: (agent) => config(agent.config).scope,

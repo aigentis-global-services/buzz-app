@@ -1,3 +1,4 @@
+import { GUEST_TOOLS } from "../../buzz-mcp/guest";
 import {
   isTextSource,
   snapshotJSON,
@@ -65,6 +66,12 @@ export type ClaudeLaunch = Readonly<{
   directories?: readonly string[];
   /** Read-only catalog probe, without workspace customizations or tools. */
   discovery?: boolean;
+  /** A non-owner's restricted session: `systemPrompt` replaces Claude's own,
+   * with no built-in tools (no shell, file reads or writes), no permission
+   * bypass, no settings files (so no hooks, plugins, skills or the person's
+   * MCP servers), no CLAUDE.md, auto memory or attachments, nothing saved,
+   * and only `tools` as its MCP server. */
+  guest?: boolean;
   /** Runs the protected release, as the host verified it, without protection
    * hooks: a temporary review. A protected launch always does. */
   pinned?: boolean;
@@ -365,15 +372,35 @@ export class ClaudeProcess {
               "--disable-slash-commands",
             ]
           : []),
-        ...(launch.discovery
+        ...(launch.guest
           ? [
-              "--safe-mode",
+              "--setting-sources",
+              "",
+              "--system-prompt",
+              launch.systemPrompt ?? "",
               "--tools",
               "",
               "--strict-mcp-config",
+              "--disable-slash-commands",
               "--no-session-persistence",
+              "--permission-mode",
+              "default",
+              // Only the allowed Buzz tools run without asking; nobody is
+              // there to grant anything else.
+              "--allowedTools",
+              Object.keys(GUEST_TOOLS)
+                .map((name) => `mcp__${TOOL_SERVER}__${name}`)
+                .join(","),
             ]
-          : ["--permission-mode", "bypassPermissions"]),
+          : launch.discovery
+            ? [
+                "--safe-mode",
+                "--tools",
+                "",
+                "--strict-mcp-config",
+                "--no-session-persistence",
+              ]
+            : ["--permission-mode", "bypassPermissions"]),
         ...(launch.directories ?? []).flatMap((folder) => [
           "--add-dir",
           folder,
@@ -402,9 +429,21 @@ export class ClaudeProcess {
       ],
       cwd: launch.cwd,
       // A spare is started before the agent it serves is known.
-      agentCredential: !launch.discovery,
+      agentCredential: !launch.discovery && !launch.guest,
       env: {
         ...ENV,
+        ...(launch.guest
+          ? {
+              CLAUDE_CODE_DISABLE_CLAUDE_MDS: "1",
+              CLAUDE_CODE_DISABLE_AUTO_MEMORY: "1",
+              CLAUDE_CODE_DISABLE_FILE_MENTIONS: "1",
+              CLAUDE_CODE_DISABLE_ATTACHMENTS: "1",
+              CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1",
+              CLAUDE_CODE_DISABLE_CRON: "1",
+              BASH_ENV: null,
+              ENV: null,
+            }
+          : {}),
         ...(launch.discovery
           ? {
               CLAUDE_CODE_DISABLE_FILE_MENTIONS: "1",
@@ -503,7 +542,7 @@ export class ClaudeProcess {
   async initialize(
     launch: Pick<
       ClaudeLaunch,
-      "systemPrompt" | "tools" | "protection" | "hook" | "agent"
+      "systemPrompt" | "tools" | "protection" | "hook" | "agent" | "guest"
     >,
   ) {
     if (launch.agent)
@@ -515,66 +554,85 @@ export class ClaudeProcess {
       });
     try {
       if (launch.tools) this.tools = launch.tools;
-      this.hook = launch.protection ? undefined : launch.hook;
+      this.hook = launch.protection || launch.guest ? undefined : launch.hook;
       const { written, answer } = this.request({
         subtype: "initialize",
-        ...(!launch.protection
+        ...(!launch.protection && !launch.guest
           ? { appendSystemPrompt: launch.systemPrompt }
           : {}),
-        ...(launch.tools || launch.protection
+        // A guest's session has its own system prompt, and no hooks but the
+        // one that ends its turn on a final message.
+        ...(launch.guest && launch.tools
           ? {
-              ...(launch.tools ? { sdkMcpServers: [TOOL_SERVER] } : {}),
+              sdkMcpServers: [TOOL_SERVER],
               hooks: {
-                ...(launch.protection
-                  ? {
-                      PreToolUse: [
-                        { hookCallbackIds: ["security-tool"], timeout: 600 },
-                      ],
-                      PreCompact: [
-                        {
-                          hookCallbackIds: ["security-incomplete"],
-                          timeout: 600,
-                        },
-                      ],
-                      SessionStart: [
-                        { hookCallbackIds: ["security-session"], timeout: 600 },
-                      ],
-                      UserPromptSubmit: [
-                        {
-                          hookCallbackIds: ["security-incoming"],
-                          timeout: 600,
-                        },
-                      ],
-                      PostToolBatch: [
-                        {
-                          hookCallbackIds: ["security-incoming"],
-                          timeout: 600,
-                        },
-                      ],
-                      PostToolUseFailure: [
-                        {
-                          hookCallbackIds: ["security-incoming"],
-                          timeout: 600,
-                        },
-                      ],
-                    }
-                  : Object.fromEntries(
-                      CLAUDE_HOOK_EVENTS.map((event) => [
-                        event,
-                        [{ hookCallbackIds: [`buzz:${event}`] }],
-                      ]),
-                    )),
                 PostToolUse: [
-                  ...(launch.protection
-                    ? [{ hookCallbackIds: ["security-incoming"], timeout: 600 }]
-                    : [{ hookCallbackIds: ["buzz:PostToolUse"] }]),
-                  ...(launch.tools
-                    ? [{ matcher: FINAL_TOOL, hookCallbackIds: ["final"] }]
-                    : []),
+                  { matcher: FINAL_TOOL, hookCallbackIds: ["final"] },
                 ],
               },
             }
-          : {}),
+          : launch.tools || launch.protection
+            ? {
+                ...(launch.tools ? { sdkMcpServers: [TOOL_SERVER] } : {}),
+                hooks: {
+                  ...(launch.protection
+                    ? {
+                        PreToolUse: [
+                          { hookCallbackIds: ["security-tool"], timeout: 600 },
+                        ],
+                        PreCompact: [
+                          {
+                            hookCallbackIds: ["security-incomplete"],
+                            timeout: 600,
+                          },
+                        ],
+                        SessionStart: [
+                          {
+                            hookCallbackIds: ["security-session"],
+                            timeout: 600,
+                          },
+                        ],
+                        UserPromptSubmit: [
+                          {
+                            hookCallbackIds: ["security-incoming"],
+                            timeout: 600,
+                          },
+                        ],
+                        PostToolBatch: [
+                          {
+                            hookCallbackIds: ["security-incoming"],
+                            timeout: 600,
+                          },
+                        ],
+                        PostToolUseFailure: [
+                          {
+                            hookCallbackIds: ["security-incoming"],
+                            timeout: 600,
+                          },
+                        ],
+                      }
+                    : Object.fromEntries(
+                        CLAUDE_HOOK_EVENTS.map((event) => [
+                          event,
+                          [{ hookCallbackIds: [`buzz:${event}`] }],
+                        ]),
+                      )),
+                  PostToolUse: [
+                    ...(launch.protection
+                      ? [
+                          {
+                            hookCallbackIds: ["security-incoming"],
+                            timeout: 600,
+                          },
+                        ]
+                      : [{ hookCallbackIds: ["buzz:PostToolUse"] }]),
+                    ...(launch.tools
+                      ? [{ matcher: FINAL_TOOL, hookCallbackIds: ["final"] }]
+                      : []),
+                  ],
+                },
+              }
+            : {}),
       });
       await written;
       if (launch.protection) {

@@ -1,3 +1,4 @@
+import { OWNER_ONLY } from "./access-policy";
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import {
@@ -27,6 +28,7 @@ const agent = {
   skipped: {},
   timers: {},
   attentionEnabled: true,
+  access: OWNER_ONLY,
 } satisfies Agent;
 
 it("deletes after confirming, and keeps the dialog open with the error when Delete fails", async () => {

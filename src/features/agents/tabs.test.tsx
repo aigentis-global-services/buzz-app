@@ -1,3 +1,4 @@
+import { OWNER_ONLY } from "./access-policy";
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen } from "@testing-library/react";
@@ -21,6 +22,7 @@ const agent: Agent = {
   skipped: {},
   timers: {},
   attentionEnabled: true,
+  access: OWNER_ONLY,
   attention: {
     "interest/triage": {
       slug: "interest/triage",
@@ -86,7 +88,10 @@ it("adds no Settings tab when the host has nothing to set", () => {
     memories: undefined,
     settingsHost: {},
   });
-  expect(sections.map((tab) => tab.value)).toEqual(["agent:memory"]);
+  expect(sections.map((tab) => tab.value)).toEqual([
+    "agent:access",
+    "agent:memory",
+  ]);
 });
 
 it("moves both synced histories into a collapsed Settings disclosure", async () => {
@@ -182,6 +187,7 @@ it("adds plugin tabs to each agent shown unless their `when` says otherwise, alo
     "agent:settings",
     "agent:added:buzz.example/every",
     "agent:added:buzz.example/local",
+    "agent:access",
     "agent:memory",
   ]);
   // Settings (version history) stays local; a tab without `when` is for hosted agents too.
@@ -238,10 +244,15 @@ it("adds a plugin tab only to the agents its `when` accepts", () => {
   expect(values("Ada")).toEqual([
     "agent:added:example/every",
     "agent:added:example/ada",
+    "agent:access",
     "agent:memory",
   ]);
   // A tab whose `when` throws hides only itself.
-  expect(values("Bea")).toEqual(["agent:added:example/every", "agent:memory"]);
+  expect(values("Bea")).toEqual([
+    "agent:added:example/every",
+    "agent:access",
+    "agent:memory",
+  ]);
   expect(error).toHaveBeenCalled();
   error.mockRestore();
 });

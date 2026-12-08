@@ -19,6 +19,7 @@ import type {
   TranscriptRequest,
 } from "./service";
 import { AgentSaveButton } from "./AgentSaveButton";
+import { AgentAccessSettings } from "./AgentAccess";
 import { AgentConfigHistoryRow } from "./AgentConfigHistoryRow";
 import { Button } from "../../shared/design-system/ui/Button";
 import { SettingsGroup } from "../../shared/design-system/ui/SettingsGroup";
@@ -28,8 +29,8 @@ import { agentExecution } from "./execution-location";
 
 export type AgentSection = Readonly<{
   /** `agent:<type tab id>`, `agent:settings`, `agent:activity`,
-   * `agent:added:<plugin>/<tab id>` or `agent:memory`; never collides with a
-   * host tab. */
+   * `agent:added:<plugin>/<tab id>`, `agent:access` or `agent:memory`; never
+   * collides with a host tab. */
   value: `agent:${string}`;
   label: string;
   render(): ReactNode;
@@ -189,6 +190,21 @@ export function agentSections({
           <Component agent={agent} open={openLink} canOpen={canOpenLink} />
         ),
       });
+  // Only the owner, on the device holding the agent's key, decides who may
+  // instruct it; hosted agents and those on other devices show no Access.
+  if (agent.place === "here")
+    tabs.push({
+      value: "agent:access",
+      label: "Access",
+      render: () => (
+        <AgentAccessSettings
+          agents={agents}
+          agent={agent}
+          session={memoryLinks?.session}
+          guestTurns={type?.guestTurns === true}
+        />
+      ),
+    });
   return [
     ...tabs,
     {

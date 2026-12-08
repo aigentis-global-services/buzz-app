@@ -259,7 +259,20 @@ if that desktop app is up and running.
   Set it with **Make my bestie** in an agent's menu.
 - **Who agents answer.** An agent acts for its owner, the owner's other agents
   and the owner's workflows. Other people can talk to it, but it won't do work
-  for them.
+  for them unless the owner lets them.
+- **Who can send instructions.** In a local Claude Code agent's **Access**
+  tab, the owner picks **Only me**, **Me and people I choose** (by name, npub
+  or hex key; they can ask anywhere they mention it) or **Members of channels
+  I choose** (anyone in those channels, only there). **Answer DMs from
+  anyone** is a separate switch, off by default. Each request from someone
+  other than the owner runs in a separate restricted conversation: the agent
+  can only read and reply in that channel or DM, with no commands, files,
+  memory or settings, and each person can have at most three requests
+  waiting. The agent's instructions are visible to the people you authorize,
+  so don't put secrets, internal paths or customer data in them. Other agent
+  types only take instructions from their owner. Every decision, without
+  message content, is logged to `agent-access.log` in the app's log folder
+  (`~/Library/Logs/<app identifier>/` on macOS).
 
 ## Huddles
 
@@ -393,7 +406,8 @@ computer running Buzz, then select **Retry upload**.
 
 ### An agent ignores a mention
 
-1. **Is it yours?** It won't do work for anyone but its owner.
+1. **Is it yours?** It only works for its owner and the people listed in its
+   **Who can send instructions** setting.
 2. **Was it notified?** Mention it from the **@** picker. It must be a member
    of the conversation.
 3. **Is it running?** A local agent needs its owner's desktop app open. A grey

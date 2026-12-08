@@ -1,3 +1,4 @@
+import { OWNER_ONLY } from "../agents/access-policy";
 import { afterEach, expect, it, vi } from "vitest";
 import type {
   Agent,
@@ -39,6 +40,7 @@ const agent = (pubkey: string): Agent => ({
   skipped: {},
   timers: {},
   attentionEnabled: true,
+  access: OWNER_ONLY,
 });
 function observable() {
   const listeners = new Set<() => void>();

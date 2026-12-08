@@ -19,6 +19,7 @@ import type {
 import { awaitingRestart } from "./agent-env";
 import { AgentEnvironment } from "./AgentEnvironment";
 import { AgentTabs } from "./AgentTabs";
+import { OWNER_ONLY } from "../../features/agents/access-policy";
 
 const AGENT = "ab".repeat(32);
 
@@ -332,6 +333,7 @@ function renderInTabs() {
     skipped: {},
     timers: {},
     attentionEnabled: true,
+    access: OWNER_ONLY,
   } satisfies Agent;
   const type = {
     tabs: [

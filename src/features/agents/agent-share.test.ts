@@ -1,3 +1,4 @@
+import { OWNER_ONLY } from "./access-policy";
 import { crc32 } from "node:zlib";
 import { expect, it, vi } from "vitest";
 import { pngChunks } from "../messages/image-metadata";
@@ -33,6 +34,7 @@ const agent = (config: Record<string, unknown>, picture?: string): Agent => ({
   skipped: {},
   timers: {},
   attentionEnabled: true,
+  access: OWNER_ONLY,
 });
 type Saved = { instructions: string; model: string; workspace: string };
 const echo = {

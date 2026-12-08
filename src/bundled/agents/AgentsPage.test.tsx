@@ -1,3 +1,4 @@
+import { OWNER_ONLY } from "../../features/agents/access-policy";
 import { ProfilePanel } from "../profiles/ProfilePanel";
 import { createAgentMemories } from "../../features/agents/memory";
 import {
@@ -95,6 +96,7 @@ const agent = (name: string, n: number): Agent => ({
   skipped: {},
   timers: {},
   attentionEnabled: true,
+  access: OWNER_ONLY,
   attention: {
     "interest/default": {
       slug: "interest/default",
@@ -641,6 +643,7 @@ it("opens the side panel with the type's tabs and the app's Settings and Memory 
     "AAda",
     "Reply",
     "Memory",
+    "Access",
     "Settings",
   ]);
   expect(

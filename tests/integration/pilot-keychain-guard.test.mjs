@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -160,4 +160,29 @@ test("fails when the override never reached the build", () => {
   const { status, stderr } = guard("no keychain names here");
   assert.notEqual(status, 0);
   assert.match(stderr, /does not name .*pilot\.identity/);
+});
+
+// The prefix check reads names through perl in a process substitution, where
+// a missing perl would find nothing and pass: the guard must refuse to run.
+test("fails when perl is not installed", () => {
+  const bin = mkdtempSync(join(tmpdir(), "no-perl-"));
+  for (const tool of ["bash", "grep", "sort"]) {
+    const found = spawnSync("bash", ["-c", `command -v ${tool}`], {
+      encoding: "utf8",
+    }).stdout.trim();
+    symlinkSync(found, join(bin, tool));
+  }
+  const dir = mkdtempSync(join(tmpdir(), "pilot-guard-"));
+  const file = join(dir, "bin0");
+  writeFileSync(file, pilot.join(""));
+  const { status, stderr } = spawnSync(
+    join(bin, "bash"),
+    [script, PREFIX, file],
+    {
+      encoding: "utf8",
+      env: { PATH: bin },
+    },
+  );
+  assert.notEqual(status, 0);
+  assert.match(stderr, /perl/);
 });

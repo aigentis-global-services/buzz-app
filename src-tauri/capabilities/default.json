@@ -71,6 +71,7 @@
     "allow-relay-http",
     "allow-relay-http-cancel",
     "allow-relay-verify-signatures",
+    "allow-agent-access-log-append",
     "allow-relay-workflow-runs",
     "allow-relay-admin-discover",
     "allow-relay-admin-request",

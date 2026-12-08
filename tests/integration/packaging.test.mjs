@@ -389,7 +389,11 @@ test("Huddle release provisioning passes microphone entitlements to the actual s
   ).run;
   assert.match(build, /pnpm tauri build /);
   assert.match(build, /"signingIdentity":"-"/);
-  assert.doesNotMatch(build, /entitlements/);
+  // The step only reads the entitlements Tauri signed; it never re-signs.
+  assert.doesNotMatch(
+    build,
+    /codesign[^\n]*\s--(sign|force)\b|codesign -[fs]\b/,
+  );
   assert.ok(
     workflow.jobs.build.steps.every(
       (step) => !step.uses?.startsWith("block/apple-codesign-action@"),

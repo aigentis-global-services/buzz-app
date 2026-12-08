@@ -96,6 +96,40 @@ test("Tauri signs the app with the microphone entitlements plist and the build v
   assert.ok(build.indexOf(verified) < build.indexOf(restaged));
 });
 
+test("each leg accepts exactly the reviewed entitlements and detaches the DMG when a check fails", () => {
+  const build = stepNamed(jobs.build, macosLegs).run;
+  // The contract is exactly the keys in src-tauri/entitlements.plist, all true.
+  const plist = readFileSync(
+    join(root, "src-tauri/entitlements.plist"),
+    "utf8",
+  );
+  const keys = [...plist.matchAll(/<key>([^<]+)<\/key>\s*<true\s*\/>/g)].map(
+    (match) => `${match[1]}=true`,
+  );
+  assert.equal([...plist.matchAll(/<key>/g)].length, keys.length);
+  const expected = build.match(/^\s*expected_entitlements='([^']+)'$/m);
+  assert.ok(expected, "expected_entitlements");
+  assert.deepEqual(expected[1].split(" "), keys.sort());
+  assert.deepEqual(keys, [
+    "com.apple.security.cs.disable-library-validation=true",
+    "com.apple.security.device.audio-input=true",
+  ]);
+  const read = 'codesign --display --entitlements - --xml "$app"';
+  const compared = 'test "$entitlements" = "$expected_entitlements" ||';
+  for (const check of [read, compared]) assert.ok(build.includes(check), check);
+  assert.ok(build.indexOf(read) < build.indexOf("release-assets/macos-$arch"));
+  // The trap detaches the mounted image on any failed check, then is cleared.
+  const attach = build.indexOf('hdiutil attach "$dmg"');
+  const trap = build.indexOf(
+    'trap "hdiutil detach $(printf %q "$app_dir") >/dev/null 2>&1 || true" EXIT',
+  );
+  const detach = build.indexOf('hdiutil detach "$app_dir" >/dev/null');
+  const cleared = build.indexOf("trap - EXIT");
+  assert.ok(attach >= 0 && attach < trap, "trap set right after attach");
+  assert.ok(trap < build.indexOf(read), "trap covers the checks");
+  assert.ok(detach >= 0 && detach < cleared, "trap cleared after detach");
+});
+
 function temp(t) {
   const dir = mkdtempSync(join(tmpdir(), "desktop-release-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));

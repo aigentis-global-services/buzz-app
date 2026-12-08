@@ -321,7 +321,9 @@ test("all-platform releases preserve candidate isolation and read-only installer
   // Each leg stages its own directory under the asset names the signer expects.
   assert.ok(leg.includes('local out="release-assets/macos-$arch"'));
   for (const asset of [
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: shell text from the workflow, not evaluated.
     '"$out/Colmenis_${VERSION}_${arch}.dmg"',
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: shell text from the workflow, not evaluated.
     'archive="$PWD/$out/Colmenis_${VERSION}_${arch}.app.tar.gz"',
   ])
     assert.ok(leg.includes(asset), asset);

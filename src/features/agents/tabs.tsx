@@ -201,6 +201,7 @@ export function agentSections({
           agents={agents}
           agent={agent}
           session={memoryLinks?.session}
+          guestTurns={type?.guestTurns === true}
         />
       ),
     });

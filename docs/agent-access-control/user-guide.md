@@ -1,72 +1,72 @@
 # Control de acceso por agente — Guía de uso
 
-Cómo permitir que otra persona envíe instrucciones a uno de tus agentes.
+Cómo permitir que otras personas le pidan trabajo a uno de tus agentes.
 
-> **Advertencia de seguridad.** Quien pueda instruir a un agente puede pedirle
-> todo lo que sus herramientas permitan: leer archivos, ejecutar comandos,
-> usar repositorios o integraciones. Autoriza solo a personas de confianza.
-> Esta opción no sustituye los permisos de herramientas ni el sandbox.
+> **Advertencia.** Las instrucciones del agente son visibles para quienes
+> autorices. No pongas secretos, rutas internas ni datos de clientes en las
+> instrucciones.
+
+## Qué puede hacer quien autorices
+
+Cada pedido de una persona autorizada corre en una conversación restringida
+aparte, nunca en la tuya. En ella el agente solo puede leer y responder en el
+canal o DM donde se lo pidieron. No puede ejecutar comandos, leer ni escribir
+archivos, usar su memoria, ver otros canales ni cambiar sus ajustes,
+instrucciones, modelo o esta lista.
 
 ## Requisitos
 
-- Eres el propietario del agente. La sección no aparece en agentes de otras
-  personas.
-- El agente se ejecuta en tu dispositivo (agente local). Los agentes alojados
-  no admiten esta opción.
-- Tienes la clave pública Nostr del colaborador (`npub…` o hex de 64
-  caracteres), o es miembro de una comunidad que compartes.
+- Eres el propietario del agente y se ejecuta en tu dispositivo. Los agentes
+  alojados y los de otras personas no muestran esta opción.
+- El agente es de tipo **Claude Code**. Los demás tipos (Codex, Goose, Pi y
+  harness de plugins) solo atienden a su propietario; la pestaña lo indica.
 
-## Dar acceso a un colaborador
+## Elegir quién puede pedir trabajo
 
-1. Abre la página del agente y entra en sus ajustes.
-2. Busca **Who can send instructions**.
-3. Elige **People I choose**.
-4. Busca al colaborador (p. ej., Julio) por nombre, o pega su `npub` o su
-   clave hex.
-5. Comprueba la clave abreviada que aparece en la lista.
-6. Pulsa **Save**.
+1. Abre la página del agente y entra en la pestaña **Access**.
+2. En **Who can send instructions**, elige:
+   - **Only me**: solo tú (predeterminado).
+   - **Me and people I choose**: busca a cada persona por nombre o pega su
+     `npub` o clave hex. Puede pedirle trabajo en cualquier canal o DM donde
+     mencione al agente.
+   - **Members of channels I choose**: elige canales de los que el agente es
+     miembro. Quien escriba en esos canales puede pedirle trabajo solo ahí.
+3. Opcional: activa **Answer DMs from anyone** para que cualquiera pueda
+   pedirle trabajo por DM. Úsalo con cuidado: cualquiera que pueda escribirle
+   al agente podrá hacerlo.
+4. Pulsa **Save**. El cambio se aplica al guardar.
 
-El cambio se aplica en cuanto se guarda, en el dispositivo donde se ejecuta
-el agente.
+## Cómo lo usa la persona autorizada
 
-## Cómo lo usa el colaborador
-
-- **DM**: abre un mensaje directo uno a uno con el agente y escribe la
-  instrucción.
-- **Mención en canal**: menciona al agente desde el selector **@** en un canal
+- **DM**: un mensaje directo uno a uno con el agente.
+- **Mención en canal**: menciona al agente con el selector **@** en un canal
   del que el agente es miembro.
 
-Escribir el nombre del agente sin usar el selector, citarlo o reenviar un
-mensaje no lo activa.
-
-## Qué no puede hacer el colaborador
-
-- Cambiar instrucciones, modelo, esfuerzo u otros ajustes del agente.
-- Ver o editar la lista de personas autorizadas.
-- Hacer que sus workflows actúen en nombre del agente.
-- Saltarse los permisos de herramientas o las aprobaciones.
+Escribir el nombre sin el selector, citarlo o reenviar un mensaje no lo
+activa. Cada persona puede tener como máximo 3 pedidos en espera; los demás se
+descartan.
 
 ## Revocar el acceso
 
-1. Abre **Who can send instructions** en los ajustes del agente.
-2. Quita a la persona de la lista, o elige **Only me**.
-3. Pulsa **Save**.
+Quita a la persona o el canal de la lista, o elige **Only me**, y pulsa
+**Save**. Los mensajes nuevos dejan de activar el agente y los pedidos que
+aún esperaban en cola no se inician.
 
-Los mensajes nuevos de esa persona dejan de activar el agente, y el trabajo
-suyo que aún esperaba en cola no se inicia.
+## Registro de accesos
+
+Cada decisión (aceptada o rechazada) queda en `agent-access.log`, sin el
+contenido de los mensajes. En macOS está en
+`~/Library/Logs/<identificador de la app>/agent-access.log`.
 
 ## Solución de problemas
 
-Si un colaborador autorizado no consigue activar el agente:
-
-1. **¿La mención es real?** Debe hacerse con el selector **@**, y el agente
-   debe ser miembro de la conversación. En un DM, debe ser uno a uno.
-2. **¿La clave es correcta?** Compara la clave abreviada de la lista con la
-   del perfil del colaborador. Un nombre parecido no basta.
-3. **¿Está abierta tu app?** Un agente local solo responde mientras la app de
-   escritorio de su propietario está abierta y conectada. Un avatar gris
-   indica que no se está ejecutando.
-4. **¿Es el dispositivo correcto?** La lista se guarda en cada dispositivo y no
-   se sincroniza. Configúrala en el dispositivo que ejecuta el agente.
-5. **¿Falla el harness?** Revisa la pestaña **Activity** del agente y la
-   configuración en **Harness defaults**.
+1. **¿La mención es real?** Debe hacerse con el selector **@**, en una
+   conversación donde el agente es miembro.
+2. **¿El canal es el correcto?** En modo canales, el pedido debe hacerse
+   dentro de un canal de la lista.
+3. **¿La clave es correcta?** Compara la clave abreviada de la lista con la
+   del perfil de la persona.
+4. **¿El tipo de agente lo admite?** Solo Claude Code atiende a personas
+   autorizadas. El registro muestra `runtime_unsupported` en los demás.
+5. **¿Está abierta tu app y es el dispositivo correcto?** La lista se guarda
+   en cada dispositivo y no se sincroniza.

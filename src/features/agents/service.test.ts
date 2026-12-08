@@ -76,6 +76,11 @@ import type { Mode } from "./agent-start";
 import { channelTemplates } from "../channel-templates/local";
 import { eventDto, type ReadFilter, type RelayEvent } from "../relay/events";
 import { keypair, message, signed } from "../relay/testing";
+import { OWNER_ONLY } from "./access-policy";
+import {
+  type AccessAuditRecord,
+  setAccessAuditSink,
+} from "./owner-attestation";
 import { createRelayReader } from "../relay/reader";
 import type { LiveBatch } from "../relay/incoming";
 import type { RelaySession } from "../relay/session";
@@ -9608,7 +9613,13 @@ it("saves who may instruct an agent, read live by its runs, but not a hosted age
   await service.save(bot, {
     access: { mode: "allowlist", allowed: [alice, viewer] },
   });
-  const saved = { mode: "allowlist", allowed: [alice], revision: 1 };
+  const saved = {
+    mode: "allowlist",
+    allowed: [alice],
+    channels: [],
+    dmFromAnyone: false,
+    revision: 1,
+  };
   expect(service.find(bot)?.access).toEqual(saved);
   expect(readRecords(storage)[bot]?.access).toEqual(saved);
   emit({
@@ -9626,16 +9637,60 @@ it("saves who may instruct an agent, read live by its runs, but not a hosted age
   const handle = run.mock.calls[0]?.[0].agent;
   expect(handle?.access?.()).toEqual(saved);
   await service.save(bot, { access: { mode: "allowlist", allowed: [] } });
-  expect(handle?.access?.()).toEqual({
-    mode: "owner_only",
-    allowed: [],
-    revision: 2,
-  });
+  expect(handle?.access?.()).toEqual({ ...OWNER_ONLY, revision: 2 });
   await expect(
     service.save(hostedKey, {
       access: { mode: "allowlist", allowed: [alice] },
     }),
   ).rejects.toThrow("save through its provider");
+});
+
+it("queues at most three mentions per non-owner, dropping and auditing the rest", async () => {
+  const { run, emit } = await setup({ identities: [echo] });
+  const records: AccessAuditRecord[] = [];
+  const stop = setAccessAuditSink((record) => records.push(record));
+  try {
+    await settle();
+    let unblock!: () => void;
+    const blocked = new Promise<void>((resolve) => {
+      unblock = resolve;
+    });
+    run.mockImplementationOnce(() => blocked);
+    const named = (id: string, pubkey: string, created_at: number) =>
+      event(id, {
+        pubkey,
+        created_at,
+        tags: [
+          ["h", channel],
+          ["p", bot],
+        ],
+      });
+    emit({ events: [named("first", viewer, 100)] });
+    await vi.waitFor(() => expect(run).toHaveBeenCalledTimes(1));
+    const guest = keypair().pubkey;
+    emit({
+      events: Array.from({ length: 5 }, (_, i) =>
+        named(`guest${i}`, guest, 101 + i),
+      ),
+    });
+    // The owner is never capped.
+    emit({ events: [named("own", viewer, 200)] });
+    await settle();
+    unblock();
+    await vi.waitFor(() => expect(run).toHaveBeenCalledTimes(5));
+    await settle();
+    expect(run).toHaveBeenCalledTimes(5);
+    expect(
+      records
+        .filter((record) => record.reason === "queue_full")
+        .map((record) => [record.event, record.author, record.decision]),
+    ).toEqual([
+      ["guest3".padEnd(64, "0"), guest, "denied"],
+      ["guest4".padEnd(64, "0"), guest, "denied"],
+    ]);
+  } finally {
+    stop();
+  }
 });
 
 it("fires a due timer once, then again an interval after it ran", async () => {

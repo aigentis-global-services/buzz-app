@@ -42,7 +42,11 @@ import type {
   WorkOutcome,
 } from "./local-activity";
 import { OWNER_ONLY } from "./access-policy";
-import { stillAdmitted, type MentionRefusal } from "./owner-attestation";
+import {
+  auditAccess,
+  stillAdmitted,
+  type MentionRefusal,
+} from "./owner-attestation";
 import type { MentionPlacement } from "./mention-placement";
 import { threadReference } from "../relay/thread-reference";
 import { agentAudience } from "../relay/audience";
@@ -297,6 +301,8 @@ export type MentionDelivery =
         | "busy";
     }>;
 type WakeDropReason = Extract<WakeOutcome, { status: "dropped" }>["reason"];
+/** The most mentions one non-owner may have waiting for an agent at once. */
+export const GUEST_QUEUE_LIMIT = 3;
 type Job = {
   work?: ReturnType<LocalAgentActivity["begin"]>;
   trigger: Trigger;
@@ -3256,6 +3262,41 @@ export class AgentRunners {
   }
 
   /** Queues `job`, or drops it when the lane is full; returns whether queued. */
+  /** Whether `job` is a non-owner's mention past the most they may have
+   * waiting at once: each queues at most `GUEST_QUEUE_LIMIT`, so nobody the
+   * owner let in can fill the agent's queue. The excess is dropped and
+   * audited. The owner, and mentions claiming the owner's attestation (which
+   * the gate verifies), are not counted. */
+  private overQueued(runner: Runner, queue: readonly Job[], job: Job) {
+    const { trigger } = job;
+    const agent = this.host.agent(runner.key);
+    if (trigger.type !== "mention" || !agent) return false;
+    const author = trigger.event.pubkey;
+    const guest = (event: RelayEvent) =>
+      event.pubkey !== agent.owner &&
+      !event.tags.some((tag) => tag[0] === "auth" && tag[1] === agent.owner);
+    if (!guest(trigger.event)) return false;
+    const waiting = queue.filter(
+      (queued) =>
+        queued.trigger.type === "mention" &&
+        queued.trigger.event.pubkey === author &&
+        guest(queued.trigger.event),
+    ).length;
+    if (waiting < GUEST_QUEUE_LIMIT) return false;
+    const channel =
+      job.channelId ?? trigger.event.tags.find((tag) => tag[0] === "h")?.[1];
+    auditAccess({
+      agent: agent.key,
+      author,
+      source: "queue",
+      decision: "denied",
+      reason: "queue_full",
+      event: trigger.event.id,
+      ...(channel !== undefined && { channel }),
+    });
+    return true;
+  }
+
   private enqueue(runner: Runner, job: Job) {
     // One message is one turn: a watch's, or the mention a plugin delivered
     // (`deliverMention`), whichever is queued first.
@@ -3272,6 +3313,7 @@ export class AgentRunners {
       rate.windowStart = now;
       rate.admitted = 0;
     }
+    if (this.overQueued(runner, queue, job)) return false;
     const interest = interestOf(job.trigger);
     if (
       !this.fits(

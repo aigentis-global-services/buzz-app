@@ -17,8 +17,9 @@ análisis previo está en [analysis.md](analysis.md).
 | Etiqueta `h` de otro canal | El modo canales exige que el `h` firmado esté en la lista **y** sea el canal donde se entregó y donde se responde. Sin `h`, o en un DM, el modo canales nunca admite. |
 | Colaborador que intenta elevar privilegios o cambiar ajustes | Su turno corre en un proceso Claude aparte, sin herramientas nativas (Bash, Write, Edit, Read, Glob, Grep), sin MCP de usuario, plugins, skills ni hooks, y con una allowlist de herramientas Buzz sin ajustes, memoria, agentes ni canvas. Cualquier otra llamada se rechaza antes de llegar al cliente. |
 | Exfiltración de otros canales o de la memoria | La sesión restringida no recibe memoria (core ni fría), canvas, equipo, notas ni contexto de otras conversaciones; `read`, `search` y `send` quedan atados al canal admitido, sin `path` ni `files`. |
+| Confused deputy entre agentes del mismo dueño | Los posts de un turno invitado no notifican a nadie (sin `p`, sin resolver `@Nombre`, sin `mentions`) y llevan `["buzz:guest", <pubkey del solicitante>]`, que agrega el servidor MCP y no el modelo. Otro agente del dueño juzga ese evento según el solicitante, nunca como dueño, aunque traiga el `auth` del dueño. Si un tercero agrega la etiqueta, se juzga a su autor; con etiquetas ambiguas se deniega. |
 | Mezclar el turno con la sesión del propietario | Nunca se reutiliza la sesión ni el handle del propietario y nunca se hace *steering*; el proceso se detiene al terminar el turno. |
-| Inundar la cola | Máximo 3 turnos en cola por persona que no es el propietario; el exceso se descarta y se audita (`queue_full`). |
+| Inundar la cola | Máximo 3 turnos en cola por autor que no es el propietario, por autoría verificada: solo se exime a un agente del dueño con atestación ya verificada; un `auth` o una marca de workflow sin verificar no eximen. El exceso se descarta y se audita (`queue_full`). |
 | Trabajo pendiente tras una revocación | Antes de iniciar un turno en cola se vuelve a evaluar la política actual, incluidos canales quitados de la lista. |
 | Política corrupta o ilegible | Lectura fail-closed: se interpreta como solo propietario; `dmFromAnyone` solo es verdadero con `true` literal. |
 | Runtime sin aislamiento | Codex, Goose, Pi y los harness del kit no admiten a nadie más que al propietario y registran `runtime_unsupported`. |
@@ -90,6 +91,10 @@ Un proceso `claude` propio por turno, que se detiene al terminar:
   Buzz permitidas; sin `bypassPermissions`.
 - `--no-session-persistence`, directorio de trabajo `/`, sin memoria
   automática ni `CLAUDE.md`.
+- Sin las variables de entorno guardadas del dispositivo ni del agente
+  (`agent-env`): solo lo necesario para que Claude se autentique.
+- Hilo: el del solicitante solo si su raíz está en el canal del turno; si
+  no, el propio mensaje es la raíz y no se lee nada de otro canal.
 - `--system-prompt` propio: nombre del agente, sus `<agent-instructions>`,
   reglas de confianza para invitados (`trust.guest.md`) y cómo responder.
 - Modelo configurado del agente, nunca uno elegido en el mensaje.
@@ -99,7 +104,7 @@ defecto):
 
 | Herramienta | Límite |
 |---|---|
-| `send` | Solo el canal del turno, en su hilo; sin `path`, `files` ni `reply` |
+| `send` | Solo el canal del turno, en su hilo; sin `path`, `files`, `reply` ni `mentions`; no notifica a nadie y lleva `buzz:guest` |
 | `read` | Solo el canal del turno |
 | `search` | `in` obligatorio e igual al canal del turno |
 | `users` | Perfiles públicos |
@@ -155,8 +160,20 @@ valida cada registro y rechaza campos desconocidos.
 - Si la app del propietario está cerrada, un agente local no responde.
 - Una persona del modo personas es admitida en cualquier canal o DM donde
   mencione al agente.
-- El proceso restringido recibe el entorno del agente para autenticarse; sin
-  herramientas no puede leerlo.
-- El tope de cola cuenta por autor; un evento con una etiqueta `auth` falsa
-  que nombre al propietario no cuenta para el tope (la puerta igual lo
-  rechaza o lo trata como invitado).
+- Si la autenticación de Claude depende de variables guardadas en
+  `agent-env` (proxy o proveedor propio), los turnos invitados no se
+  autentican.
+- El registro valida cada línea por separado: un registro inválido se
+  descarta solo, no el lote.
+
+## Seguimiento (no bloquea el merge)
+
+- `can_use_tool` aprueba automáticamente en la sesión invitada; restringirlo
+  a la allowlist.
+- Falta un tope global de turnos invitados simultáneos.
+- La rotación del log (1 MiB, una copia) se puede vaciar con spam de
+  menciones denegadas.
+- Un turno invitado que ya corre no se detiene al revocar el acceso.
+- `mentionAuthority` (entrada heredada) fija `guests=true`.
+- `requesterRole` del clasificador no compara el `h` con el canal de
+  entrega.

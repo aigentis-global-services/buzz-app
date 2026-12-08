@@ -2,7 +2,8 @@
 // the one channel its turn was admitted in, and nothing else. Every other
 // tool, a plugin's included, is refused by default, so a tool added later
 // stays out until it is listed here.
-import type { Context } from "./client";
+import { GUEST_TAG } from "../features/agents/access-policy";
+import type { BuzzClient, Context } from "./client";
 import type { ClientSource } from "./session-tools";
 import { errorText, respond } from "./rpc";
 
@@ -33,7 +34,7 @@ const sameChannel =
  * other messages, no other channels, DMs, memory, media or canvases. */
 export const GUEST_TOOLS: Readonly<Record<string, Rule>> = Object.freeze({
   send: {
-    keys: ["text", "channel", "mentions", "audience", "request", "final"],
+    keys: ["text", "channel", "audience", "request", "final"],
     outside: sameChannel("channel"),
   },
   read: {
@@ -47,6 +48,34 @@ export const GUEST_TOOLS: Readonly<Record<string, Rule>> = Object.freeze({
   users: { keys: ["ids", "q", "include_archived"] },
   buzz_help: { keys: [] },
 });
+
+/** The client a non-owner's session posts through: its messages notify no
+ * one (no `p` tags, no `@Name` resolution) and each carries `GUEST_TAG`
+ * naming the requester, so no other agent of the owner takes it for the
+ * owner's. The tag is added here, never by the model. */
+export function guestClient(base: BuzzClient, requester: string): BuzzClient {
+  // Everything else is the base client's, looked up on it as before.
+  const client: BuzzClient = Object.create(base);
+  return Object.assign(client, {
+    mentionless: true as const,
+    publish: (
+      event: Parameters<BuzzClient["publish"]>[0],
+      options?: Parameters<BuzzClient["publish"]>[1],
+    ) =>
+      base.publish(
+        {
+          ...event,
+          tags: [
+            ...event.tags.filter(
+              (tag) => tag[0] !== "p" && tag[0] !== GUEST_TAG,
+            ),
+            [GUEST_TAG, requester],
+          ],
+        },
+        options,
+      ),
+  });
+}
 
 /** Why a non-owner's session may not make this call, or undefined. */
 export function guestRefusal(

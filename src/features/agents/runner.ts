@@ -42,9 +42,9 @@ import type {
   WorkOutcome,
 } from "./local-activity";
 import { accessGrant, OWNER_ONLY } from "./access-policy";
-import { workflowMarked } from "./reads";
 import {
   auditAccess,
+  knownAttestedOwner,
   stillAdmitted,
   type MentionRefusal,
 } from "./owner-attestation";
@@ -3296,8 +3296,9 @@ export class AgentRunners {
   /** Whether `job` is a non-owner's mention past the most they may have
    * waiting at once: each queues at most `GUEST_QUEUE_LIMIT`, so nobody the
    * owner let in can fill the agent's queue. The excess is dropped and
-   * audited. The owner, and mentions claiming the owner's attestation or a
-   * workflow (which the gate verifies), are not counted. */
+   * audited. Every author but the owner counts, by verified authorship: only
+   * an agent whose owner attestation was already verified is exempt, and a
+   * claimed attestation or workflow mark exempts nobody. */
   private overQueued(runner: Runner, queue: readonly Job[], job: Job) {
     const { trigger } = job;
     const agent = this.host.agent(runner.key);
@@ -3307,9 +3308,7 @@ export class AgentRunners {
       return false;
     const author = trigger.event.pubkey;
     const guest = (event: RelayEvent) =>
-      event.pubkey !== agent.owner &&
-      !workflowMarked(event, agent.owner) &&
-      !event.tags.some((tag) => tag[0] === "auth" && tag[1] === agent.owner);
+      event.pubkey !== agent.owner && knownAttestedOwner(event) !== agent.owner;
     if (!guest(trigger.event)) return false;
     const waiting = queue.filter(
       (queued) =>

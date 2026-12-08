@@ -1301,7 +1301,10 @@ export class ClaudeRuntime {
     accepted?.();
     const launch = where(settings);
     const result = await runGuestTurn({
-      spawn: (id, options) => this.spawn(id, agentEnv(id, options, agent.key)),
+      // Only what Claude needs to sign in: none of the device's or the
+      // agent's saved environment variables, which the requester's session
+      // has no business holding.
+      spawn: (id, options) => this.spawn(id, options),
       // Claude tells the model its working folder: the agent's workspace
       // path is the owner's, so the requester's session starts at the root.
       cwd: GUEST_CWD,

@@ -9648,7 +9648,7 @@ it("saves who may instruct an agent, read live by its runs, but not a hosted age
   ).rejects.toThrow("save through its provider");
 });
 
-it("queues at most three mentions per non-owner, dropping and auditing the rest", async () => {
+it("queues at most three mentions per non-owner, by verified authorship, dropping and auditing the rest", async () => {
   const { run, emit } = await setup({ identities: [echo], guestTurns: true });
   const records: AccessAuditRecord[] = [];
   const stop = setAccessAuditSink((record) => records.push(record));
@@ -9659,21 +9659,34 @@ it("queues at most three mentions per non-owner, dropping and auditing the rest"
       unblock = resolve;
     });
     run.mockImplementationOnce(() => blocked);
-    const named = (id: string, pubkey: string, created_at: number) =>
+    const named = (
+      id: string,
+      pubkey: string,
+      created_at: number,
+      claims: string[][] = [],
+    ) =>
       event(id, {
         pubkey,
         created_at,
-        tags: [
-          ["h", channel],
-          ["p", bot],
-        ],
+        tags: [["h", channel], ["p", bot], ...claims],
       });
     emit({ events: [named("first", viewer, 100)] });
     await vi.waitFor(() => expect(run).toHaveBeenCalledTimes(1));
     const guest = keypair().pubkey;
     emit({
+      // A claimed owner attestation or workflow mark, unverified, exempts
+      // nobody from the count.
       events: Array.from({ length: 5 }, (_, i) =>
-        named(`guest${i}`, guest, 101 + i),
+        named(
+          `guest${i}`,
+          guest,
+          101 + i,
+          i < 2
+            ? []
+            : i % 2
+              ? [["auth", viewer, "", "ab".repeat(64)]]
+              : [["buzz:workflow", "true"]],
+        ),
       ),
     });
     // The owner is never capped.

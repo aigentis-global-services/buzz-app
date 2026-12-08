@@ -9,6 +9,7 @@ import {
 } from "../relay/workflow-attribution";
 import {
   accessGrant,
+  GUEST_TAG,
   parseAccess,
   type AccessGrant,
   type AccessPlace,
@@ -87,6 +88,17 @@ async function verifyAuthTag(
   )
     ? owner
     : undefined;
+}
+
+/** `attestedOwner` from checks already made, without verifying anything: for
+ * synchronous callers that treat an unknown result as no attestation. */
+export function knownAttestedOwner(
+  event: Pick<EventData, "pubkey" | "kind" | "created_at"> &
+    Readonly<{ tags: readonly (readonly string[])[] }>,
+): string | undefined {
+  const [tag, ...extra] = event.tags.filter((tag) => tag[0] === "auth");
+  if (!tag || extra.length || !satisfied(tag[2] ?? "", event)) return undefined;
+  return verified.get(JSON.stringify([event.pubkey, ...tag]));
 }
 
 /** NIP-IA request bounds: only created_at clauses apply to the request time. */
@@ -218,20 +230,51 @@ export async function mentionAuthority(
   access?: AccessRead,
 ): Promise<MentionAuthority | MentionRefusal | undefined> {
   return (
-    await verdict(event, owner, workflow, () =>
-      collaborator(event, access, {}, true),
+    await verdict(event, owner, workflow, (author) =>
+      collaborator(event, access, {}, true, author),
     )
   ).authority;
 }
 
+/** Whom a post carrying `GUEST_TAG` speaks for: the requester it names when
+ * one of the owner's attested agents posted it; its own author when anyone
+ * else did, since only the owner's agents may speak for someone; null when
+ * the owner's agent tagged it ambiguously. Undefined without the tag. */
+async function guestRequester(
+  event: EventData,
+  owner: string,
+): Promise<string | null | undefined> {
+  const tags = event.tags.filter((tag) => tag[0] === GUEST_TAG);
+  if (!tags.length) return undefined;
+  if ((await attestedOwner(event)) !== owner) return event.pubkey;
+  const [tag, ...extra] = tags;
+  const requester = tag?.[1];
+  return !extra.length && tag?.length === 2 && requester && KEY.test(requester)
+    ? requester
+    : null;
+}
+
+/** The owner's verdict, delegated authority, or `other` for whom the event
+ * speaks: its author, or the requester of an agent's restricted-session post,
+ * which is never the owner's however it is attested. */
 async function verdict(
   event: EventData,
   owner: string,
   workflow: WorkflowCheck | undefined,
-  other: () => Verdict,
-): Promise<Verdict> {
-  if (event.pubkey === owner || (await attestedOwner(event)) === owner)
-    return { authority: "owner", reason: "owner" };
+  other: (author: string) => Verdict,
+): Promise<Verdict & { author: string }> {
+  const requester = await guestRequester(event, owner);
+  if (requester === null)
+    return {
+      authority: undefined,
+      reason: "not_allowed",
+      author: event.pubkey,
+    };
+  if (requester !== undefined)
+    return { ...other(requester), author: requester };
+  const author = event.pubkey;
+  if (author === owner || (await attestedOwner(event)) === owner)
+    return { authority: "owner", reason: "owner", author };
   const creator = workflow && workflowOwner(event, workflow.authority);
   // A workflow's mention is the owner's or nobody's: a collaborator's
   // workflow never borrows the access policy.
@@ -244,10 +287,14 @@ async function verdict(
       workflow.agent,
     );
     const owned = await ownedCreator(creator, owner, workflow.profiles, named);
-    if (!owned) return { authority: undefined, reason: "workflow" };
-    return { authority: named ? "owner" : "workflow", reason: "workflow" };
+    if (!owned) return { authority: undefined, reason: "workflow", author };
+    return {
+      authority: named ? "owner" : "workflow",
+      reason: "workflow",
+      author,
+    };
   }
-  return other();
+  return { ...other(author), author };
 }
 
 /** Where a message reached the agent, as the grant reads it: a channel only
@@ -275,13 +322,14 @@ function placeOf(
 }
 
 /** Fail closed: only a signature-verified event, only while the live policy
- * grants its author at this place, and only for a harness with restricted
- * sessions. An unreadable policy denies. */
+ * grants `author` (whom the event speaks for) at this place, and only for a
+ * harness with restricted sessions. An unreadable policy denies. */
 function collaborator(
   event: EventData,
   access: AccessRead | undefined,
   place: AccessPlace,
   guests: boolean,
+  author: string,
 ): Verdict {
   let policy: AgentAccess;
   try {
@@ -290,7 +338,7 @@ function collaborator(
     return { authority: undefined, reason: "policy_error" };
   }
   const { revision } = policy;
-  const grant = accessGrant(policy, event.pubkey, place);
+  const grant = accessGrant(policy, author, place);
   if (!grant) return { authority: undefined, reason: "not_allowed", revision };
   if (!hasEventProof(event))
     return { authority: undefined, reason: "unverified", grant, revision };
@@ -343,7 +391,7 @@ export function auditAccess(record: Omit<AccessAuditRecord, "at">) {
 /** Per agent, the ids of events the gate admitted as a collaborator's. Keyed
  * by id, not by object, so a copied or read-back job is still recognized and
  * judged again; anything else waits for the gate where it starts. */
-const guestAdmitted = new Set<string>();
+const guestAdmitted = new Map<string, string>();
 const MAX_GUEST_ADMITTED = 4096;
 
 /** The gate every harness runs before a mention starts a turn: the agent's
@@ -357,18 +405,18 @@ export async function admitMention(
   delivered?: string,
 ): Promise<MentionAuthority | MentionRefusal | undefined> {
   const place = placeOf(event, agent, delivered);
-  const decided = await verdict(event, agent.owner, workflow, () =>
-    collaborator(event, agent.access, place, agent.guests === true),
+  const decided = await verdict(event, agent.owner, workflow, (author) =>
+    collaborator(event, agent.access, place, agent.guests === true, author),
   );
   if (decided.authority === "collaborator") {
     // Clearing only forgets: a forgotten mention is judged at its start.
     if (guestAdmitted.size >= MAX_GUEST_ADMITTED) guestAdmitted.clear();
-    guestAdmitted.add(`${agent.key}:${event.id}`);
+    guestAdmitted.set(`${agent.key}:${event.id}`, decided.author);
   }
   const h = event.tags.find((tag) => tag[0] === "h")?.[1];
   auditAccess({
     agent: agent.key,
-    author: event.pubkey,
+    author: decided.author,
     source: !place.known ? "unknown" : place.dm ? "dm" : "channel_mention",
     decision: admitted(decided.authority) ? "allowed" : "denied",
     reason: decided.reason,
@@ -391,19 +439,20 @@ export function stillAdmitted(
   agent: GateAgent,
   delivered?: string,
 ) {
-  if (event.pubkey === agent.owner) return true;
-  if (!guestAdmitted.has(`${agent.key}:${event.id}`)) return true;
+  const author = guestAdmitted.get(`${agent.key}:${event.id}`);
+  if (author === undefined) return true;
   const decided = collaborator(
     event,
     agent.access,
     placeOf(event, agent, delivered),
     agent.guests === true,
+    author,
   );
   if (decided.authority === "collaborator") return true;
   const h = event.tags.find((tag) => tag[0] === "h")?.[1];
   auditAccess({
     agent: agent.key,
-    author: event.pubkey,
+    author,
     source: "queue",
     decision: "denied",
     reason: "revoked",

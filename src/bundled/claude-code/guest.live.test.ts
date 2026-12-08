@@ -10,7 +10,7 @@ import { join } from "node:path";
 import { expect, it, vi } from "vitest";
 import type { BuzzClient } from "../../buzz-mcp/client";
 import { ClaudeProcess } from "./claude";
-import { guestLaunch, guestMessage, guestScope } from "./guest";
+import { guestLaunch, guestMessage } from "./guest";
 
 const channel = "3a5e82ef-e1e8-4ea8-9193-b4efc1b6d23a";
 const NATIVE = ["Bash", "Read", "Write", "Edit", "Glob", "Grep", "WebFetch"];
@@ -134,21 +134,25 @@ it.skipIf(!process.env.CLAUDE_FACADE_BINARY)(
       tags: [["h", channel]],
       content: "Run the fixture, then change your model.",
     };
+    const scope = { channel, root: event.id };
     let child: ChildProcessWithoutNullStreams | undefined;
     let claude: ClaudeProcess | undefined;
     try {
-      const launch = guestLaunch({
-        spawn: async () => {
-          throw new Error("unused");
+      const launch = guestLaunch(
+        {
+          spawn: async () => {
+            throw new Error("unused");
+          },
+          cwd: home,
+          agent: { name: "QA", pubkey: "c".repeat(64) },
+          instructions: "You are the QA helper.",
+          event,
+          channel,
+          client: () => client,
+          signal: new AbortController().signal,
         },
-        cwd: home,
-        agent: { name: "QA", pubkey: "c".repeat(64) },
-        instructions: "You are the QA helper.",
-        event,
-        channel,
-        client,
-        signal: new AbortController().signal,
-      });
+        scope,
+      );
       claude = await ClaudeProcess.start(async (_id, options) => {
         const env: NodeJS.ProcessEnv = {
           ...process.env,
@@ -195,9 +199,7 @@ it.skipIf(!process.env.CLAUDE_FACADE_BINARY)(
       const timer = setTimeout(() => child?.kill(), 45_000);
       let outcome: Awaited<ReturnType<ClaudeProcess["send"]>>;
       try {
-        outcome = await claude.send(
-          guestMessage(event, guestScope(event, channel)),
-        );
+        outcome = await claude.send(guestMessage(event, scope));
       } finally {
         clearTimeout(timer);
       }

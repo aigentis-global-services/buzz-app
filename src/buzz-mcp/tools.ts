@@ -3057,6 +3057,7 @@ class Tools {
     content: string,
     explicit: readonly string[],
   ) {
+    if (this.client.mentionless) return [];
     const keys = new Set(explicit.map(pubkey));
     for (const match of content.matchAll(/nostr:(npub1[02-9ac-hj-np-z]{58})/g))
       keys.add(pubkey(match[1] as string));

@@ -3,8 +3,12 @@
 // Claude with no built-in tools, no settings, hooks, plugins, skills or other
 // MCP servers, no memory and no workspace context: only the agent's
 // instructions and the Buzz tools held to the turn's channel.
-import { respondAsGuest, type GuestScope } from "../../buzz-mcp/guest";
-import type { ClientSource } from "../../buzz-mcp/session-tools";
+import type { BuzzClient } from "../../buzz-mcp/client";
+import {
+  guestClient,
+  respondAsGuest,
+  type GuestScope,
+} from "../../buzz-mcp/guest";
 import trustGuest from "../../features/agent-harness/sections/trust.guest.md?raw";
 import type { EventData } from "../../features/relay/events";
 import { threadReference } from "../../features/relay/thread-reference";
@@ -24,7 +28,7 @@ export type GuestTurn = Readonly<{
   /** The channel the turn was admitted in and is delivered to. */
   channel: string;
   /** The Buzz client its tools act through; the allowlist decides which. */
-  client: ClientSource;
+  client: () => BuzzClient | undefined;
   signal: AbortSignal;
 }>;
 
@@ -33,11 +37,33 @@ export type GuestTurn = Readonly<{
 export const GUEST_CWD = "/";
 
 /** The conversation a non-owner's turn answers in: its channel, and the
- * thread of the message that asked. */
-export const guestScope = (event: EventData, channel: string): GuestScope => ({
-  channel,
-  root: threadReference(event)?.rootId ?? event.id,
-});
+ * thread of the message that asked. The requester names that thread's root,
+ * so it counts only when the root is found in this channel; otherwise the
+ * message itself is the root, and nothing from another channel is read. */
+export async function guestScope(
+  event: EventData,
+  channel: string,
+  client: BuzzClient | undefined,
+): Promise<GuestScope> {
+  const root = threadReference(event)?.rootId;
+  if (!root || root === event.id || !client) return { channel, root: event.id };
+  const found = await client
+    .query([
+      {
+        ids: [root],
+        kinds: [9, 40002, 40008, 45001, 45003],
+        "#h": [channel],
+        limit: 1,
+      },
+    ])
+    .catch(() => []);
+  const ok = found.some(
+    (candidate) =>
+      candidate.id === root &&
+      candidate.tags.some((tag) => tag[0] === "h" && tag[1] === channel),
+  );
+  return { channel, root: ok ? root : event.id };
+}
 
 /** The system prompt: who the agent is, its instructions, and the guest
  * trust rules. No memory, canvas, team, notes or other conversations. */
@@ -66,16 +92,20 @@ export function guestMessage(event: EventData, scope: GuestScope) {
   ].join("\n\n");
 }
 
-/** How a non-owner's Claude starts. */
-export function guestLaunch(turn: GuestTurn): ClaudeLaunch {
-  const scope = guestScope(turn.event, turn.channel);
+/** How a non-owner's Claude starts, answering in `scope`. Its tools post
+ * through `guestClient`, for the requester. */
+export function guestLaunch(turn: GuestTurn, scope: GuestScope): ClaudeLaunch {
+  const client = () => {
+    const base = turn.client();
+    return base && guestClient(base, turn.event.pubkey);
+  };
   return {
     guest: true,
     cwd: turn.cwd,
     ...(turn.model ? { model: turn.model } : {}),
     systemPrompt: guestSystemPrompt(turn.agent, turn.instructions),
     tools: async (_conversation, message) =>
-      respondAsGuest(turn.client, scope, message),
+      respondAsGuest(client, scope, message),
   };
 }
 
@@ -85,13 +115,16 @@ export async function runGuestTurn(
   turn: GuestTurn,
 ): Promise<Readonly<{ ok: boolean; error?: string }>> {
   turn.signal.throwIfAborted();
-  const claude = await ClaudeProcess.start(turn.spawn, guestLaunch(turn));
+  const scope = await guestScope(turn.event, turn.channel, turn.client());
+  turn.signal.throwIfAborted();
+  const claude = await ClaudeProcess.start(
+    turn.spawn,
+    guestLaunch(turn, scope),
+  );
   const stop = () => void claude.kill();
   turn.signal.addEventListener("abort", stop, { once: true });
   try {
-    const settled = await claude.send(
-      guestMessage(turn.event, guestScope(turn.event, turn.channel)),
-    );
+    const settled = await claude.send(guestMessage(turn.event, scope));
     if (settled.ok) return { ok: true };
     return { ok: false, error: settled.error ?? "Claude stopped" };
   } finally {

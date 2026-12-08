@@ -2988,6 +2988,9 @@ it("acts only on messages from its owner, the owner's agents and verified collab
     CLAUDE_CODE_DISABLE_CLAUDE_MDS: "1",
     CLAUDE_CODE_DISABLE_AUTO_MEMORY: "1",
   });
+  // None of the device's or the agent's saved environment variables.
+  expect(guest?.options.secrets ?? []).not.toContain("agent-env");
+  expect(guest?.options.envAgent).toBeUndefined();
   // The agent's instructions and the guest trust rules, but no memory.
   const system = after("--system-prompt") ?? "";
   expect(system).toContain("You are the QA helper.");

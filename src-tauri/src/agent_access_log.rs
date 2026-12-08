@@ -64,7 +64,26 @@ pub(crate) struct Record {
 }
 
 fn hex64(value: &str) -> bool {
-    value.len() == 64 && value.bytes().all(|b| b.is_ascii_hexdigit())
+    value.len() == 64
+        && value
+            .bytes()
+            .all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
+}
+
+/// A local agent's key: its pubkey, then `@host` for an agent in a community
+/// that isn't its owner's own, as `AGENT_KEY` in features/agents/membership.ts.
+fn agent_key(value: &str) -> bool {
+    let (pubkey, host) = match value.split_once('@') {
+        Some((pubkey, host)) => (pubkey, Some(host)),
+        None => (value, None),
+    };
+    hex64(pubkey)
+        && host.is_none_or(|host| {
+            (1..=512).contains(&host.len())
+                && host.bytes().all(|b| {
+                    b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'~' | b'%' | b'-')
+                })
+        })
 }
 
 fn channel_id(value: &str) -> bool {
@@ -78,7 +97,7 @@ fn channel_id(value: &str) -> bool {
 impl Record {
     /// Ids and codes only, so nothing free-form reaches the file.
     fn valid(&self) -> bool {
-        hex64(&self.agent)
+        agent_key(&self.agent)
             && hex64(&self.author)
             && hex64(&self.event)
             && self.channel.as_deref().is_none_or(channel_id)
@@ -89,8 +108,8 @@ impl Record {
 pub(crate) fn agent_access_log_append<R: tauri::Runtime>(
     app: tauri::AppHandle<R>,
     webview: tauri::Webview<R>,
-    records: Vec<Record>,
-) -> Result<(), String> {
+    records: Vec<serde_json::Value>,
+) -> Result<usize, String> {
     if webview.label() != "main" {
         return Err("Invalid agent access log request".into());
     }
@@ -98,9 +117,19 @@ pub(crate) fn agent_access_log_append<R: tauri::Runtime>(
     append(&directory, records)
 }
 
-fn append(directory: &std::path::Path, records: Vec<Record>) -> Result<(), String> {
-    if records.is_empty() || records.len() > 100 || !records.iter().all(Record::valid) {
+/// Appends the valid records and returns how many; each malformed one is
+/// dropped alone, so one bad record never costs the rest of its batch.
+fn append(directory: &std::path::Path, records: Vec<serde_json::Value>) -> Result<usize, String> {
+    if records.is_empty() || records.len() > 100 {
         return Err("Invalid agent access log records".into());
+    }
+    let records: Vec<Record> = records
+        .into_iter()
+        .filter_map(|value| serde_json::from_value::<Record>(value).ok())
+        .filter(Record::valid)
+        .collect();
+    if records.is_empty() {
+        return Ok(0);
     }
     std::fs::create_dir_all(directory).map_err(|e| e.to_string())?;
     let path = directory.join(LOG);
@@ -120,7 +149,8 @@ fn append(directory: &std::path::Path, records: Vec<Record>) -> Result<(), Strin
         options.mode(0o600);
     }
     let mut file = options.open(&path).map_err(|e| e.to_string())?;
-    file.write_all(&lines).map_err(|e| e.to_string())
+    file.write_all(&lines).map_err(|e| e.to_string())?;
+    Ok(records.len())
 }
 
 #[cfg(test)]
@@ -140,15 +170,12 @@ mod tests {
             "revision": 2
         })
     }
-    fn parsed(value: serde_json::Value) -> Record {
-        serde_json::from_value(value).unwrap()
-    }
 
     #[test]
     fn appends_one_line_per_decision_and_rotates_past_its_limit() {
         let directory = tempfile::tempdir().unwrap();
-        append(directory.path(), vec![parsed(record()), parsed(record())]).unwrap();
-        append(directory.path(), vec![parsed(record())]).unwrap();
+        append(directory.path(), vec![record(), record()]).unwrap();
+        append(directory.path(), vec![record()]).unwrap();
         let path = directory.path().join(LOG);
         let text = std::fs::read_to_string(&path).unwrap();
         assert_eq!(text.lines().count(), 3);
@@ -164,29 +191,37 @@ mod tests {
             );
         }
         std::fs::write(&path, vec![b'x'; (MAX_BYTES + 1) as usize]).unwrap();
-        append(directory.path(), vec![parsed(record())]).unwrap();
+        append(directory.path(), vec![record()]).unwrap();
         assert_eq!(std::fs::read_to_string(&path).unwrap().lines().count(), 1);
         assert!(directory.path().join(ROTATED).exists());
     }
 
     #[test]
-    fn rejects_content_and_free_text_at_the_native_boundary() {
-        let mut value = record();
-        value["content"] = "private message".into();
-        assert!(serde_json::from_value::<Record>(value).is_err());
-        let mut value = record();
-        value["reason"] = "private message".into();
-        assert!(serde_json::from_value::<Record>(value).is_err());
+    fn drops_each_record_with_content_or_free_text_and_keeps_the_rest() {
         let directory = tempfile::tempdir().unwrap();
-        for (key, bad) in [
+        let mut bad = Vec::new();
+        for (key, value) in [
+            ("content", "private message"),
+            ("reason", "private message"),
             ("author", "private message"),
             ("event", "e"),
             ("channel", "has space and text"),
+            ("agent", "c@not a host"),
         ] {
-            let mut value = record();
-            value[key] = bad.into();
-            assert!(append(directory.path(), vec![parsed(value)]).is_err());
+            let mut record = record();
+            record[key] = value.into();
+            bad.push(record);
         }
+        let mut remote = record();
+        remote["agent"] = format!("{}@relay.example.com", "c".repeat(64)).into();
+        let mut batch = bad.clone();
+        batch.push(remote);
+        assert_eq!(append(directory.path(), batch).unwrap(), 1);
+        let text = std::fs::read_to_string(directory.path().join(LOG)).unwrap();
+        assert_eq!(text.lines().count(), 1);
+        assert!(text.contains("@relay.example.com"));
+        assert!(!text.contains("private message"));
+        assert_eq!(append(directory.path(), bad).unwrap(), 0);
         assert!(append(directory.path(), vec![]).is_err());
     }
 }

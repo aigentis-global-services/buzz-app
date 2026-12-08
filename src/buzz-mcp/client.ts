@@ -164,6 +164,9 @@ export interface BuzzClient {
   /** The relay's NIP-11 self key as the app host knows it: `null` when the
    * relay advertises none; absent when the host can't tell. */
   readonly signingAuthority?: string | null;
+  /** Its posts notify no one: `@Name`, `nostr:npub…` and `mentions` resolve
+   * to nobody. Set for a non-owner's restricted session. */
+  readonly mentionless?: true;
   /** The posting session's context size: the tokens of its last model call;
    * undefined when unknown. Each message it posts carries it. */
   contextTokens?(): number | undefined;
